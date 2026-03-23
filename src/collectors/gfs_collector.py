@@ -51,7 +51,38 @@ GFS_VARIABLES = {
         'grib_name': 'prmsl',
         'db_variable': 'mslp',
         'units': 'Pa'
-    }
+    },
+    # Tier 2 variables
+    'precipitable_water': {
+        'filter_params': {'lev_entire_atmosphere_%5C%28considered_as_a_single_layer%5C%29': 'on', 'var_PWAT': 'on'},
+        'grib_name': 'pwat',
+        'db_variable': 'precipitable_water',
+        'units': 'kg/m^2'
+    },
+    'temperature_850mb': {
+        'filter_params': {'lev_850_mb': 'on', 'var_TMP': 'on'},
+        'grib_name': 't',
+        'db_variable': 'temperature_850mb',
+        'units': 'K'
+    },
+    'dewpoint_2m': {
+        'filter_params': {'lev_2_m_above_ground': 'on', 'var_DPT': 'on'},
+        'grib_name': 'dpt',
+        'db_variable': 'dewpoint_2m',
+        'units': 'K'
+    },
+    'total_precipitation': {
+        'filter_params': {'lev_surface': 'on', 'var_APCP': 'on'},
+        'grib_name': 'tp',
+        'db_variable': 'total_precipitation',
+        'units': 'kg/m^2'
+    },
+    'visibility': {
+        'filter_params': {'lev_surface': 'on', 'var_VIS': 'on'},
+        'grib_name': 'vis',
+        'db_variable': 'visibility',
+        'units': 'm'
+    },
 }
 
 # Forecast hours to download
@@ -273,6 +304,8 @@ def insert_forecast_data(data_points: List[Dict], init_time: datetime,
                 (model_name, init_time, valid_time, lead_time_hours,
                  location_lat, location_lon, variable, value, units)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (model_name, init_time, valid_time, location_lat, location_lon, variable)
+                DO NOTHING
             """
 
             records = [

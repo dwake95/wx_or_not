@@ -71,7 +71,18 @@ HRRR_VARIABLES = {
     'TMP': {'level': '2_m_above_ground', 'name': 'temperature_2m'},
     'UGRD': {'level': '10_m_above_ground', 'name': 'u_wind_10m'},
     'VGRD': {'level': '10_m_above_ground', 'name': 'v_wind_10m'},
-    'MSLMA': {'level': 'mean_sea_level', 'name': 'mslp'}  # HRRR uses MSLMA instead of PRMSL
+    'MSLMA': {'level': 'mean_sea_level', 'name': 'mslp'},  # HRRR uses MSLMA instead of PRMSL
+    # Tier 2 variables
+    'PWAT': {'level': 'entire_atmosphere_%5C%28considered_as_a_single_layer%5C%29', 'name': 'precipitable_water'},
+    'CAPE': {'level': 'surface', 'name': 'cape'},
+    'DPT': {'level': '2_m_above_ground', 'name': 'dewpoint_2m'},
+    'APCP': {'level': 'surface', 'name': 'total_precipitation'},
+    'VIS': {'level': 'surface', 'name': 'visibility'},
+}
+
+# 850mb variables (separate because they use a different level)
+HRRR_PRESSURE_VARIABLES = {
+    'TMP': {'level': '850_mb', 'name': 'temperature_850mb'},
 }
 
 # HRRR forecast hours (0-18, hourly)
@@ -129,7 +140,8 @@ def build_hrrr_url(cycle_date: datetime, cycle_hour: int, forecast_hour: int,
     }
 
     # Add variable selections
-    for var, config in HRRR_VARIABLES.items():
+    all_variables = {**HRRR_VARIABLES, **HRRR_PRESSURE_VARIABLES}
+    for var, config in all_variables.items():
         level_key = f'lev_{config["level"]}'
         params[level_key] = 'on'
         params[f'var_{var}'] = 'on'
@@ -212,18 +224,33 @@ def process_hrrr_grib(grib_path: Path, region_name: str) -> List[Dict]:
             'mslma': 'mslp',
             'prmsl': 'mslp',
             'msl': 'mslp',
+            'pwat': 'precipitable_water',
+            'cape': 'cape',
+            'dpt': 'dewpoint_2m',
+            '2d': 'dewpoint_2m',
+            'tp': 'total_precipitation',
+            'apcpsfc': 'total_precipitation',
+            'vis': 'visibility',
+        }
+
+        # Build a level-aware map for pressure-level variables
+        pressure_var_map = {
+            ('t', 850): 'temperature_850mb',
         }
 
         # Process each GRIB message (variable)
         for grb in grbs:
             short_name = grb.shortName
 
-            # Skip variables we don't want
-            if short_name not in var_map:
+            # Check pressure-level variables first
+            pressure_key = (short_name, grb.level)
+            if pressure_key in pressure_var_map:
+                var_name = pressure_var_map[pressure_key]
+            elif short_name in var_map:
+                var_name = var_map[short_name]
+            else:
                 logger.debug(f"Skipping variable {short_name} ({grb.name})")
                 continue
-
-            var_name = var_map[short_name]
 
             logger.info(f"Processing {grb.name} ({short_name}) at {grb.level} {grb.typeOfLevel}")
 
@@ -308,6 +335,8 @@ def save_to_database(records: List[Dict]) -> int:
                         %(model_name)s, %(init_time)s, %(valid_time)s, %(lead_time_hours)s,
                         %(location_lat)s, %(location_lon)s, %(variable)s, %(value)s, %(units)s
                     )
+                    ON CONFLICT (model_name, init_time, valid_time, location_lat, location_lon, variable)
+                    DO NOTHING
                 """
 
                 cur.executemany(insert_query, records)
@@ -390,6 +419,12 @@ def main():
     parser.add_argument('--forecast-hours', type=int, nargs='+',
                        default=DEFAULT_FORECAST_HOURS,
                        help='Forecast hours to collect')
+    parser.add_argument('--delay-between-regions', type=int, default=60,
+                       metavar='SECONDS',
+                       help='Seconds to sleep between region collections (default: 60)')
+    parser.add_argument('--max-regions', type=int, default=0,
+                       metavar='N',
+                       help='Maximum number of regions to collect in one run, 0=all (default: 0)')
 
     args = parser.parse_args()
 
@@ -406,13 +441,34 @@ def main():
         logger.error(f"Insufficient disk space: {space_check['free_space_gb']:.1f} GB free")
         return 1
 
-    # Collect data
+    # Determine regions to collect
     regions_to_collect = list(REGIONS.keys()) if args.region == 'all' else [args.region]
 
+    # Apply max-regions cap
+    if args.max_regions > 0 and len(regions_to_collect) > args.max_regions:
+        logger.info(
+            f"--max-regions={args.max_regions}: limiting from "
+            f"{len(regions_to_collect)} to {args.max_regions} regions"
+        )
+        regions_to_collect = regions_to_collect[:args.max_regions]
+
+    logger.info(f"Regions to collect: {regions_to_collect}")
+    if args.delay_between_regions > 0 and len(regions_to_collect) > 1:
+        logger.info(f"Delay between regions: {args.delay_between_regions}s")
+
     total_collected = 0
-    for region_id in regions_to_collect:
+    for i, region_id in enumerate(regions_to_collect):
         collected = collect_hrrr_region(region_id, args.forecast_hours)
         total_collected += collected
+
+        # Sleep between regions (not after the last one)
+        if i < len(regions_to_collect) - 1 and args.delay_between_regions > 0:
+            logger.info(
+                f"Sleeping {args.delay_between_regions}s before next region "
+                f"({i + 2}/{len(regions_to_collect)}: "
+                f"{regions_to_collect[i + 1]})..."
+            )
+            time.sleep(args.delay_between_regions)
 
     logger.info("=" * 70)
     logger.info(f"COLLECTION COMPLETE: {total_collected} total records")
