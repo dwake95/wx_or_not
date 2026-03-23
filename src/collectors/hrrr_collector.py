@@ -20,7 +20,7 @@ from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Tuple, Optional
 import requests
-import xarray as xr
+import pygrib
 import numpy as np
 from loguru import logger
 import time
@@ -181,9 +181,10 @@ def download_hrrr_data(url: str, output_path: Path, max_retries: int = 3) -> boo
 
 def process_hrrr_grib(grib_path: Path, region_name: str) -> List[Dict]:
     """
-    Process HRRR GRIB2 file and extract forecast data.
+    Process HRRR GRIB2 file and extract forecast data using pygrib.
 
-    Uses a simple approach: open GRIB once, extract what we can, ignore warnings.
+    pygrib can handle multi-level GRIB files properly, extracting all variables
+    including temperature (2m), wind (10m), and pressure (MSL).
 
     Args:
         grib_path: Path to GRIB2 file
@@ -195,123 +196,82 @@ def process_hrrr_grib(grib_path: Path, region_name: str) -> List[Dict]:
     try:
         logger.info(f"Processing GRIB file: {grib_path.name}")
 
-        # Open GRIB2 file - it will warn about multi-level variables but that's okay
-        # cfgrib will just pick one level for each variable
-        ds = xr.open_dataset(grib_path, engine='cfgrib')
+        # Open GRIB2 file with pygrib
+        grbs = pygrib.open(str(grib_path))
 
         records = []
 
-        # Extract initialization and valid times
-        if 'time' in ds.coords:
-            init_time = pd.Timestamp(ds.time.values).to_pydatetime()
-        elif 'valid_time' in ds.coords:
-            # Use valid_time and work backwards if we have step
-            valid_time = pd.Timestamp(ds.valid_time.values).to_pydatetime()
-            if 'step' in ds.coords:
-                forecast_step = pd.Timedelta(ds.step.values).total_seconds() / 3600
-                init_time = valid_time - timedelta(hours=forecast_step)
-            else:
-                init_time = valid_time
-        else:
-            # Extract from filename as fallback
-            import re
-            match = re.search(r'hrrr_(\d{8})_(\d{2})z_f(\d{2})', grib_path.name)
-            if match:
-                date_str, hour_str, fhour_str = match.groups()
-                from datetime import datetime
-                init_time = datetime.strptime(f"{date_str}{hour_str}", "%Y%m%d%H").replace(tzinfo=timezone.utc)
-                forecast_step = int(fhour_str)
-                valid_time = init_time + timedelta(hours=forecast_step)
-                logger.info(f"Extracted time from filename: init={init_time}, step={forecast_step}h")
-            else:
-                logger.error("No time coordinate in GRIB file and couldn't parse filename")
-                return records
-
-        if 'step' in ds.coords:
-            forecast_step = pd.Timedelta(ds.step.values).total_seconds() / 3600
-            valid_time = init_time + timedelta(hours=forecast_step)
-        else:
-            forecast_step = 0
-            valid_time = init_time
-
-        # Get lat/lon grids
-        lats = ds.latitude.values
-        lons = ds.longitude.values
-
-        # Convert longitudes from 0-360 to -180-180 if needed
-        if lons.max() > 180:
-            lons = np.where(lons > 180, lons - 360, lons)
-
-        # Create meshgrid for coordinates
-        if lats.ndim == 1 and lons.ndim == 1:
-            lon_grid, lat_grid = np.meshgrid(lons, lats)
-        else:
-            lat_grid = lats
-            lon_grid = lons
-
-        # Try to extract each variable we want
-        # cfgrib will have opened what it could, we just look for them
+        # Variable name mapping from GRIB short names to our standard names
         var_map = {
+            '2t': 'temperature_2m',
             't2m': 'temperature_2m',
+            '10u': 'u_wind_10m',
             'u10': 'u_wind_10m',
+            '10v': 'v_wind_10m',
             'v10': 'v_wind_10m',
+            'mslma': 'mslp',
             'prmsl': 'mslp',
-            'msl': 'mslp',  # alternative name
-            'TMP': 'temperature_2m',  # sometimes cfgrib uses GRIB shortName
-            'UGRD': 'u_wind_10m',
-            'VGRD': 'v_wind_10m',
+            'msl': 'mslp',
         }
 
-        for ds_var_name in ds.data_vars:
-            # Map to our standardized variable name
-            var_name = var_map.get(ds_var_name, ds_var_name)
+        # Process each GRIB message (variable)
+        for grb in grbs:
+            short_name = grb.shortName
 
-            try:
-                values = ds[ds_var_name].values
-
-                # Flatten arrays for database storage
-                if values.ndim == 2:
-                    flat_lats = lat_grid.flatten()
-                    flat_lons = lon_grid.flatten()
-                    flat_values = values.flatten()
-                elif values.ndim == 0:
-                    # Scalar value
-                    flat_lats = lat_grid.flatten()
-                    flat_lons = lon_grid.flatten()
-                    flat_values = np.full_like(flat_lats, float(values))
-                else:
-                    logger.warning(f"Unexpected dimensionality for {ds_var_name}: {values.ndim}D")
-                    continue
-
-                # Remove NaN/invalid values
-                valid_mask = ~np.isnan(flat_values)
-
-                # Get units from GRIB attributes
-                units = ds[ds_var_name].attrs.get('units', '')
-
-                # Create records
-                for lat, lon, val in zip(flat_lats[valid_mask],
-                                         flat_lons[valid_mask],
-                                         flat_values[valid_mask]):
-                    records.append({
-                        'model_name': MODEL_NAME,
-                        'init_time': init_time,
-                        'valid_time': valid_time,
-                        'lead_time_hours': int(forecast_step),
-                        'location_lat': float(lat),
-                        'location_lon': float(lon),
-                        'variable': var_name,
-                        'value': float(val),
-                        'units': units
-                    })
-
-                logger.info(f"Extracted {sum(valid_mask)} points for {var_name} (from {ds_var_name})")
-
-            except Exception as e:
-                logger.warning(f"Could not process variable {ds_var_name}: {e}")
+            # Skip variables we don't want
+            if short_name not in var_map:
+                logger.debug(f"Skipping variable {short_name} ({grb.name})")
                 continue
 
-        ds.close()
+            var_name = var_map[short_name]
+
+            logger.info(f"Processing {grb.name} ({short_name}) at {grb.level} {grb.typeOfLevel}")
+
+            # Extract time information
+            valid_time = grb.validDate.replace(tzinfo=timezone.utc)
+            analysis_time = grb.analDate.replace(tzinfo=timezone.utc)
+            forecast_step_hours = int((valid_time - analysis_time).total_seconds() / 3600)
+
+            # Extract lat/lon and values
+            lats, lons = grb.latlons()
+            values = grb.values
+
+            # Convert longitudes from 0-360 to -180-180 if needed
+            if lons.max() > 180:
+                lons = np.where(lons > 180, lons - 360, lons)
+
+            # Flatten arrays for database storage
+            flat_lats = lats.flatten()
+            flat_lons = lons.flatten()
+            flat_values = values.flatten()
+
+            # Remove NaN/invalid values
+            valid_mask = ~np.isnan(flat_values)
+
+            # Get units
+            units = grb.units
+
+            # Create records
+            point_count = 0
+            for lat, lon, val in zip(flat_lats[valid_mask],
+                                     flat_lons[valid_mask],
+                                     flat_values[valid_mask]):
+                records.append({
+                    'model_name': MODEL_NAME,
+                    'init_time': analysis_time,
+                    'valid_time': valid_time,
+                    'lead_time_hours': forecast_step_hours,
+                    'location_lat': float(lat),
+                    'location_lon': float(lon),
+                    'variable': var_name,
+                    'value': float(val),
+                    'units': units
+                })
+                point_count += 1
+
+            logger.info(f"Extracted {point_count} points for {var_name}")
+
+        grbs.close()
         logger.info(f"Processed {len(records)} total forecast points")
         return records
 
@@ -462,5 +422,4 @@ def main():
 
 
 if __name__ == '__main__':
-    import pandas as pd  # Import here for timestamp conversion
     sys.exit(main())

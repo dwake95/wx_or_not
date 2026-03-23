@@ -7,7 +7,7 @@ from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Tuple, Optional
 import requests
-import xarray as xr
+import pygrib
 import numpy as np
 from loguru import logger
 import time
@@ -199,30 +199,19 @@ def convert_to_netcdf(grib_file: Path) -> Optional[Path]:
     Returns:
         Path to NetCDF file if successful, None otherwise
     """
-    try:
-        netcdf_file = grib_file.with_suffix('.nc')
-
-        logger.info(f"Converting to NetCDF: {grib_file.name}")
-
-        # Open with cfgrib and save as NetCDF
-        ds = xr.open_dataset(grib_file, engine='cfgrib')
-        ds.to_netcdf(netcdf_file)
-        ds.close()
-
-        nc_size_mb = netcdf_file.stat().st_size / (1024 * 1024)
-        logger.success(f"Created NetCDF: {netcdf_file.name} ({nc_size_mb:.2f} MB)")
-
-        return netcdf_file
-
-    except Exception as e:
-        logger.error(f"Failed to convert {grib_file} to NetCDF: {e}")
-        return None
+    # NetCDF conversion is no longer needed since we process GRIB files directly with pygrib
+    # This function is kept for backwards compatibility but does nothing
+    logger.debug(f"Skipping NetCDF conversion (processing GRIB directly with pygrib)")
+    return None
 
 
 def extract_point_data(grib_file: Path, init_time: datetime, valid_time: datetime,
                       lead_time_hours: int) -> int:
     """
-    Extract point data from GRIB file and insert into database.
+    Extract point data from GRIB file using pygrib and insert into database.
+
+    pygrib can handle multi-level GRIB files properly, extracting all variables
+    including temperature (2m), wind (10m), and pressure (MSL).
 
     Args:
         grib_file: Path to GRIB file
@@ -234,95 +223,80 @@ def extract_point_data(grib_file: Path, init_time: datetime, valid_time: datetim
         Number of records inserted
     """
     try:
-        ds = xr.open_dataset(grib_file, engine='cfgrib')
+        logger.info(f"Processing GRIB file: {grib_file.name}")
 
-        # Get coordinates
-        lats = ds['latitude'].values
-        lons = ds['longitude'].values
+        # Open GRIB2 file with pygrib
+        grbs = pygrib.open(str(grib_file))
 
-        # NAM uses Lambert Conformal projection, so lat/lon are 2D grids
-        # Check if coordinates are 2D (meshgrid) or 1D
-        is_2d_grid = lats.ndim == 2
+        records = []
+
+        # Variable name mapping from GRIB short names to our standard names
+        var_map = {
+            '2t': 'temperature_2m',
+            't2m': 'temperature_2m',
+            '10u': 'u_wind_10m',
+            'u10': 'u_wind_10m',
+            '10v': 'v_wind_10m',
+            'v10': 'v_wind_10m',
+            'prmsl': 'mslp',
+            'msl': 'mslp',
+        }
 
         # Sample every 0.5 degrees to reduce database size
         # NAM is 12km (~0.11 degrees), so sample every ~4-5 points
         lat_step = 4
         lon_step = 4
 
-        records = []
+        # Process each GRIB message (variable)
+        for grb in grbs:
+            short_name = grb.shortName
 
-        # Variable name mapping from cfgrib names to our standard names
-        var_map = {
-            't2m': 'temperature_2m',
-            'u10': 'u_wind_10m',
-            'v10': 'v_wind_10m',
-            'prmsl': 'mslp',
-            'msl': 'mslp',
-            'TMP': 'temperature_2m',
-            'UGRD': 'u_wind_10m',
-            'VGRD': 'v_wind_10m',
-            'PRMSL': 'mslp',
-        }
-
-        # Extract whatever variables cfgrib successfully loaded
-        for ds_var in ds.data_vars:
-            # Map to our standardized variable name
-            var_name = var_map.get(ds_var, ds_var)
-
-            try:
-                data = ds[ds_var].values
-
-                # Get data shape for proper indexing
-                if is_2d_grid:
-                    # 2D lat/lon grid (Lambert Conformal)
-                    ny, nx = lats.shape
-                    for i in range(0, ny, lat_step):
-                        for j in range(0, nx, lon_step):
-                            # Extract value based on data dimensions
-                            if data.ndim == 2:
-                                value = float(data[i, j])
-                            elif data.ndim == 3:
-                                value = float(data[0, i, j])
-                            else:
-                                continue
-
-                            if not np.isnan(value):
-                                records.append((
-                                    MODEL_NAME,
-                                    init_time,
-                                    valid_time,
-                                    lead_time_hours,
-                                    float(lats[i, j]),  # 2D indexing
-                                    float(lons[i, j]),  # 2D indexing
-                                    var_name,
-                                    value,
-                                    ds[ds_var].attrs.get('units', '')
-                                ))
-                else:
-                    # 1D lat/lon arrays (regular grid)
-                    for i in range(0, len(lats), lat_step):
-                        for j in range(0, len(lons), lon_step):
-                            value = float(data[i, j]) if data.ndim == 2 else float(data[0, i, j])
-                            if not np.isnan(value):
-                                records.append((
-                                    MODEL_NAME,
-                                    init_time,
-                                    valid_time,
-                                    lead_time_hours,
-                                    float(lats[i]),
-                                    float(lons[j]),
-                                    var_name,
-                                    value,
-                                    ds[ds_var].attrs.get('units', '')
-                                ))
-
-                logger.info(f"Extracted {len([r for r in records if r[6] == var_name])} points for {var_name} (from {ds_var})")
-
-            except Exception as e:
-                logger.warning(f"Could not process variable {ds_var}: {e}")
+            # Skip variables we don't want
+            if short_name not in var_map:
+                logger.debug(f"Skipping variable {short_name} ({grb.name})")
                 continue
 
-        ds.close()
+            var_name = var_map[short_name]
+
+            logger.info(f"Processing {grb.name} ({short_name}) at {grb.level} {grb.typeOfLevel}")
+
+            # Extract lat/lon and values
+            lats, lons = grb.latlons()
+            values = grb.values
+
+            # Convert longitudes from 0-360 to -180-180 if needed
+            if lons.max() > 180:
+                lons = np.where(lons > 180, lons - 360, lons)
+
+            # Get units
+            units = grb.units
+
+            # NAM uses Lambert Conformal projection, so lat/lon are 2D grids
+            # Sample every 4 points to reduce data volume
+            ny, nx = lats.shape
+            point_count = 0
+
+            for i in range(0, ny, lat_step):
+                for j in range(0, nx, lon_step):
+                    value = values[i, j]
+
+                    if not np.isnan(value):
+                        records.append((
+                            MODEL_NAME,
+                            init_time,
+                            valid_time,
+                            lead_time_hours,
+                            float(lats[i, j]),
+                            float(lons[i, j]),
+                            var_name,
+                            float(value),
+                            units
+                        ))
+                        point_count += 1
+
+            logger.info(f"Extracted {point_count} points for {var_name}")
+
+        grbs.close()
 
         # Insert into database
         if records:
@@ -345,6 +319,8 @@ def extract_point_data(grib_file: Path, init_time: datetime, valid_time: datetim
 
     except Exception as e:
         logger.error(f"Failed to extract point data from {grib_file}: {e}")
+        import traceback
+        logger.error(traceback.format_exc())
         return 0
 
 
