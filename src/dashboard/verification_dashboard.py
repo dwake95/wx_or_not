@@ -1,0 +1,512 @@
+#!/usr/bin/env python3
+"""
+Verification Dashboard — Plotly Dash app for weather model verification metrics.
+
+Displays model comparison, accuracy over time, lead time degradation,
+regional heatmaps, decision metrics, and live collection stats.
+
+Handles the case where verification_scores is empty by showing a
+"collecting data..." placeholder with model_forecasts counts.
+
+Run on port 8052.
+"""
+import sys
+from pathlib import Path
+from datetime import datetime, timedelta, timezone
+
+import pandas as pd
+import numpy as np
+import plotly.express as px
+import plotly.graph_objects as go
+from dash import Dash, html, dcc, dash_table, Input, Output, callback
+
+# Add project root to path
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+
+from src.utils.database import get_db_connection
+from src.config.regions import REGIONS
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+REGION_BOUNDS = {
+    name: cfg["bounds"] for name, cfg in REGIONS.items()
+}
+
+REGION_LABELS = {
+    name: cfg["name"] for name, cfg in REGIONS.items()
+}
+
+MODEL_COLORS = {
+    "GFS": "#1f77b4",
+    "GFS_0.25": "#1f77b4",
+    "NAM": "#ff7f0e",
+    "NAM_12km": "#ff7f0e",
+    "HRRR": "#2ca02c",
+}
+
+
+def _safe_query(query: str, params: tuple = ()) -> pd.DataFrame:
+    """Run a read query and return a DataFrame; empty on error."""
+    try:
+        with get_db_connection() as conn:
+            return pd.read_sql_query(query, conn, params=params)
+    except Exception as e:
+        print(f"[dashboard] query error: {e}")
+        return pd.DataFrame()
+
+
+def classify_region(lat: float, lon: float) -> str:
+    """Map a lat/lon point to the nearest configured region."""
+    for name, bounds in REGION_BOUNDS.items():
+        if (bounds["lat_min"] <= lat <= bounds["lat_max"]
+                and bounds["lon_min"] <= lon <= bounds["lon_max"]):
+            return REGION_LABELS[name]
+    return "Other"
+
+
+# ---------------------------------------------------------------------------
+# Data loaders (called on each callback so data stays fresh)
+# ---------------------------------------------------------------------------
+
+def load_verification_scores() -> pd.DataFrame:
+    df = _safe_query("SELECT * FROM verification_scores ORDER BY valid_time DESC")
+    if not df.empty and "location_lat" in df.columns and "location_lon" in df.columns:
+        df["region"] = df.apply(
+            lambda r: classify_region(r["location_lat"], r["location_lon"]), axis=1
+        )
+    return df
+
+
+def load_forecast_counts() -> pd.DataFrame:
+    return _safe_query("""
+        SELECT model_name,
+               COUNT(*) AS row_count,
+               MAX(init_time) AS last_init_time,
+               MAX(created_at) AS last_created
+        FROM model_forecasts
+        GROUP BY model_name
+    """)
+
+
+def load_observation_counts() -> pd.DataFrame:
+    return _safe_query("""
+        SELECT obs_type,
+               COUNT(*) AS row_count,
+               MAX(obs_time) AS last_obs_time
+        FROM observations
+        GROUP BY obs_type
+    """)
+
+
+# ---------------------------------------------------------------------------
+# App layout
+# ---------------------------------------------------------------------------
+
+app = Dash(
+    __name__,
+    title="Weather Verification Dashboard",
+    update_title="Updating...",
+)
+
+app.layout = html.Div(
+    style={"fontFamily": "Segoe UI, Roboto, sans-serif", "margin": "0 auto",
+           "maxWidth": "1400px", "padding": "20px", "backgroundColor": "#f8f9fa"},
+    children=[
+        # -- Header --
+        html.Div(
+            style={"backgroundColor": "#2c3e50", "color": "white", "padding": "20px 30px",
+                   "borderRadius": "8px", "marginBottom": "20px"},
+            children=[
+                html.H1("Weather Model Verification Dashboard",
+                         style={"margin": "0 0 5px 0", "fontSize": "28px"}),
+                html.P("Real-time forecast accuracy & decision metrics",
+                       style={"margin": 0, "opacity": 0.8}),
+            ],
+        ),
+
+        # -- Live stats header --
+        html.Div(id="live-stats", style={"marginBottom": "20px"}),
+
+        # -- Variable selector --
+        html.Div(
+            style={"marginBottom": "20px", "display": "flex", "alignItems": "center", "gap": "12px"},
+            children=[
+                html.Label("Variable:", style={"fontWeight": "bold"}),
+                dcc.Dropdown(
+                    id="variable-dropdown",
+                    options=[
+                        {"label": "Temperature 2m", "value": "temperature_2m"},
+                        {"label": "Wind Speed 10m", "value": "wind_speed_10m"},
+                        {"label": "MSLP", "value": "mslp"},
+                        {"label": "Dewpoint 2m", "value": "dewpoint_2m"},
+                    ],
+                    value="temperature_2m",
+                    clearable=False,
+                    style={"width": "260px"},
+                ),
+            ],
+        ),
+
+        # -- Charts row 1 --
+        html.Div(
+            style={"display": "grid", "gridTemplateColumns": "1fr 1fr", "gap": "20px",
+                   "marginBottom": "20px"},
+            children=[
+                html.Div(dcc.Graph(id="model-comparison-chart"),
+                         style={"backgroundColor": "white", "borderRadius": "8px",
+                                "padding": "10px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)"}),
+                html.Div(dcc.Graph(id="accuracy-over-time-chart"),
+                         style={"backgroundColor": "white", "borderRadius": "8px",
+                                "padding": "10px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)"}),
+            ],
+        ),
+
+        # -- Charts row 2 --
+        html.Div(
+            style={"display": "grid", "gridTemplateColumns": "1fr 1fr", "gap": "20px",
+                   "marginBottom": "20px"},
+            children=[
+                html.Div(dcc.Graph(id="lead-time-chart"),
+                         style={"backgroundColor": "white", "borderRadius": "8px",
+                                "padding": "10px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)"}),
+                html.Div(dcc.Graph(id="regional-heatmap"),
+                         style={"backgroundColor": "white", "borderRadius": "8px",
+                                "padding": "10px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)"}),
+            ],
+        ),
+
+        # -- Decision metrics table --
+        html.Div(
+            style={"backgroundColor": "white", "borderRadius": "8px",
+                   "padding": "20px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)",
+                   "marginBottom": "20px"},
+            children=[
+                html.H3("Decision Metrics (Last 7 Days)", style={"marginTop": 0}),
+                html.Div(id="decision-metrics-table"),
+            ],
+        ),
+
+        # -- Auto-refresh every 5 minutes --
+        dcc.Interval(id="interval-refresh", interval=5 * 60 * 1000, n_intervals=0),
+    ],
+)
+
+
+# ---------------------------------------------------------------------------
+# Callbacks
+# ---------------------------------------------------------------------------
+
+@callback(
+    Output("live-stats", "children"),
+    Input("interval-refresh", "n_intervals"),
+)
+def update_live_stats(_n):
+    fc = load_forecast_counts()
+    obs = load_observation_counts()
+    vs_count_df = _safe_query("SELECT COUNT(*) AS cnt FROM verification_scores")
+    vs_count = int(vs_count_df.iloc[0]["cnt"]) if not vs_count_df.empty else 0
+
+    cards = []
+    # Forecast model cards
+    if not fc.empty:
+        for _, row in fc.iterrows():
+            freshness = ""
+            if row.get("last_created") and not pd.isna(row["last_created"]):
+                last = pd.Timestamp(row["last_created"])
+                if last.tzinfo is None:
+                    last = last.tz_localize("UTC")
+                age = datetime.now(timezone.utc) - last
+                hrs = age.total_seconds() / 3600
+                freshness = f"{hrs:.1f}h ago"
+            cards.append(
+                html.Div(
+                    style={"backgroundColor": "#3498db", "color": "white",
+                           "padding": "15px 20px", "borderRadius": "8px",
+                           "minWidth": "180px"},
+                    children=[
+                        html.Div(row["model_name"], style={"fontWeight": "bold", "fontSize": "16px"}),
+                        html.Div(f"{int(row['row_count']):,} forecasts",
+                                 style={"fontSize": "22px", "fontWeight": "bold"}),
+                        html.Div(freshness, style={"opacity": 0.8, "fontSize": "13px"}),
+                    ],
+                )
+            )
+
+    # Observation cards
+    if not obs.empty:
+        for _, row in obs.iterrows():
+            cards.append(
+                html.Div(
+                    style={"backgroundColor": "#27ae60", "color": "white",
+                           "padding": "15px 20px", "borderRadius": "8px",
+                           "minWidth": "180px"},
+                    children=[
+                        html.Div(row["obs_type"].upper(), style={"fontWeight": "bold", "fontSize": "16px"}),
+                        html.Div(f"{int(row['row_count']):,} obs",
+                                 style={"fontSize": "22px", "fontWeight": "bold"}),
+                    ],
+                )
+            )
+
+    # Verification card
+    cards.append(
+        html.Div(
+            style={"backgroundColor": "#8e44ad" if vs_count > 0 else "#95a5a6",
+                   "color": "white", "padding": "15px 20px", "borderRadius": "8px",
+                   "minWidth": "180px"},
+            children=[
+                html.Div("Verification Pairs", style={"fontWeight": "bold", "fontSize": "16px"}),
+                html.Div(f"{vs_count:,}" if vs_count > 0 else "0 — awaiting data",
+                         style={"fontSize": "22px", "fontWeight": "bold"}),
+            ],
+        )
+    )
+
+    return html.Div(
+        style={"display": "flex", "gap": "15px", "flexWrap": "wrap"},
+        children=cards,
+    )
+
+
+def _empty_figure(message: str) -> go.Figure:
+    """Return a placeholder figure with a centered message."""
+    fig = go.Figure()
+    fig.add_annotation(
+        text=message, xref="paper", yref="paper", x=0.5, y=0.5,
+        showarrow=False, font=dict(size=18, color="#7f8c8d"),
+    )
+    fig.update_layout(
+        xaxis=dict(visible=False), yaxis=dict(visible=False),
+        plot_bgcolor="white", height=350,
+    )
+    return fig
+
+
+# -- 1. Model Comparison Bar Chart --
+@callback(
+    Output("model-comparison-chart", "figure"),
+    Input("variable-dropdown", "value"),
+    Input("interval-refresh", "n_intervals"),
+)
+def update_model_comparison(variable, _n):
+    df = load_verification_scores()
+    if df.empty or variable not in df["variable"].unique():
+        return _empty_figure("Collecting verification data...\nRun verification to populate.")
+
+    sub = df[df["variable"] == variable]
+    agg = sub.groupby("model_name")["absolute_error"].mean().reset_index()
+    agg.columns = ["Model", "MAE"]
+
+    fig = px.bar(
+        agg, x="Model", y="MAE",
+        color="Model",
+        color_discrete_map=MODEL_COLORS,
+        title=f"Mean Absolute Error by Model — {variable}",
+    )
+    fig.update_layout(showlegend=False, height=350, plot_bgcolor="white")
+    return fig
+
+
+# -- 2. Accuracy Over Time (7-day rolling MAE) --
+@callback(
+    Output("accuracy-over-time-chart", "figure"),
+    Input("variable-dropdown", "value"),
+    Input("interval-refresh", "n_intervals"),
+)
+def update_accuracy_over_time(variable, _n):
+    df = load_verification_scores()
+    if df.empty or variable not in df["variable"].unique():
+        return _empty_figure("Collecting verification data...\nRun verification to populate.")
+
+    sub = df[df["variable"] == variable].copy()
+    sub["date"] = pd.to_datetime(sub["valid_time"]).dt.date
+
+    daily = sub.groupby(["date", "model_name"])["absolute_error"].mean().reset_index()
+    daily = daily.sort_values("date")
+
+    fig = go.Figure()
+    for model in daily["model_name"].unique():
+        m = daily[daily["model_name"] == model].copy()
+        m["rolling_mae"] = m["absolute_error"].rolling(window=7, min_periods=1).mean()
+        fig.add_trace(go.Scatter(
+            x=m["date"], y=m["rolling_mae"],
+            mode="lines+markers", name=model,
+            line=dict(color=MODEL_COLORS.get(model), width=2),
+        ))
+
+    fig.update_layout(
+        title=f"7-Day Rolling MAE — {variable}",
+        xaxis_title="Date", yaxis_title="MAE",
+        height=350, plot_bgcolor="white", legend=dict(orientation="h", y=-0.2),
+    )
+    return fig
+
+
+# -- 3. Lead Time Degradation --
+@callback(
+    Output("lead-time-chart", "figure"),
+    Input("variable-dropdown", "value"),
+    Input("interval-refresh", "n_intervals"),
+)
+def update_lead_time(variable, _n):
+    df = load_verification_scores()
+    if df.empty or variable not in df["variable"].unique():
+        return _empty_figure("Collecting verification data...\nRun verification to populate.")
+
+    sub = df[df["variable"] == variable].copy()
+
+    # Bucket lead times
+    bins = [0, 1, 3, 6, 12, 24, 48, 9999]
+    labels = ["0-1h", "1-3h", "3-6h", "6-12h", "12-24h", "24-48h", "48h+"]
+    sub["lead_bucket"] = pd.cut(sub["lead_time_hours"], bins=bins, labels=labels, right=True)
+
+    agg = sub.groupby(["lead_bucket", "model_name"])["absolute_error"].mean().reset_index()
+
+    fig = go.Figure()
+    for model in agg["model_name"].unique():
+        m = agg[agg["model_name"] == model]
+        fig.add_trace(go.Scatter(
+            x=m["lead_bucket"].astype(str), y=m["absolute_error"],
+            mode="lines+markers", name=model,
+            line=dict(color=MODEL_COLORS.get(model), width=2),
+        ))
+
+    fig.update_layout(
+        title=f"Lead Time Degradation — {variable}",
+        xaxis_title="Lead Time", yaxis_title="MAE",
+        height=350, plot_bgcolor="white", legend=dict(orientation="h", y=-0.2),
+    )
+    return fig
+
+
+# -- 4. Regional Heatmap --
+@callback(
+    Output("regional-heatmap", "figure"),
+    Input("variable-dropdown", "value"),
+    Input("interval-refresh", "n_intervals"),
+)
+def update_regional_heatmap(variable, _n):
+    df = load_verification_scores()
+    if df.empty or variable not in df["variable"].unique():
+        return _empty_figure("Collecting verification data...\nRun verification to populate.")
+
+    sub = df[df["variable"] == variable]
+    agg = sub.groupby(["region", "model_name"])["absolute_error"].mean().reset_index()
+
+    if agg.empty:
+        return _empty_figure("No regional data yet.")
+
+    pivot = agg.pivot(index="region", columns="model_name", values="absolute_error")
+    regions = pivot.index.tolist()
+    models = pivot.columns.tolist()
+
+    fig = go.Figure(data=go.Heatmap(
+        z=pivot.values,
+        x=models,
+        y=regions,
+        colorscale="YlOrRd",
+        colorbar_title="MAE",
+        text=np.round(pivot.values, 2),
+        texttemplate="%{text}",
+    ))
+    fig.update_layout(
+        title=f"Regional Model Skill — {variable}",
+        height=350, plot_bgcolor="white",
+    )
+    return fig
+
+
+# -- 5. Decision Metrics Table --
+@callback(
+    Output("decision-metrics-table", "children"),
+    Input("variable-dropdown", "value"),
+    Input("interval-refresh", "n_intervals"),
+)
+def update_decision_table(variable, _n):
+    df = load_verification_scores()
+    if df.empty:
+        return html.Div(
+            "No verification data yet. Decision metrics (CSI, Hit Rate, FAR) will appear "
+            "after verification runs against collected observations.",
+            style={"color": "#7f8c8d", "padding": "30px", "textAlign": "center",
+                   "fontSize": "16px"},
+        )
+
+    # Filter to last 7 days
+    now = pd.Timestamp.now(tz="UTC")
+    sub = df.copy()
+    sub["valid_time"] = pd.to_datetime(sub["valid_time"], utc=True)
+    sub = sub[(sub["variable"] == variable) & (sub["valid_time"] >= now - timedelta(days=7))]
+
+    if sub.empty:
+        return html.Div("No data in last 7 days for this variable.",
+                         style={"color": "#7f8c8d", "padding": "20px", "textAlign": "center"})
+
+    # Compute decision metrics per model using thresholds from verification system
+    from src.verification.forecast_verification import VARIABLE_MAPPINGS, calculate_threshold_metrics
+
+    thresholds = VARIABLE_MAPPINGS.get(variable, {}).get("default_thresholds", [])
+    if not thresholds:
+        return html.Div("No decision thresholds configured for this variable.",
+                         style={"color": "#7f8c8d", "padding": "20px", "textAlign": "center"})
+
+    rows = []
+    for model in sub["model_name"].unique():
+        msub = sub[sub["model_name"] == model]
+        hits = misses = false_alarms = correct_negatives = 0
+        for _, r in msub.iterrows():
+            for thresh in thresholds:
+                res = calculate_threshold_metrics(r["forecast_value"], r["observed_value"], [thresh])
+                outcome = res[thresh]["outcome"]
+                if outcome == "hit":
+                    hits += 1
+                elif outcome == "miss":
+                    misses += 1
+                elif outcome == "false_alarm":
+                    false_alarms += 1
+                else:
+                    correct_negatives += 1
+
+        total_pos = hits + misses + false_alarms
+        csi = hits / total_pos if total_pos > 0 else 0
+        hit_rate = hits / (hits + misses) if (hits + misses) > 0 else 0
+        far = false_alarms / (false_alarms + hits) if (false_alarms + hits) > 0 else 0
+
+        rows.append({
+            "Model": model,
+            "Variable": variable,
+            "CSI": round(csi, 3),
+            "Hit Rate": round(hit_rate, 3),
+            "FAR": round(far, 3),
+            "Hits": hits,
+            "Misses": misses,
+            "False Alarms": false_alarms,
+            "Pairs": len(msub),
+        })
+
+    if not rows:
+        return html.Div("Insufficient data for decision metrics.",
+                         style={"color": "#7f8c8d", "padding": "20px", "textAlign": "center"})
+
+    table_df = pd.DataFrame(rows)
+    return dash_table.DataTable(
+        data=table_df.to_dict("records"),
+        columns=[{"name": c, "id": c} for c in table_df.columns],
+        style_header={"backgroundColor": "#2c3e50", "color": "white",
+                      "fontWeight": "bold", "textAlign": "center"},
+        style_cell={"textAlign": "center", "padding": "8px 12px"},
+        style_data_conditional=[
+            {"if": {"filter_query": "{CSI} >= 0.7"}, "backgroundColor": "#d5f5e3"},
+            {"if": {"filter_query": "{CSI} < 0.3"}, "backgroundColor": "#fadbd8"},
+        ],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Entry point
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8052, debug=False)
