@@ -29,6 +29,7 @@ LIFECYCLE_DAILY_CMD="nice -n 10 ${PYTHON} ${PROJECT_DIR}/scripts/data_lifecycle_
 LIFECYCLE_WEEKLY_CMD="nice -n 10 ${PYTHON} ${PROJECT_DIR}/scripts/data_lifecycle_manager.py >> ${LOGDIR}/lifecycle_weekly_cron.log 2>&1"
 HEALTH_CMD="nice -n 10 ${PYTHON} ${PROJECT_DIR}/scripts/db_health_check.py >> ${LOGDIR}/db_health.log 2>&1"
 WW3_CMD="nice -n 10 ${PYTHON} ${PROJECT_DIR}/src/collectors/ww3_collector.py --region all --delay-between-regions 60 >> ${LOGDIR}/ww3_cron.log 2>&1"
+HYCOM_CMD="nice -n 10 ${PYTHON} ${PROJECT_DIR}/src/collectors/hycom_collector.py --region all --delay-between-regions 30 >> ${LOGDIR}/hycom_cron.log 2>&1"
 
 # Display proposed cron table
 cat <<CRON_PREVIEW
@@ -52,6 +53,9 @@ cat <<CRON_PREVIEW
 
 # WW3 wave model: every 6 hours (30min after GFS to avoid overlap)
 30 */6 * * * $WW3_CMD
+
+# HYCOM ocean model: daily at 08:00 UTC
+0 8 * * * $HYCOM_CMD
 
 # DB health check: every 6 hours
 0 1,7,13,19 * * * $HEALTH_CMD
@@ -103,6 +107,9 @@ echo "Current crontab backed up to /tmp/crontab_backup_*.txt"
 
 # WW3 wave model: every 6 hours (30min after GFS to avoid overlap)
 30 */6 * * * $WW3_CMD
+
+# HYCOM ocean model: daily at 08:00 UTC
+0 8 * * * $HYCOM_CMD
 
 # DB health check: every 6 hours
 0 1,7,13,19 * * * $HEALTH_CMD
