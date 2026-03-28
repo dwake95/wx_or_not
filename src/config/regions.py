@@ -2,6 +2,45 @@
 from typing import Dict, List, Optional, Tuple, Any
 
 
+# Observation station locations (derived from key_points across all regions).
+# Used by Open-Meteo and AI model collectors for point-based forecast queries.
+# To refresh from DB: SELECT DISTINCT station_id, AVG(location_lat), AVG(location_lon)
+#                     FROM observations GROUP BY station_id
+OBSERVATION_STATIONS = {
+    # Southern California
+    'KSAN': {'name': 'San Diego', 'lat': 32.73, 'lon': -117.17},
+    'KLAX': {'name': 'Los Angeles', 'lat': 34.05, 'lon': -118.24},
+    'KSBA': {'name': 'Santa Barbara', 'lat': 34.43, 'lon': -119.84},
+    'KONT': {'name': 'Ontario', 'lat': 34.06, 'lon': -117.60},
+    'KSDM': {'name': 'San Diego Brown Field', 'lat': 32.57, 'lon': -116.98},
+    'KBUR': {'name': 'Burbank', 'lat': 34.20, 'lon': -118.36},
+    # Colorado
+    'KDEN': {'name': 'Denver', 'lat': 39.86, 'lon': -104.67},
+    'KCOS': {'name': 'Colorado Springs', 'lat': 38.81, 'lon': -104.70},
+    'KGJT': {'name': 'Grand Junction', 'lat': 39.12, 'lon': -108.53},
+    'KAPA': {'name': 'Centennial', 'lat': 39.57, 'lon': -104.85},
+    'KPUB': {'name': 'Pueblo', 'lat': 38.29, 'lon': -104.50},
+    # Great Lakes
+    'KORD': {'name': 'Chicago', 'lat': 41.98, 'lon': -87.90},
+    'KCLE': {'name': 'Cleveland', 'lat': 41.41, 'lon': -81.85},
+    'KDTW': {'name': 'Detroit', 'lat': 42.22, 'lon': -83.35},
+    'KMKE': {'name': 'Milwaukee', 'lat': 42.95, 'lon': -87.90},
+    'KBUF': {'name': 'Buffalo', 'lat': 42.94, 'lon': -78.74},
+    # Gulf Coast
+    'KIAH': {'name': 'Houston', 'lat': 29.98, 'lon': -95.34},
+    'KMSY': {'name': 'New Orleans', 'lat': 29.99, 'lon': -90.26},
+    'KMOB': {'name': 'Mobile', 'lat': 30.69, 'lon': -88.24},
+    'KHOU': {'name': 'Houston Hobby', 'lat': 29.65, 'lon': -95.28},
+    'KLCH': {'name': 'Lake Charles', 'lat': 30.13, 'lon': -93.23},
+    # Pacific Northwest
+    'KSEA': {'name': 'Seattle', 'lat': 47.45, 'lon': -122.31},
+    'KPDX': {'name': 'Portland', 'lat': 45.59, 'lon': -122.60},
+    'KGEG': {'name': 'Spokane', 'lat': 47.62, 'lon': -117.53},
+    'KBLI': {'name': 'Bellingham', 'lat': 48.79, 'lon': -122.54},
+    'KEUG': {'name': 'Eugene', 'lat': 44.12, 'lon': -123.21},
+}
+
+
 # Regional configurations
 REGIONS = {
     'southern_ca': {
