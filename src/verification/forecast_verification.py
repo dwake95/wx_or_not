@@ -67,6 +67,41 @@ VARIABLE_MAPPINGS = {
         'conversion': lambda x: x,
         'default_thresholds': [100000.0],  # Pa
     },
+    'visibility': {
+        'obs_names': ['visibility'],
+        'model_units': 'm',
+        'target_units': 'm',
+        'conversion': lambda x: x,
+        'default_thresholds': [1600, 4800, 9600],  # ~1mi, ~3mi, ~6mi in meters
+    },
+    'precipitation_1hr': {
+        'obs_names': ['precipitation_1hr', 'precip_1hr'],
+        'model_units': 'm',
+        'target_units': 'm',
+        'conversion': lambda x: x,
+        'default_thresholds': [0.001, 0.01, 0.025],  # trace, moderate, heavy
+    },
+    'wind_gust_10m': {
+        'obs_names': ['wind_gust_10m', 'wind_gust'],
+        'model_units': 'm/s',
+        'target_units': 'm/s',
+        'conversion': lambda x: x,
+        'default_thresholds': [10.0, 15.0, 20.0],  # m/s
+    },
+    'significant_wave_height': {
+        'obs_names': ['wave_height', 'significant_wave_height'],
+        'model_units': 'm',
+        'target_units': 'm',
+        'conversion': lambda x: x,
+        'default_thresholds': [0.5, 1.0, 2.0, 4.0],  # meters
+    },
+    'water_temperature': {
+        'obs_names': ['water_temperature', 'sst'],
+        'model_units': 'K',
+        'target_units': 'K',
+        'conversion': lambda x: x,
+        'default_thresholds': [277.15, 290.15, 300.15],  # Kelvin (~4C, ~17C, ~27C)
+    },
 }
 
 # Reasonable ranges for QC
@@ -74,7 +109,15 @@ REASONABLE_RANGES = {
     'temperature_2m': (213.15, 333.15),  # -60°C to 60°C in Kelvin
     'wind_speed_10m': (0, 77.2),  # 0 to 150 knots in m/s
     'mslp': (90000, 110000),  # 900-1100 hPa in Pa
+    'visibility': (0, 100000),  # 0 to 100km in meters
+    'precipitation_1hr': (0, 0.3),  # 0 to 300mm/hr in meters
+    'wind_gust_10m': (0, 113.0),  # 0 to ~220 knots in m/s
+    'significant_wave_height': (0, 25.0),  # 0 to 25m
+    'water_temperature': (263.15, 313.15),  # -10°C to 40°C in Kelvin
 }
+
+# Cross-parameter verification: CAPE threshold for convective flagging
+CAPE_CONVECTIVE_THRESHOLD = 500.0  # J/kg
 
 
 def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -502,6 +545,149 @@ class ForecastVerifier:
             summary['decision_summary'][key] = calculate_decision_scores(counts)
 
         return summary
+
+    def run_cross_parameter_verification(self, model_name: str,
+                                         start_time: datetime,
+                                         end_time: datetime) -> Dict[str, Any]:
+        """
+        Cross-parameter verification: when CAPE > 500 J/kg in model forecast,
+        check if precipitation actually occurred in nearby observations.
+
+        Stores results in cross_parameter_verification table.
+
+        Args:
+            model_name: Model to verify
+            start_time: Start of verification period
+            end_time: End of verification period
+
+        Returns:
+            Dictionary with cross-parameter verification statistics
+        """
+        logger.info(f"Running cross-parameter verification for {model_name}")
+
+        stats = {
+            'cape_events_found': 0,
+            'precip_confirmed': 0,
+            'precip_missed': 0,
+            'no_obs_available': 0,
+        }
+
+        try:
+            with get_db_connection() as conn:
+                with conn.cursor() as cur:
+                    # Ensure cross_parameter_verification table exists
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS cross_parameter_verification (
+                            id SERIAL PRIMARY KEY,
+                            model_name VARCHAR(50) NOT NULL,
+                            valid_time TIMESTAMPTZ NOT NULL,
+                            location_lat FLOAT NOT NULL,
+                            location_lon FLOAT NOT NULL,
+                            trigger_variable VARCHAR(50) NOT NULL,
+                            trigger_value FLOAT NOT NULL,
+                            trigger_threshold FLOAT NOT NULL,
+                            check_variable VARCHAR(50) NOT NULL,
+                            check_observed BOOLEAN,
+                            obs_value FLOAT,
+                            outcome VARCHAR(20) NOT NULL,
+                            created_at TIMESTAMPTZ DEFAULT NOW()
+                        )
+                    """)
+                    conn.commit()
+
+                    # Find all CAPE forecasts > threshold in the time range
+                    cur.execute("""
+                        SELECT DISTINCT valid_time, location_lat, location_lon, value
+                        FROM model_forecasts
+                        WHERE model_name = %s
+                          AND variable = 'cape'
+                          AND value > %s
+                          AND valid_time BETWEEN %s AND %s
+                        ORDER BY valid_time
+                    """, (model_name, CAPE_CONVECTIVE_THRESHOLD, start_time, end_time))
+
+                    cape_events = cur.fetchall()
+                    stats['cape_events_found'] = len(cape_events)
+                    logger.info(f"Found {len(cape_events)} CAPE events > {CAPE_CONVECTIVE_THRESHOLD} J/kg")
+
+                    for valid_time, fc_lat, fc_lon, cape_value in cape_events:
+                        # Look for precipitation observations within spatial/temporal window
+                        time_min = valid_time - timedelta(hours=self.temporal_threshold_hours)
+                        time_max = valid_time + timedelta(hours=self.temporal_threshold_hours)
+
+                        precip_obs_names = VARIABLE_MAPPINGS.get('precipitation_1hr', {}).get(
+                            'obs_names', ['precipitation_1hr', 'precip_1hr', 'total_precipitation']
+                        )
+                        placeholders = ','.join(['%s'] * len(precip_obs_names))
+
+                        cur.execute(f"""
+                            SELECT value, location_lat, location_lon
+                            FROM observations
+                            WHERE variable IN ({placeholders})
+                              AND obs_time BETWEEN %s AND %s
+                            ORDER BY obs_time
+                            LIMIT 100
+                        """, (*precip_obs_names, time_min, time_max))
+
+                        obs_rows = cur.fetchall()
+
+                        if not obs_rows:
+                            stats['no_obs_available'] += 1
+                            outcome = 'no_obs'
+                            obs_value = None
+                            check_observed = None
+                        else:
+                            # Find nearest observation
+                            best_obs = None
+                            best_dist = float('inf')
+                            for obs_val, obs_lat, obs_lon in obs_rows:
+                                dist = haversine_distance(fc_lat, fc_lon, obs_lat, obs_lon)
+                                if dist < self.spatial_threshold_km and dist < best_dist:
+                                    best_dist = dist
+                                    best_obs = obs_val
+
+                            if best_obs is None:
+                                stats['no_obs_available'] += 1
+                                outcome = 'no_obs'
+                                obs_value = None
+                                check_observed = None
+                            elif best_obs > 0.0001:  # trace precipitation threshold
+                                stats['precip_confirmed'] += 1
+                                outcome = 'confirmed'
+                                obs_value = best_obs
+                                check_observed = True
+                            else:
+                                stats['precip_missed'] += 1
+                                outcome = 'not_confirmed'
+                                obs_value = best_obs
+                                check_observed = False
+
+                        # Store result
+                        cur.execute("""
+                            INSERT INTO cross_parameter_verification (
+                                model_name, valid_time, location_lat, location_lon,
+                                trigger_variable, trigger_value, trigger_threshold,
+                                check_variable, check_observed, obs_value, outcome
+                            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """, (
+                            model_name, valid_time, fc_lat, fc_lon,
+                            'cape', cape_value, CAPE_CONVECTIVE_THRESHOLD,
+                            'precipitation', check_observed, obs_value, outcome
+                        ))
+
+                    conn.commit()
+
+        except Exception as e:
+            logger.error(f"Cross-parameter verification failed: {e}")
+
+        # Log summary
+        total_with_obs = stats['precip_confirmed'] + stats['precip_missed']
+        if total_with_obs > 0:
+            confirmation_rate = stats['precip_confirmed'] / total_with_obs
+            logger.info(f"CAPE→Precip confirmation rate: {confirmation_rate:.1%} "
+                       f"({stats['precip_confirmed']}/{total_with_obs})")
+
+        return stats
 
     def aggregate_skill_metrics(self, model_name: str, lookback_days: int = 30,
                                 by_threshold: bool = True) -> pd.DataFrame:
