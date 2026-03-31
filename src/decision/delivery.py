@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Delivery Module - Email and SMS Delivery for Forecast Decisions
+Delivery Module - Email Delivery for Forecast Decisions
 
 Handles delivery of operational forecast decisions to customers via:
-- Email (HTML formatted)
+- Email (HTML formatted via Resend API)
 - SMS (future)
 - API webhook (future)
 """
@@ -11,10 +11,8 @@ import sys
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
 
+import resend
 from loguru import logger
 
 # Add parent directory to path
@@ -26,17 +24,16 @@ import os
 
 class DeliveryModule:
     """
-    Handles delivery of forecast decisions to customers.
+    Handles delivery of forecast decisions to customers via Resend.
     """
 
     def __init__(self):
-        """Initialize delivery module with SMTP configuration."""
-        self.smtp_host = os.getenv('SMTP_HOST', 'localhost')
-        self.smtp_port = int(os.getenv('SMTP_PORT', '587'))
-        self.smtp_user = os.getenv('SMTP_USER', '')
-        self.smtp_pass = os.getenv('SMTP_PASS', '')
-        self.smtp_from = os.getenv('SMTP_FROM', 'forecasts@weather-impact.com')
-        self.smtp_enabled = os.getenv('SMTP_ENABLED', 'false').lower() == 'true'
+        """Initialize delivery module with Resend configuration."""
+        api_key = os.getenv('RESEND_API_KEY', '')
+        if api_key:
+            resend.api_key = api_key
+        self.from_address = os.getenv('RESEND_FROM', 'forecasts@tackship.com')
+        self.email_enabled = bool(api_key)
 
     def deliver_forecast(
         self,
@@ -80,7 +77,8 @@ class DeliveryModule:
         return self._send_email(
             to_email=contact_email,
             subject=subject,
-            html_body=html_body
+            html_body=html_body,
+            customer_name=customer.get('name', '')
         )
 
     def _build_subject(self, operation_name: str, decision_result: Dict[str, Any]) -> str:
@@ -287,58 +285,41 @@ class DeliveryModule:
         }
         return mapping.get(variable, variable.replace('_', ' ').title())
 
-    def _send_email(self, to_email: str, subject: str, html_body: str) -> bool:
+    def _send_email(self, to_email: str, subject: str, html_body: str, customer_name: str = '') -> bool:
         """
-        Send email via SMTP.
+        Send email via Resend API.
 
         Args:
             to_email: Recipient email address
             subject: Email subject
             html_body: HTML email body
+            customer_name: Recipient display name (optional)
 
         Returns:
             True if sent successfully
         """
-        if not self.smtp_enabled:
-            logger.warning("SMTP disabled - email not sent (set SMTP_ENABLED=true in .env)")
+        if not self.email_enabled:
+            logger.warning("Resend not configured - email not sent (set RESEND_API_KEY in .env)")
             logger.info(f"Would send email to {to_email}: {subject}")
-            # For testing, write to file
             self._write_email_to_file(to_email, subject, html_body)
             return True
 
         try:
-            # Create message
-            msg = MIMEMultipart('alternative')
-            msg['Subject'] = subject
-            msg['From'] = self.smtp_from
-            msg['To'] = to_email
+            to = f"{customer_name} <{to_email}>" if customer_name else to_email
 
-            # Add HTML part
-            html_part = MIMEText(html_body, 'html')
-            msg.attach(html_part)
+            params = {
+                "from": self.from_address,
+                "to": [to],
+                "subject": subject,
+                "html": html_body,
+            }
 
-            # Connect and send
-            logger.info(f"Connecting to SMTP server {self.smtp_host}:{self.smtp_port}")
-
-            with smtplib.SMTP(self.smtp_host, self.smtp_port) as server:
-                server.set_debuglevel(0)
-
-                # TLS if using port 587
-                if self.smtp_port == 587:
-                    server.starttls()
-
-                # Login if credentials provided
-                if self.smtp_user and self.smtp_pass:
-                    server.login(self.smtp_user, self.smtp_pass)
-
-                # Send
-                server.send_message(msg)
-
-            logger.info(f"Email sent successfully to {to_email}")
+            response = resend.Emails.send(params)
+            logger.info(f"Email sent via Resend to {to_email} — id: {response.get('id', 'unknown')}")
             return True
 
         except Exception as e:
-            logger.error(f"Failed to send email: {e}")
+            logger.error(f"Failed to send email via Resend: {e}")
             return False
 
     def _write_email_to_file(self, to_email: str, subject: str, html_body: str):
