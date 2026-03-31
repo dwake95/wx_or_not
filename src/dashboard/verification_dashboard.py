@@ -70,12 +70,27 @@ def classify_region(lat: float, lon: float) -> str:
 # Data loaders (called on each callback so data stays fresh)
 # ---------------------------------------------------------------------------
 
-def load_verification_scores() -> pd.DataFrame:
+def load_verification_scores(verification_type_filter: str = "both") -> pd.DataFrame:
+    """Load verification scores with optional filtering by verification type."""
     df = _safe_query("SELECT * FROM verification_scores ORDER BY valid_time DESC")
-    if not df.empty and "location_lat" in df.columns and "location_lon" in df.columns:
-        df["region"] = df.apply(
-            lambda r: classify_region(r["location_lat"], r["location_lon"]), axis=1
-        )
+    if not df.empty:
+        # Apply verification type filter
+        if verification_type_filter != "both":
+            # Handle legacy records where verification_type might be NULL
+            if "verification_type" in df.columns:
+                # Treat NULL as 'station_obs' for backwards compatibility
+                df["verification_type"] = df["verification_type"].fillna("station_obs")
+                df = df[df["verification_type"] == verification_type_filter]
+            else:
+                # If column doesn't exist yet, assume all are station_obs
+                if verification_type_filter != "station_obs":
+                    return pd.DataFrame()  # No model_analysis data yet
+
+        # Add region classification
+        if "location_lat" in df.columns and "location_lon" in df.columns:
+            df["region"] = df.apply(
+                lambda r: classify_region(r["location_lat"], r["location_lon"]), axis=1
+            )
     return df
 
 
@@ -145,6 +160,26 @@ app.layout = html.Div(
                     value="temperature_2m",
                     clearable=False,
                     style={"width": "260px"},
+                ),
+            ],
+        ),
+
+        # -- Verification type filter --
+        html.Div(
+            style={"marginBottom": "20px", "display": "flex", "alignItems": "center", "gap": "12px"},
+            children=[
+                html.Label("Verification Type:", style={"fontWeight": "bold"}),
+                dcc.RadioItems(
+                    id="verification-type-filter",
+                    options=[
+                        {"label": " Both", "value": "both"},
+                        {"label": " Station Obs", "value": "station_obs"},
+                        {"label": " Model Analysis", "value": "model_analysis"},
+                    ],
+                    value="both",
+                    inline=True,
+                    style={"display": "flex", "gap": "20px"},
+                    labelStyle={"cursor": "pointer"},
                 ),
             ],
         ),
@@ -288,10 +323,11 @@ def _empty_figure(message: str) -> go.Figure:
 @callback(
     Output("model-comparison-chart", "figure"),
     Input("variable-dropdown", "value"),
+    Input("verification-type-filter", "value"),
     Input("interval-refresh", "n_intervals"),
 )
-def update_model_comparison(variable, _n):
-    df = load_verification_scores()
+def update_model_comparison(variable, verification_type, _n):
+    df = load_verification_scores(verification_type)
     if df.empty or variable not in df["variable"].unique():
         return _empty_figure("Collecting verification data...\nRun verification to populate.")
 
@@ -299,11 +335,17 @@ def update_model_comparison(variable, _n):
     agg = sub.groupby("model_name")["absolute_error"].mean().reset_index()
     agg.columns = ["Model", "MAE"]
 
+    title_suffix = {
+        "station_obs": " (Station Obs)",
+        "model_analysis": " (Model Analysis)",
+        "both": ""
+    }.get(verification_type, "")
+
     fig = px.bar(
         agg, x="Model", y="MAE",
         color="Model",
         color_discrete_map=MODEL_COLORS,
-        title=f"Mean Absolute Error by Model — {variable}",
+        title=f"Mean Absolute Error by Model — {variable}{title_suffix}",
     )
     fig.update_layout(showlegend=False, height=350, plot_bgcolor="white")
     return fig
@@ -313,10 +355,11 @@ def update_model_comparison(variable, _n):
 @callback(
     Output("accuracy-over-time-chart", "figure"),
     Input("variable-dropdown", "value"),
+    Input("verification-type-filter", "value"),
     Input("interval-refresh", "n_intervals"),
 )
-def update_accuracy_over_time(variable, _n):
-    df = load_verification_scores()
+def update_accuracy_over_time(variable, verification_type, _n):
+    df = load_verification_scores(verification_type)
     if df.empty or variable not in df["variable"].unique():
         return _empty_figure("Collecting verification data...\nRun verification to populate.")
 
@@ -336,8 +379,14 @@ def update_accuracy_over_time(variable, _n):
             line=dict(color=MODEL_COLORS.get(model), width=2),
         ))
 
+    title_suffix = {
+        "station_obs": " (Station Obs)",
+        "model_analysis": " (Model Analysis)",
+        "both": ""
+    }.get(verification_type, "")
+
     fig.update_layout(
-        title=f"7-Day Rolling MAE — {variable}",
+        title=f"7-Day Rolling MAE — {variable}{title_suffix}",
         xaxis_title="Date", yaxis_title="MAE",
         height=350, plot_bgcolor="white", legend=dict(orientation="h", y=-0.2),
     )
@@ -348,10 +397,11 @@ def update_accuracy_over_time(variable, _n):
 @callback(
     Output("lead-time-chart", "figure"),
     Input("variable-dropdown", "value"),
+    Input("verification-type-filter", "value"),
     Input("interval-refresh", "n_intervals"),
 )
-def update_lead_time(variable, _n):
-    df = load_verification_scores()
+def update_lead_time(variable, verification_type, _n):
+    df = load_verification_scores(verification_type)
     if df.empty or variable not in df["variable"].unique():
         return _empty_figure("Collecting verification data...\nRun verification to populate.")
 
@@ -373,8 +423,14 @@ def update_lead_time(variable, _n):
             line=dict(color=MODEL_COLORS.get(model), width=2),
         ))
 
+    title_suffix = {
+        "station_obs": " (Station Obs)",
+        "model_analysis": " (Model Analysis)",
+        "both": ""
+    }.get(verification_type, "")
+
     fig.update_layout(
-        title=f"Lead Time Degradation — {variable}",
+        title=f"Lead Time Degradation — {variable}{title_suffix}",
         xaxis_title="Lead Time", yaxis_title="MAE",
         height=350, plot_bgcolor="white", legend=dict(orientation="h", y=-0.2),
     )
@@ -385,10 +441,11 @@ def update_lead_time(variable, _n):
 @callback(
     Output("regional-heatmap", "figure"),
     Input("variable-dropdown", "value"),
+    Input("verification-type-filter", "value"),
     Input("interval-refresh", "n_intervals"),
 )
-def update_regional_heatmap(variable, _n):
-    df = load_verification_scores()
+def update_regional_heatmap(variable, verification_type, _n):
+    df = load_verification_scores(verification_type)
     if df.empty or variable not in df["variable"].unique():
         return _empty_figure("Collecting verification data...\nRun verification to populate.")
 
@@ -411,8 +468,15 @@ def update_regional_heatmap(variable, _n):
         text=np.round(pivot.values, 2),
         texttemplate="%{text}",
     ))
+
+    title_suffix = {
+        "station_obs": " (Station Obs)",
+        "model_analysis": " (Model Analysis)",
+        "both": ""
+    }.get(verification_type, "")
+
     fig.update_layout(
-        title=f"Regional Model Skill — {variable}",
+        title=f"Regional Model Skill — {variable}{title_suffix}",
         height=350, plot_bgcolor="white",
     )
     return fig
@@ -422,10 +486,11 @@ def update_regional_heatmap(variable, _n):
 @callback(
     Output("decision-metrics-table", "children"),
     Input("variable-dropdown", "value"),
+    Input("verification-type-filter", "value"),
     Input("interval-refresh", "n_intervals"),
 )
-def update_decision_table(variable, _n):
-    df = load_verification_scores()
+def update_decision_table(variable, verification_type, _n):
+    df = load_verification_scores(verification_type)
     if df.empty:
         return html.Div(
             "No verification data yet. Decision metrics (CSI, Hit Rate, FAR) will appear "
@@ -474,9 +539,17 @@ def update_decision_table(variable, _n):
         hit_rate = hits / (hits + misses) if (hits + misses) > 0 else 0
         far = false_alarms / (false_alarms + hits) if (false_alarms + hits) > 0 else 0
 
+        # Determine verification type label
+        if "verification_type" in msub.columns:
+            vtype = msub["verification_type"].mode()[0] if not msub["verification_type"].isna().all() else "station_obs"
+            vtype_label = {"station_obs": "Station", "model_analysis": "Analysis"}.get(vtype, "Mixed")
+        else:
+            vtype_label = "Station"
+
         rows.append({
             "Model": model,
             "Variable": variable,
+            "Verif Type": vtype_label,
             "CSI": round(csi, 3),
             "Hit Rate": round(hit_rate, 3),
             "FAR": round(far, 3),
