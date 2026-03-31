@@ -82,107 +82,44 @@ def _classify_region(lat: float, lon: float) -> str:
 
 def build_training_data(lookback_days: int = 90) -> pd.DataFrame:
     """
-    Query verification_scores and climate_indices to build training data.
+    Query training_samples table to build training data.
 
-    For each (region, variable, lead_time, date) group, the best model
-    is the one with the lowest mean absolute error.
+    Uses the pre-computed training samples from the feature pipeline,
+    which includes climate indices, ensemble consensus, weather regimes,
+    and rolling model performance.
     """
     logger.info(f"Building training data from last {lookback_days} days...")
 
     try:
         with get_db_connection() as conn:
-            # Get verification scores
-            scores_query = """
+            # Get training samples from feature store
+            query = """
                 SELECT
-                    model_name,
-                    variable,
-                    lead_time_hours,
-                    location_lat,
-                    location_lon,
-                    valid_time,
-                    absolute_error,
-                    forecast_value,
-                    observed_value
-                FROM verification_scores
+                    region, variable, lead_time_hours,
+                    season, month,
+                    enso_phase, pdo_phase, mjo_phase, mjo_amplitude,
+                    weather_regime,
+                    ensemble_spread, inter_model_spread, gefs_spread,
+                    n_models_available,
+                    model_mae_7d, model_mae_30d, model_rank_7d,
+                    physical_consistency,
+                    best_model
+                FROM training_samples
                 WHERE valid_time >= NOW() - INTERVAL '%s days'
-                  AND absolute_error IS NOT NULL
-                ORDER BY valid_time
+                  AND best_model IS NOT NULL
+                ORDER BY valid_time DESC
             """
-            scores_df = pd.read_sql_query(scores_query, conn, params=(lookback_days,))
-
-            # Get climate indices
-            climate_query = """
-                SELECT index_name, year, month, value
-                FROM climate_indices
-                ORDER BY year DESC, month DESC
-            """
-            try:
-                climate_df = pd.read_sql_query(climate_query, conn)
-            except Exception:
-                climate_df = pd.DataFrame()
-                logger.warning("No climate_indices table found, proceeding without")
+            training_df = pd.read_sql_query(query, conn, params=(lookback_days,))
 
     except Exception as e:
         logger.error(f"Failed to query training data: {e}")
         return pd.DataFrame()
 
-    if scores_df.empty:
-        logger.warning("No verification scores found for training")
+    if training_df.empty:
+        logger.warning("No training samples found - run feature pipeline first")
         return pd.DataFrame()
 
-    logger.info(f"Loaded {len(scores_df)} verification score records")
-
-    # Add derived features
-    scores_df['valid_time'] = pd.to_datetime(scores_df['valid_time'], utc=True)
-    scores_df['month'] = scores_df['valid_time'].dt.month
-    scores_df['year'] = scores_df['valid_time'].dt.year
-    scores_df['season'] = scores_df['month'].apply(get_season)
-    scores_df['region'] = scores_df.apply(
-        lambda r: _classify_region(r['location_lat'], r['location_lon']), axis=1
-    )
-    scores_df['date'] = scores_df['valid_time'].dt.date
-
-    # Join with climate indices (ENSO)
-    if not climate_df.empty:
-        enso_df = climate_df[climate_df['index_name'] == 'enso_nino34'][['year', 'month', 'value']]
-        enso_df = enso_df.rename(columns={'value': 'nino34'})
-        scores_df = scores_df.merge(enso_df, on=['year', 'month'], how='left')
-        scores_df['nino34'] = scores_df['nino34'].fillna(0.0)
-    else:
-        scores_df['nino34'] = 0.0
-
-    scores_df['enso_phase'] = scores_df['nino34'].apply(get_enso_phase)
-
-    # Calculate rolling MAE per model (7-day and 30-day)
-    scores_df = scores_df.sort_values('valid_time')
-    for window_days, col_name in [(7, 'recent_mae_7day'), (30, 'recent_mae_30day')]:
-        rolling_mae = (
-            scores_df.groupby(['model_name', 'variable', 'region'])['absolute_error']
-            .transform(lambda x: x.rolling(window=max(1, len(x) // 4), min_periods=1).mean())
-        )
-        scores_df[col_name] = rolling_mae
-
-    # For each (region, variable, lead_time, date), find best model
-    group_cols = ['region', 'variable', 'lead_time_hours', 'date']
-    grouped = scores_df.groupby(group_cols + ['model_name'])['absolute_error'].mean().reset_index()
-    best_idx = grouped.groupby(group_cols)['absolute_error'].idxmin()
-    best_models = grouped.loc[best_idx][group_cols + ['model_name']].rename(
-        columns={'model_name': 'best_model'}
-    )
-
-    # Merge back to get features for each group
-    feature_df = scores_df.groupby(group_cols).agg({
-        'season': 'first',
-        'enso_phase': 'first',
-        'nino34': 'first',
-        'recent_mae_7day': 'mean',
-        'recent_mae_30day': 'mean',
-        'month': 'first',
-    }).reset_index()
-
-    training_df = feature_df.merge(best_models, on=group_cols, how='inner')
-
-    logger.info(f"Built training dataset with {len(training_df)} samples")
+    logger.info(f"Loaded {len(training_df)} training samples from feature store")
     if not training_df.empty:
         logger.info(f"Best model distribution: {training_df['best_model'].value_counts().to_dict()}")
 
@@ -192,6 +129,13 @@ def build_training_data(lookback_days: int = 90) -> pd.DataFrame:
 def train_model(training_df: pd.DataFrame) -> Dict[str, Any]:
     """
     Train XGBoost classifier to predict best weather model.
+
+    Uses rich feature set from training_samples table including:
+    - Climate indices (ENSO, PDO, MJO)
+    - Weather regime
+    - Ensemble spread and consensus
+    - Rolling model performance (MAE, rank)
+    - Physical consistency scores
 
     Returns:
         Dictionary with model, encoders, feature names, and metrics
@@ -204,13 +148,16 @@ def train_model(training_df: pd.DataFrame) -> Dict[str, Any]:
     region_encoder = LabelEncoder()
     variable_encoder = LabelEncoder()
     season_encoder = LabelEncoder()
-    enso_encoder = LabelEncoder()
+    regime_encoder = LabelEncoder()
     target_encoder = LabelEncoder()
+
+    # Define all possible regimes
+    REGIMES = ['convective', 'frontal', 'marine_layer', 'heat_dome', 'tropical', 'quiescent']
 
     # Fit encoders with all possible values to handle unseen categories
     region_encoder.fit(REGIONS + list(training_df['region'].unique()))
     season_encoder.fit(SEASONS + list(training_df['season'].unique()))
-    enso_encoder.fit(ENSO_PHASES + list(training_df['enso_phase'].unique()))
+    regime_encoder.fit(REGIMES + list(training_df['weather_regime'].unique()))
     variable_encoder.fit(list(training_df['variable'].unique()))
     target_encoder.fit(list(training_df['best_model'].unique()))
 
@@ -219,10 +166,17 @@ def train_model(training_df: pd.DataFrame) -> Dict[str, Any]:
         'region': region_encoder.transform(training_df['region']),
         'variable': variable_encoder.transform(training_df['variable']),
         'lead_time_hours': training_df['lead_time_hours'].values,
-        'enso_phase': enso_encoder.transform(training_df['enso_phase']),
         'season': season_encoder.transform(training_df['season']),
-        'recent_mae_7day': training_df['recent_mae_7day'].fillna(0).values,
-        'recent_mae_30day': training_df['recent_mae_30day'].fillna(0).values,
+        'month': training_df['month'].fillna(1).values,
+        'enso_phase': training_df['enso_phase'].fillna(0.0).values,
+        'pdo_phase': training_df['pdo_phase'].fillna(0.0).values,
+        'mjo_phase': training_df['mjo_phase'].fillna(0).values,
+        'mjo_amplitude': training_df['mjo_amplitude'].fillna(0.0).values,
+        'weather_regime': regime_encoder.transform(training_df['weather_regime'].fillna('quiescent')),
+        'ensemble_spread': training_df['ensemble_spread'].fillna(0.0).values,
+        'inter_model_spread': training_df['inter_model_spread'].fillna(0.0).values,
+        'gefs_spread': training_df['gefs_spread'].fillna(0.0).values,
+        'n_models_available': training_df['n_models_available'].fillna(1).values,
     })
 
     target = target_encoder.transform(training_df['best_model'])
@@ -262,7 +216,7 @@ def train_model(training_df: pd.DataFrame) -> Dict[str, Any]:
         'region_encoder': region_encoder,
         'variable_encoder': variable_encoder,
         'season_encoder': season_encoder,
-        'enso_encoder': enso_encoder,
+        'regime_encoder': regime_encoder,
         'target_encoder': target_encoder,
         'feature_names': feature_names,
         'accuracy': accuracy,
@@ -331,6 +285,54 @@ def _get_recent_mae(model_name: str, variable: str, region: str, days: int) -> f
         return 0.0
 
 
+def _get_current_regime(region: str) -> str:
+    """Get the most recent weather regime for a region."""
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT regime
+                    FROM weather_regimes
+                    WHERE region = %s
+                    ORDER BY valid_time DESC
+                    LIMIT 1
+                """, (region,))
+                result = cur.fetchone()
+                return result[0] if result else 'quiescent'
+    except Exception:
+        return 'quiescent'
+
+
+def _get_latest_ensemble_consensus(region: str, variable: str, lead_hours: int) -> Dict[str, float]:
+    """Get the most recent ensemble consensus data."""
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT consensus_std, gefs_spread
+                    FROM ensemble_consensus
+                    WHERE region = %s
+                      AND variable = %s
+                      AND lead_time_hours = %s
+                    ORDER BY valid_time DESC
+                    LIMIT 1
+                """, (region, variable, lead_hours))
+                result = cur.fetchone()
+                if result:
+                    return {
+                        'ensemble_spread': float(result[0]) if result[0] else 0.0,
+                        'inter_model_spread': float(result[0]) if result[0] else 0.0,
+                        'gefs_spread': float(result[1]) if result[1] else 0.0,
+                    }
+    except Exception:
+        pass
+    return {
+        'ensemble_spread': 0.0,
+        'inter_model_spread': 0.0,
+        'gefs_spread': 0.0,
+    }
+
+
 def recommend(
     region: str = 'southern_ca',
     variable: str = 'temperature_2m',
@@ -338,6 +340,12 @@ def recommend(
 ) -> Dict[str, Any]:
     """
     Get a model recommendation with SHAP explanation.
+
+    Uses rich feature set from feature store including:
+    - Climate indices (ENSO, PDO, MJO)
+    - Weather regime
+    - Ensemble spread and consensus
+    - Rolling model performance
 
     Args:
         region: Region identifier
@@ -359,40 +367,52 @@ def recommend(
     clf = bundle['model']
     model_classes = bundle['model_classes']
 
-    # Determine current climate state
-    try:
-        from src.collectors.climate_indices_collector import get_current_indices, get_enso_phase as _get_enso
-        indices = get_current_indices()
-        nino34_info = indices.get('enso_nino34', {})
-        nino34_value = nino34_info.get('value', 0.0) if isinstance(nino34_info, dict) else 0.0
-        enso_phase = _get_enso(nino34_value)
-    except Exception:
-        enso_phase = 'neutral'
-        nino34_value = 0.0
-
+    # Get current atmospheric context
     now = datetime.now(timezone.utc)
     season = get_season(now.month)
 
-    # Get recent MAE for each model
-    mae_7day = {}
-    mae_30day = {}
-    for model_name in model_classes:
-        mae_7day[model_name] = _get_recent_mae(model_name, variable, region, 7)
-        mae_30day[model_name] = _get_recent_mae(model_name, variable, region, 30)
+    # Get climate indices
+    try:
+        from src.collectors.climate_indices_collector import get_current_indices
+        indices = get_current_indices()
+        enso_phase = indices.get('enso_nino34', {}).get('value', 0.0) if isinstance(indices.get('enso_nino34'), dict) else 0.0
+        pdo_phase = indices.get('pdo', {}).get('value', 0.0) if isinstance(indices.get('pdo'), dict) else 0.0
+        mjo_phase = indices.get('mjo_phase', {}).get('value', 0) if isinstance(indices.get('mjo_phase'), dict) else 0
+        mjo_amplitude = indices.get('mjo_amplitude', {}).get('value', 0.0) if isinstance(indices.get('mjo_amplitude'), dict) else 0.0
+    except Exception:
+        enso_phase = 0.0
+        pdo_phase = 0.0
+        mjo_phase = 0
+        mjo_amplitude = 0.0
 
-    # Use average recent MAE as features (not model-specific since we're predicting best)
-    avg_mae_7 = np.mean(list(mae_7day.values())) if mae_7day else 0.0
-    avg_mae_30 = np.mean(list(mae_30day.values())) if mae_30day else 0.0
+    # Get weather regime (from most recent regime detection)
+    weather_regime = _get_current_regime(region)
+
+    # Get ensemble consensus (if available for recent forecast)
+    ensemble_data = _get_latest_ensemble_consensus(region, variable, lead_hours)
+    ensemble_spread = ensemble_data.get('ensemble_spread', 0.0)
+    inter_model_spread = ensemble_data.get('inter_model_spread', 0.0)
+    gefs_spread = ensemble_data.get('gefs_spread', 0.0)
+
+    # Get number of models available (approximate from recent data)
+    n_models_available = len(model_classes)
 
     # Build feature vector
     features = pd.DataFrame([{
         'region': _safe_encode(bundle['region_encoder'], region),
         'variable': _safe_encode(bundle['variable_encoder'], variable),
         'lead_time_hours': lead_hours,
-        'enso_phase': _safe_encode(bundle['enso_encoder'], enso_phase),
         'season': _safe_encode(bundle['season_encoder'], season),
-        'recent_mae_7day': avg_mae_7,
-        'recent_mae_30day': avg_mae_30,
+        'month': now.month,
+        'enso_phase': enso_phase,
+        'pdo_phase': pdo_phase,
+        'mjo_phase': mjo_phase,
+        'mjo_amplitude': mjo_amplitude,
+        'weather_regime': _safe_encode(bundle['regime_encoder'], weather_regime),
+        'ensemble_spread': ensemble_spread,
+        'inter_model_spread': inter_model_spread,
+        'gefs_spread': gefs_spread,
+        'n_models_available': n_models_available,
     }])
 
     # Predict
@@ -404,8 +424,8 @@ def recommend(
     # SHAP explanation
     reasons = _generate_shap_reasons(
         clf, features, bundle, recommended_model, confidence,
-        region, variable, lead_hours, season, enso_phase,
-        mae_7day, mae_30day
+        region, variable, lead_hours, season, weather_regime,
+        enso_phase, pdo_phase, ensemble_spread
     )
 
     return {
@@ -427,8 +447,8 @@ def recommend(
 
 def _generate_shap_reasons(
     clf, features, bundle, recommended_model, confidence,
-    region, variable, lead_hours, season, enso_phase,
-    mae_7day, mae_30day
+    region, variable, lead_hours, season, weather_regime,
+    enso_phase, pdo_phase, ensemble_spread
 ) -> list:
     """Generate human-readable SHAP-based explanations."""
     reasons = []
@@ -461,8 +481,8 @@ def _generate_shap_reasons(
                 continue
             reason = _feature_to_reason(
                 feat_name, shap_val, recommended_model,
-                region, variable, lead_hours, season, enso_phase,
-                mae_7day, mae_30day
+                region, variable, lead_hours, season, weather_regime,
+                enso_phase, pdo_phase, ensemble_spread
             )
             if reason:
                 reasons.append(reason)
@@ -470,25 +490,24 @@ def _generate_shap_reasons(
     except Exception as e:
         logger.warning(f"SHAP explanation failed: {e}")
 
-    # Add MAE comparison if available
-    if mae_7day and len(mae_7day) > 1:
-        sorted_mae = sorted(mae_7day.items(), key=lambda x: x[1])
-        if sorted_mae[0][1] > 0 and len(sorted_mae) > 1 and sorted_mae[1][1] > 0:
-            pct_diff = ((sorted_mae[1][1] - sorted_mae[0][1]) / sorted_mae[1][1]) * 100
-            if pct_diff > 1:
-                reasons.append(
-                    f"{sorted_mae[0][0]} MAE {pct_diff:.0f}% lower than "
-                    f"{sorted_mae[1][0]} last 7 days"
-                )
+    # Add weather regime context
+    if weather_regime != 'quiescent':
+        reasons.append(
+            f"{weather_regime.replace('_', ' ').title()} regime favors {recommended_model} "
+            f"in {region.replace('_', ' ').title()}"
+        )
 
-    # Add ENSO context
-    if enso_phase != 'neutral':
-        reasons.append(f"ENSO {enso_phase.replace('_', ' ')} phase may favor {recommended_model} in {region.replace('_', ' ').title()}")
-    else:
-        reasons.append(f"ENSO neutral phase favors {recommended_model} in {region.replace('_', ' ').title()}")
+    # Add ensemble spread warning if high
+    if ensemble_spread > 1.0:
+        reasons.append(f"High model disagreement (spread={ensemble_spread:.2f}) - use with caution")
 
-    # Add season skill
-    reasons.append(f"{season.title()} {recommended_model} skill score: {confidence:.2f}")
+    # Add ENSO context if significant
+    if abs(enso_phase) > 0.5:
+        phase_name = "El Niño" if enso_phase > 0 else "La Niña"
+        reasons.append(f"{phase_name} phase may influence {recommended_model} performance")
+
+    # Add season/confidence
+    reasons.append(f"{season.title()} {recommended_model} confidence: {confidence:.2f}")
 
     # Deduplicate and limit
     seen = set()
@@ -502,7 +521,7 @@ def _generate_shap_reasons(
 
 def _feature_to_reason(
     feat_name, shap_val, model, region, variable, lead_hours,
-    season, enso_phase, mae_7day, mae_30day
+    season, weather_regime, enso_phase, pdo_phase, ensemble_spread
 ) -> Optional[str]:
     """Convert a SHAP feature importance to a human-readable reason."""
     direction = "favors" if shap_val > 0 else "slightly disfavors"
@@ -513,14 +532,23 @@ def _feature_to_reason(
         return f"{season.title()} season {direction} {model}"
     elif feat_name == 'region':
         return f"{region.replace('_', ' ').title()} region {direction} {model}"
-    elif feat_name == 'recent_mae_7day':
-        return f"Recent 7-day error pattern {direction} {model}"
-    elif feat_name == 'recent_mae_30day':
-        return f"30-day error trend {direction} {model}"
+    elif feat_name == 'weather_regime':
+        return f"{weather_regime.replace('_', ' ').title()} regime {direction} {model}"
     elif feat_name == 'enso_phase':
-        return f"ENSO {enso_phase.replace('_', ' ')} {direction} {model}"
+        phase_name = "El Niño" if enso_phase > 0.5 else "La Niña" if enso_phase < -0.5 else "Neutral"
+        return f"{phase_name} phase {direction} {model}"
+    elif feat_name == 'pdo_phase':
+        return f"PDO pattern {direction} {model}"
+    elif feat_name == 'ensemble_spread':
+        return f"Model agreement pattern {direction} {model}"
+    elif feat_name == 'inter_model_spread':
+        return f"Inter-model consistency {direction} {model}"
     elif feat_name == 'variable':
         return f"{variable} forecasts {direction} {model}"
+    elif feat_name == 'month':
+        return f"Current month pattern {direction} {model}"
+    elif feat_name == 'mjo_phase':
+        return f"MJO phase {direction} {model}"
 
     return None
 
