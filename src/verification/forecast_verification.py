@@ -432,7 +432,9 @@ class ForecastVerifier:
             if not dry_run:
                 verification_id = self._store_verification_result(
                     model_name, obs_var, forecast, obs_value,
-                    stat_metrics, threshold_results
+                    stat_metrics, threshold_results,
+                    verification_type='station_obs',
+                    obs_source=station_id
                 )
 
             # Aggregate stats
@@ -468,7 +470,8 @@ class ForecastVerifier:
 
     def _store_verification_result(self, model_name: str, variable: str, forecast: Dict,
                                    obs_value: float, stat_metrics: Dict,
-                                   threshold_results: Dict) -> int:
+                                   threshold_results: Dict, verification_type: str = 'station_obs',
+                                   obs_source: Optional[str] = None) -> int:
         """Store verification result in database."""
         try:
             with get_db_connection() as conn:
@@ -481,8 +484,9 @@ class ForecastVerifier:
                          forecast_value, observed_value,
                          forecast_lat, forecast_lon, distance_km, time_diff_hours,
                          error, absolute_error, squared_error,
-                         forecast_init_time, forecast_valid_time)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                         forecast_init_time, forecast_valid_time,
+                         verification_type, obs_source)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         RETURNING id
                     """
 
@@ -494,7 +498,8 @@ class ForecastVerifier:
                         forecast['lat'], forecast['lon'],
                         forecast['distance_km'], forecast['time_diff_hours'],
                         stat_metrics['error'], stat_metrics['absolute_error'], stat_metrics['squared_error'],
-                        forecast['init_time'], forecast['valid_time']
+                        forecast['init_time'], forecast['valid_time'],
+                        verification_type, obs_source
                     ))
 
                     verification_id = cur.fetchone()[0]
@@ -543,6 +548,185 @@ class ForecastVerifier:
         for (var, threshold), counts in threshold_stats.items():
             key = f"{var}_threshold_{threshold}"
             summary['decision_summary'][key] = calculate_decision_scores(counts)
+
+        return summary
+
+    def verify_against_analysis(self, model_name: str, analysis_model: str,
+                                hours_back: int = 24, lead_time_hours: Optional[int] = None,
+                                variable: Optional[str] = None, dry_run: bool = False) -> Dict[str, Any]:
+        """
+        Verify model forecasts against analysis fields from another model.
+
+        This enables verification in data-sparse regions (oceans, mountains, tropics)
+        and for upper-air variables where obs are limited.
+
+        Args:
+            model_name: Model to verify (the forecast model)
+            analysis_model: Model to use as "truth" (must have lead_time_hours=0)
+            hours_back: Hours to look back for verification
+            lead_time_hours: Specific lead time to verify (None = all lead times > 0)
+            variable: Specific variable (None = all)
+            dry_run: If True, don't store results
+
+        Returns:
+            Verification statistics
+        """
+        end_time = datetime.now(timezone.utc)
+        start_time = end_time - timedelta(hours=hours_back)
+
+        logger.info(f"Starting analysis verification: {model_name} vs {analysis_model} analysis")
+        logger.info(f"Period: {start_time} to {end_time}")
+
+        pairs_verified = 0
+        stats_by_variable = {}
+        threshold_stats = {}
+
+        try:
+            with get_db_connection() as conn:
+                with conn.cursor() as cur:
+                    # Query forecasts from model_name (lead_time > 0)
+                    query = """
+                        SELECT
+                            id, variable, value, location_lat, location_lon,
+                            valid_time, init_time, lead_time_hours
+                        FROM model_forecasts
+                        WHERE model_name = %s
+                          AND lead_time_hours > 0
+                          AND valid_time BETWEEN %s AND %s
+                    """
+                    params = [model_name, start_time, end_time]
+
+                    if lead_time_hours is not None:
+                        query += " AND lead_time_hours = %s"
+                        params.append(lead_time_hours)
+
+                    if variable:
+                        query += " AND variable = %s"
+                        params.append(variable)
+
+                    query += " ORDER BY valid_time, variable"
+
+                    cur.execute(query, params)
+                    forecasts = cur.fetchall()
+
+                    logger.info(f"Found {len(forecasts)} forecast points to verify")
+
+                    for fc_id, fc_var, fc_value, fc_lat, fc_lon, valid_time, init_time, lead_time in forecasts:
+                        # Find matching analysis (lead_time_hours = 0)
+                        # Allow 1 hour time tolerance and 50km spatial tolerance
+                        time_min = valid_time - timedelta(hours=1)
+                        time_max = valid_time + timedelta(hours=1)
+
+                        # Use earth_distance for spatial matching (50km = 50000m)
+                        analysis_query = """
+                            SELECT value, location_lat, location_lon, valid_time
+                            FROM model_forecasts
+                            WHERE model_name = %s
+                              AND lead_time_hours = 0
+                              AND variable = %s
+                              AND valid_time BETWEEN %s AND %s
+                              AND earth_distance(
+                                  ll_to_earth(location_lat, location_lon),
+                                  ll_to_earth(%s, %s)
+                              ) <= 50000
+                            ORDER BY
+                                ABS(EXTRACT(EPOCH FROM (valid_time - %s))),
+                                earth_distance(
+                                    ll_to_earth(location_lat, location_lon),
+                                    ll_to_earth(%s, %s)
+                                )
+                            LIMIT 1
+                        """
+
+                        cur.execute(analysis_query, (
+                            analysis_model, fc_var, time_min, time_max,
+                            fc_lat, fc_lon, valid_time, fc_lat, fc_lon
+                        ))
+
+                        analysis_row = cur.fetchone()
+
+                        if not analysis_row:
+                            continue
+
+                        analysis_value, analysis_lat, analysis_lon, analysis_time = analysis_row
+
+                        # QC check on analysis value
+                        if not quality_check_observation(analysis_value, fc_var):
+                            continue
+
+                        # Calculate distance and time difference
+                        distance = haversine_distance(fc_lat, fc_lon, analysis_lat, analysis_lon)
+                        time_diff = abs((valid_time - analysis_time).total_seconds() / 3600.0)
+
+                        # Calculate statistical metrics
+                        stat_metrics = calculate_statistical_metrics(fc_value, analysis_value)
+
+                        # Get thresholds for this variable
+                        var_config = VARIABLE_MAPPINGS.get(fc_var, {})
+                        thresholds = var_config.get('default_thresholds', [])
+
+                        # Calculate threshold metrics
+                        threshold_results = calculate_threshold_metrics(
+                            fc_value, analysis_value, thresholds
+                        ) if thresholds else {}
+
+                        # Build forecast dict for storage
+                        forecast = {
+                            'id': fc_id,
+                            'value': fc_value,
+                            'lat': fc_lat,
+                            'lon': fc_lon,
+                            'obs_lat': analysis_lat,
+                            'obs_lon': analysis_lon,
+                            'valid_time': valid_time,
+                            'init_time': init_time,
+                            'lead_time_hours': lead_time,
+                            'distance_km': distance,
+                            'time_diff_hours': time_diff
+                        }
+
+                        # Store results
+                        if not dry_run:
+                            verification_id = self._store_verification_result(
+                                model_name, fc_var, forecast, analysis_value,
+                                stat_metrics, threshold_results,
+                                verification_type='model_analysis',
+                                obs_source=analysis_model
+                            )
+
+                        # Aggregate stats
+                        if fc_var not in stats_by_variable:
+                            stats_by_variable[fc_var] = {
+                                'errors': [],
+                                'absolute_errors': [],
+                                'squared_errors': [],
+                                'pairs': 0
+                            }
+
+                        stats_by_variable[fc_var]['errors'].append(stat_metrics['error'])
+                        stats_by_variable[fc_var]['absolute_errors'].append(stat_metrics['absolute_error'])
+                        stats_by_variable[fc_var]['squared_errors'].append(stat_metrics['squared_error'])
+                        stats_by_variable[fc_var]['pairs'] += 1
+
+                        # Aggregate threshold stats
+                        for threshold, result in threshold_results.items():
+                            key = (fc_var, threshold)
+                            if key not in threshold_stats:
+                                threshold_stats[key] = {'hits': 0, 'misses': 0, 'false_alarms': 0, 'correct_negatives': 0}
+                            threshold_stats[key][result['outcome'] + 's'] = threshold_stats[key].get(result['outcome'] + 's', 0) + 1
+
+                        pairs_verified += 1
+
+        except Exception as e:
+            logger.error(f"Analysis verification failed: {e}")
+            raise
+
+        # Calculate summary statistics
+        summary = self._calculate_summary(stats_by_variable, threshold_stats)
+        summary['pairs_verified'] = pairs_verified
+        summary['analysis_model'] = analysis_model
+
+        logger.success(f"Verified {pairs_verified} forecast-analysis pairs: {model_name} vs {analysis_model}")
 
         return summary
 
