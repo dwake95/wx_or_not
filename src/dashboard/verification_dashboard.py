@@ -184,42 +184,75 @@ app.layout = html.Div(
             ],
         ),
 
-        # -- Charts row 1 --
-        html.Div(
-            style={"display": "grid", "gridTemplateColumns": "1fr 1fr", "gap": "20px",
-                   "marginBottom": "20px"},
+        # -- Tabs for different views --
+        dcc.Tabs(
+            id="tabs",
+            value="verification",
             children=[
-                html.Div(dcc.Graph(id="model-comparison-chart"),
-                         style={"backgroundColor": "white", "borderRadius": "8px",
-                                "padding": "10px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)"}),
-                html.Div(dcc.Graph(id="accuracy-over-time-chart"),
-                         style={"backgroundColor": "white", "borderRadius": "8px",
-                                "padding": "10px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)"}),
-            ],
-        ),
+                dcc.Tab(
+                    label="Verification Metrics",
+                    value="verification",
+                    children=[
+                        # -- Charts row 1 --
+                        html.Div(
+                            style={"display": "grid", "gridTemplateColumns": "1fr 1fr", "gap": "20px",
+                                   "marginBottom": "20px", "marginTop": "20px"},
+                            children=[
+                                html.Div(dcc.Graph(id="model-comparison-chart"),
+                                         style={"backgroundColor": "white", "borderRadius": "8px",
+                                                "padding": "10px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)"}),
+                                html.Div(dcc.Graph(id="accuracy-over-time-chart"),
+                                         style={"backgroundColor": "white", "borderRadius": "8px",
+                                                "padding": "10px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)"}),
+                            ],
+                        ),
 
-        # -- Charts row 2 --
-        html.Div(
-            style={"display": "grid", "gridTemplateColumns": "1fr 1fr", "gap": "20px",
-                   "marginBottom": "20px"},
-            children=[
-                html.Div(dcc.Graph(id="lead-time-chart"),
-                         style={"backgroundColor": "white", "borderRadius": "8px",
-                                "padding": "10px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)"}),
-                html.Div(dcc.Graph(id="regional-heatmap"),
-                         style={"backgroundColor": "white", "borderRadius": "8px",
-                                "padding": "10px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)"}),
-            ],
-        ),
+                        # -- Charts row 2 --
+                        html.Div(
+                            style={"display": "grid", "gridTemplateColumns": "1fr 1fr", "gap": "20px",
+                                   "marginBottom": "20px"},
+                            children=[
+                                html.Div(dcc.Graph(id="lead-time-chart"),
+                                         style={"backgroundColor": "white", "borderRadius": "8px",
+                                                "padding": "10px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)"}),
+                                html.Div(dcc.Graph(id="regional-heatmap"),
+                                         style={"backgroundColor": "white", "borderRadius": "8px",
+                                                "padding": "10px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)"}),
+                            ],
+                        ),
 
-        # -- Decision metrics table --
-        html.Div(
-            style={"backgroundColor": "white", "borderRadius": "8px",
-                   "padding": "20px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)",
-                   "marginBottom": "20px"},
-            children=[
-                html.H3("Decision Metrics (Last 7 Days)", style={"marginTop": 0}),
-                html.Div(id="decision-metrics-table"),
+                        # -- Decision metrics table --
+                        html.Div(
+                            style={"backgroundColor": "white", "borderRadius": "8px",
+                                   "padding": "20px", "boxShadow": "0 1px 3px rgba(0,0,0,0.12)",
+                                   "marginBottom": "20px"},
+                            children=[
+                                html.H3("Decision Metrics (Last 7 Days)", style={"marginTop": 0}),
+                                html.Div(id="decision-metrics-table"),
+                            ],
+                        ),
+                    ],
+                ),
+                dcc.Tab(
+                    label="Model Performance",
+                    value="performance",
+                    children=[html.Div(id="performance-tab-content", style={"padding": "20px"})],
+                ),
+                dcc.Tab(
+                    label="Ensemble Consensus",
+                    value="ensemble",
+                    children=[html.Div(id="ensemble-tab-content", style={"padding": "20px"})],
+                ),
+                dcc.Tab(
+                    label="Weather Regimes",
+                    value="regimes",
+                    children=[html.Div(id="regimes-tab-content", style={"padding": "20px"})],
+                ),
+                dcc.Tab(
+                    label="Physical Consistency",
+                    value="physical",
+                    children=[html.Div(id="physical-tab-content", style={"padding": "20px"})],
+                ),
             ],
         ),
 
@@ -575,6 +608,229 @@ def update_decision_table(variable, verification_type, _n):
             {"if": {"filter_query": "{CSI} < 0.3"}, "backgroundColor": "#fadbd8"},
         ],
     )
+
+
+# ---------------------------------------------------------------------------
+# New tab callbacks
+# ---------------------------------------------------------------------------
+
+@callback(Output("performance-tab-content", "children"), [Input("interval-refresh", "n_intervals")])
+def update_performance_tab(_n):
+    """Model Performance tab - rolling MAE by model/variable/region."""
+    df = _safe_query("""
+        SELECT model_name, variable, region, lead_time_hours,
+               mae_7d, mae_30d, rmse_7d, bias_7d, rank_7d, sample_count_7d
+        FROM model_performance
+        ORDER BY variable, region, rank_7d
+    """)
+
+    if df.empty:
+        return html.Div("No model performance data available. Run feature pipeline to populate.",
+                       style={"color": "#7f8c8d", "padding": "20px", "textAlign": "center"})
+
+    return html.Div([
+        html.H3("Rolling Model Performance Metrics", style={"marginBottom": "15px"}),
+        dash_table.DataTable(
+            data=df.to_dict("records"),
+            columns=[
+                {"name": "Model", "id": "model_name"},
+                {"name": "Variable", "id": "variable"},
+                {"name": "Region", "id": "region"},
+                {"name": "Lead Time (h)", "id": "lead_time_hours"},
+                {"name": "MAE 7d", "id": "mae_7d", "type": "numeric", "format": {"specifier": ".3f"}},
+                {"name": "MAE 30d", "id": "mae_30d", "type": "numeric", "format": {"specifier": ".3f"}},
+                {"name": "RMSE 7d", "id": "rmse_7d", "type": "numeric", "format": {"specifier": ".3f"}},
+                {"name": "Bias 7d", "id": "bias_7d", "type": "numeric", "format": {"specifier": ".3f"}},
+                {"name": "Rank", "id": "rank_7d"},
+                {"name": "Samples", "id": "sample_count_7d"},
+            ],
+            style_header={"backgroundColor": "#2c3e50", "color": "white",
+                         "fontWeight": "bold", "textAlign": "center"},
+            style_cell={"textAlign": "center", "padding": "8px 12px"},
+            style_data_conditional=[
+                {"if": {"filter_query": "{rank_7d} = 1"}, "backgroundColor": "#d5f5e3"},
+                {"if": {"filter_query": "{rank_7d} > 3"}, "backgroundColor": "#fadbd8"},
+            ],
+            page_size=20,
+        ),
+    ])
+
+
+@callback(Output("ensemble-tab-content", "children"), [Input("interval-refresh", "n_intervals")])
+def update_ensemble_tab(_n):
+    """Ensemble Consensus tab - inter-model spread and outlier frequency."""
+    df = _safe_query("""
+        SELECT variable, region, lead_time_hours,
+               AVG(consensus_std) as avg_spread,
+               AVG(n_models) as avg_n_models,
+               COUNT(*) as n_forecasts
+        FROM ensemble_consensus
+        WHERE valid_time >= NOW() - INTERVAL '7 days'
+        GROUP BY variable, region, lead_time_hours
+        ORDER BY variable, region, lead_time_hours
+    """)
+
+    if df.empty:
+        return html.Div("No ensemble consensus data available. Run ensemble consensus calculator.",
+                       style={"color": "#7f8c8d", "padding": "20px", "textAlign": "center"})
+
+    # Spread over time chart
+    time_df = _safe_query("""
+        SELECT valid_time, variable, consensus_std, n_models
+        FROM ensemble_consensus
+        WHERE valid_time >= NOW() - INTERVAL '7 days'
+        ORDER BY valid_time
+    """)
+
+    if not time_df.empty:
+        time_df["valid_time"] = pd.to_datetime(time_df["valid_time"])
+        spread_chart = px.line(
+            time_df,
+            x="valid_time",
+            y="consensus_std",
+            color="variable",
+            title="Inter-Model Spread Over Time (Last 7 Days)",
+            labels={"consensus_std": "Spread (σ)", "valid_time": "Time"},
+        )
+    else:
+        spread_chart = go.Figure()
+
+    return html.Div([
+        html.H3("Ensemble Consensus Metrics", style={"marginBottom": "15px"}),
+        dcc.Graph(figure=spread_chart, style={"marginBottom": "20px"}),
+        dash_table.DataTable(
+            data=df.to_dict("records"),
+            columns=[
+                {"name": "Variable", "id": "variable"},
+                {"name": "Region", "id": "region"},
+                {"name": "Lead Time (h)", "id": "lead_time_hours"},
+                {"name": "Avg Spread", "id": "avg_spread", "type": "numeric", "format": {"specifier": ".3f"}},
+                {"name": "Avg N Models", "id": "avg_n_models", "type": "numeric", "format": {"specifier": ".1f"}},
+                {"name": "Forecasts", "id": "n_forecasts"},
+            ],
+            style_header={"backgroundColor": "#2c3e50", "color": "white",
+                         "fontWeight": "bold", "textAlign": "center"},
+            style_cell={"textAlign": "center", "padding": "8px 12px"},
+            page_size=20,
+        ),
+    ])
+
+
+@callback(Output("regimes-tab-content", "children"), [Input("interval-refresh", "n_intervals")])
+def update_regimes_tab(_n):
+    """Weather Regimes tab - regime distribution and regime-conditional skill."""
+    df = _safe_query("""
+        SELECT regime, region, COUNT(*) as frequency
+        FROM weather_regimes
+        WHERE valid_time >= NOW() - INTERVAL '30 days'
+        GROUP BY regime, region
+        ORDER BY region, frequency DESC
+    """)
+
+    if df.empty:
+        return html.Div("No weather regime data available. Run regime detector.",
+                       style={"color": "#7f8c8d", "padding": "20px", "textAlign": "center"})
+
+    # Pie chart of regime distribution
+    total_df = df.groupby("regime")["frequency"].sum().reset_index()
+    pie_chart = px.pie(
+        total_df,
+        values="frequency",
+        names="regime",
+        title="Weather Regime Distribution (Last 30 Days)",
+    )
+
+    return html.Div([
+        html.H3("Weather Regime Analysis", style={"marginBottom": "15px"}),
+        dcc.Graph(figure=pie_chart, style={"marginBottom": "20px"}),
+        html.H4("Regime Frequency by Region", style={"marginTop": "20px", "marginBottom": "10px"}),
+        dash_table.DataTable(
+            data=df.to_dict("records"),
+            columns=[
+                {"name": "Regime", "id": "regime"},
+                {"name": "Region", "id": "region"},
+                {"name": "Frequency", "id": "frequency"},
+            ],
+            style_header={"backgroundColor": "#2c3e50", "color": "white",
+                         "fontWeight": "bold", "textAlign": "center"},
+            style_cell={"textAlign": "center", "padding": "8px 12px"},
+            page_size=20,
+        ),
+    ])
+
+
+@callback(Output("physical-tab-content", "children"), [Input("interval-refresh", "n_intervals")])
+def update_physical_tab(_n):
+    """Physical Consistency tab - consistency scores and flag rates."""
+    # Get consistency scores by model
+    score_df = _safe_query("""
+        SELECT
+            model_name,
+            AVG(CASE WHEN passed THEN 1.0 ELSE 0.0 END) as pass_rate,
+            COUNT(*) as total_checks,
+            SUM(CASE WHEN severity = 'severe' THEN 1 ELSE 0 END) as severe_failures,
+            SUM(CASE WHEN severity = 'moderate' THEN 1 ELSE 0 END) as moderate_failures,
+            SUM(CASE WHEN severity = 'minor' THEN 1 ELSE 0 END) as minor_failures
+        FROM physical_consistency_checks
+        WHERE created_at >= NOW() - INTERVAL '7 days'
+        GROUP BY model_name
+        ORDER BY pass_rate DESC
+    """)
+
+    # Get check failure breakdown
+    check_df = _safe_query("""
+        SELECT
+            check_name,
+            COUNT(*) as total,
+            SUM(CASE WHEN passed THEN 1 ELSE 0 END) as passed,
+            SUM(CASE WHEN NOT passed THEN 1 ELSE 0 END) as failed
+        FROM physical_consistency_checks
+        WHERE created_at >= NOW() - INTERVAL '7 days'
+        GROUP BY check_name
+        ORDER BY failed DESC
+    """)
+
+    if score_df.empty:
+        return html.Div("No physical consistency data available. Run physical consistency checker.",
+                       style={"color": "#7f8c8d", "padding": "20px", "textAlign": "center"})
+
+    return html.Div([
+        html.H3("Physical Consistency Analysis", style={"marginBottom": "15px"}),
+
+        html.H4("Consistency Scores by Model (Last 7 Days)", style={"marginTop": "20px", "marginBottom": "10px"}),
+        dash_table.DataTable(
+            data=score_df.to_dict("records"),
+            columns=[
+                {"name": "Model", "id": "model_name"},
+                {"name": "Pass Rate", "id": "pass_rate", "type": "numeric", "format": {"specifier": ".1%"}},
+                {"name": "Total Checks", "id": "total_checks"},
+                {"name": "Severe Failures", "id": "severe_failures"},
+                {"name": "Moderate Failures", "id": "moderate_failures"},
+                {"name": "Minor Failures", "id": "minor_failures"},
+            ],
+            style_header={"backgroundColor": "#2c3e50", "color": "white",
+                         "fontWeight": "bold", "textAlign": "center"},
+            style_cell={"textAlign": "center", "padding": "8px 12px"},
+            style_data_conditional=[
+                {"if": {"filter_query": "{pass_rate} >= 0.95"}, "backgroundColor": "#d5f5e3"},
+                {"if": {"filter_query": "{pass_rate} < 0.80"}, "backgroundColor": "#fadbd8"},
+            ],
+        ),
+
+        html.H4("Check Failure Rates", style={"marginTop": "30px", "marginBottom": "10px"}),
+        dash_table.DataTable(
+            data=check_df.to_dict("records"),
+            columns=[
+                {"name": "Check Name", "id": "check_name"},
+                {"name": "Total", "id": "total"},
+                {"name": "Passed", "id": "passed"},
+                {"name": "Failed", "id": "failed"},
+            ],
+            style_header={"backgroundColor": "#2c3e50", "color": "white",
+                         "fontWeight": "bold", "textAlign": "center"},
+            style_cell={"textAlign": "center", "padding": "8px 12px"},
+        ),
+    ])
 
 
 # ---------------------------------------------------------------------------
