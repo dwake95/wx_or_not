@@ -33,7 +33,8 @@ from src.utils.storage import get_storage_path, check_available_space
 from src.config import settings
 
 # GEFS Configuration
-GEFS_BASE_URL = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gefs_atmos_0p25s.pl"
+GEFS_BASE_URL = "https://nomads.ncep.noaa.gov/gribfilter.php"
+GEFS_DATASET = "gefs_atmos_0p25s"
 
 # Products to collect
 GEFS_PRODUCTS = {
@@ -129,6 +130,7 @@ def build_gefs_url(cycle_date: datetime, cycle_hour: int, forecast_hour: int,
     file_name = f"{product}.t{cycle_hour:02d}z.pgrb2s.0p25.f{forecast_hour:03d}"
 
     params = {
+        'ds': GEFS_DATASET,
         'file': file_name,
         'dir': f'/gefs.{date_str}/{cycle_hour:02d}/atmos/pgrb2ap5',
         'subregion': '',

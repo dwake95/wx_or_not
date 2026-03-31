@@ -32,7 +32,8 @@ from src.utils.storage import get_storage_path, check_available_space
 from src.config import settings
 
 # RAP Configuration
-RAP_BASE_URL = "https://nomads.ncep.noaa.gov/cgi-bin/filter_rap130.pl"
+RAP_BASE_URL = "https://nomads.ncep.noaa.gov/gribfilter.php"
+RAP_DATASET = "rap130"
 MODEL_NAME = "RAP"
 
 # Regional boundaries (same as other collectors)
@@ -120,6 +121,7 @@ def build_rap_url(cycle_date: datetime, cycle_hour: int, forecast_hour: int,
     file_name = f"rap.t{cycle_hour:02d}z.awp130pgrbf{forecast_hour:02d}.grib2"
 
     params = {
+        'ds': RAP_DATASET,
         'file': file_name,
         'dir': f'/rap.{date_str}',
         'subregion': '',
