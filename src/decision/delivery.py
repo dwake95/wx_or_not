@@ -10,6 +10,7 @@ Handles delivery of operational forecast decisions to customers via:
 import sys
 from pathlib import Path
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from typing import Dict, Any, Optional
 
 import resend
@@ -118,7 +119,16 @@ class DeliveryModule:
         decision = decision_result['decision']
         confidence = decision_result['confidence']
         lead_hours = decision_result['lead_time_hours']
-        valid_time = datetime.fromisoformat(decision_result['valid_time'])
+        valid_time_utc = datetime.fromisoformat(decision_result['valid_time'])
+        # Convert to location's local timezone
+        location_tz = location.get('timezone', 'America/Los_Angeles')
+        try:
+            local_tz = ZoneInfo(location_tz)
+            valid_time = valid_time_utc.astimezone(local_tz)
+            tz_abbr = valid_time.strftime('%Z')
+        except Exception:
+            valid_time = valid_time_utc
+            tz_abbr = 'UTC'
 
         # Color scheme
         color_map = {
@@ -180,7 +190,7 @@ class DeliveryModule:
                 </h2>
                 <p style="margin: 5px 0; color: #6c757d; font-size: 14px;">
                     📍 {location.get('name', 'Location')}<br>
-                    🕐 Valid: {valid_time.strftime('%A, %B %d at %I:%M %p UTC')}<br>
+                    🕐 Valid: {valid_time.strftime('%A, %B %d at %I:%M %p')} {tz_abbr}<br>
                     ⏱️ Lead time: {lead_hours} hours
                 </p>
             </div>
