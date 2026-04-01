@@ -492,7 +492,7 @@ Rules:
                 with conn.cursor() as cur:
                     # Find closest grid point and time
                     cur.execute("""
-                        SELECT forecast_value
+                        SELECT value
                         FROM model_forecasts
                         WHERE model_name = %s
                           AND variable = %s
@@ -527,7 +527,7 @@ Rules:
                 with conn.cursor() as cur:
                     # Get all model forecasts for this variable/time/location
                     cur.execute("""
-                        SELECT STDDEV(forecast_value)
+                        SELECT STDDEV(value)
                         FROM model_forecasts
                         WHERE variable = %s
                           AND valid_time BETWEEN %s - INTERVAL '30 minutes'
