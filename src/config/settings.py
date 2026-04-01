@@ -17,13 +17,17 @@ class Settings(BaseSettings):
     
     # API Keys
     anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "")
+
+    # Email Delivery (Resend)
+    resend_api_key: str = os.getenv("RESEND_API_KEY", "")
+    resend_from: str = os.getenv("RESEND_FROM", "forecasts@tackship.com")
     
     # Data directories
     raw_data_dir: Path = Path(os.getenv("RAW_DATA_DIR", "data/raw"))
     processed_data_dir: Path = Path(os.getenv("PROCESSED_DATA_DIR", "data/processed"))
 
     # Storage Tiers
-    local_storage_path: Path = Path(os.getenv("LOCAL_STORAGE_PATH", "data/raw"))
+    local_storage_path: Path = Path(os.getenv("LOCAL_STORAGE_PATH", "/data/weather/raw"))
     nas_storage_path: Path = Path(os.getenv("NAS_STORAGE_PATH", "/mnt/nas/weather-data"))
     nas_enabled: bool = os.getenv("NAS_ENABLED", "false").lower() == "true"
 
@@ -43,6 +47,10 @@ class Settings(BaseSettings):
     # Retention Policies (in days)
     retention_raw_forecasts_days: int = int(os.getenv("RETENTION_RAW_FORECASTS_DAYS", "14"))
     retention_observations_days: int = int(os.getenv("RETENTION_OBSERVATIONS_DAYS", "30"))
+    retention_database_days: int = int(os.getenv("RETENTION_DATABASE_DAYS", "30"))
+
+    # Backup directory (on 1.8 TB drive)
+    backup_dir: Path = Path(os.getenv("BACKUP_DIR", "/data/weather/backups"))
 
     # NOAA URLs
     nomads_base_url: str = os.getenv("NOMADS_BASE_URL", "https://nomads.ncep.noaa.gov")
