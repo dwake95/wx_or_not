@@ -61,6 +61,25 @@ def get_storage_path(data_type: str, date: datetime, tier: str = 'local') -> Pat
     return path
 
 
+def nas_is_available() -> bool:
+    """
+    True when the NAS path really sits on the mounted network filesystem.
+
+    Path.is_mount() is the wrong test here: nas_storage_path points *inside*
+    the mountpoint (/mnt/nas/weather-data/weather-archive under a mount at
+    /mnt/nas/weather-data), so is_mount() is False even when the NAS is
+    healthy. Comparing device ids answers the question that matters -- is this
+    path on the network volume, or has it fallen through to the root disk?
+    """
+    try:
+        target = settings.nas_storage_path
+        if not target.exists():
+            return False
+        return target.stat().st_dev != Path("/").stat().st_dev
+    except OSError:
+        return False
+
+
 def move_to_nas(file_path: str, delete_local: bool = True) -> bool:
     """
     Move files from local to NAS storage.
@@ -74,6 +93,18 @@ def move_to_nas(file_path: str, delete_local: bool = True) -> bool:
     """
     if not settings.nas_enabled:
         logger.debug("NAS not enabled, skipping move")
+        return False
+
+    # An unmounted NAS leaves a plain directory at the mountpoint, so writing
+    # there silently lands on the root filesystem -- and with delete_local=True
+    # the only copy then lives on the wrong disk. That is how the root SSD
+    # filled while the CIFS mount was failed for 12 weeks. backup_to_nas()
+    # already guards this; move_to_nas() did not.
+    if not nas_is_available():
+        logger.error(
+            f"NAS is not mounted at {settings.nas_storage_path}; refusing to "
+            f"move {file_path} (would write to the local root filesystem)"
+        )
         return False
 
     local_path = Path(file_path)
@@ -157,15 +188,20 @@ def cleanup_old_data(data_type: str, age_days: int, tier: str = 'local', dry_run
         Number of files deleted (or would be deleted in dry_run mode)
     """
     if tier == TIER_LOCAL:
-        base_path = settings.local_storage_path / data_type
+        base_path = settings.local_storage_path
     elif tier == TIER_NAS:
         if not settings.nas_enabled:
             logger.debug("NAS not enabled, skipping cleanup")
             return 0
-        base_path = settings.nas_storage_path / data_type
+        base_path = settings.nas_storage_path
     else:
         logger.error(f"Invalid tier: {tier}")
         return 0
+
+    # If data_type is not 'raw' (i.e., 'observations' or 'processed'), append it
+    # For 'raw', data lives directly in base_path subdirs (gfs/, nam/, etc.)
+    if data_type != 'raw':
+        base_path = base_path / data_type
 
     if not base_path.exists():
         logger.debug(f"Path does not exist: {base_path}")

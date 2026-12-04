@@ -168,14 +168,31 @@ def quality_check_observation(obs_value: float, variable: str) -> bool:
     return True
 
 
-def calculate_statistical_metrics(forecast_value: float, observed_value: float) -> Dict[str, float]:
+# Variables measured on a compass, where 359 deg and 1 deg are 2 deg apart.
+# A linear difference across the 0/360 wrap produces errors up to 359 deg and
+# made wind_direction MAE read ~91 deg, i.e. near-random, for every model.
+CIRCULAR_VARIABLES = {
+    'wind_direction_10m',
+    'wind_direction',
+    'primary_wave_direction',
+    'swell_direction',
+}
+
+
+def calculate_statistical_metrics(forecast_value: float, observed_value: float,
+                                  variable: str = None) -> Dict[str, float]:
     """
     Calculate traditional statistical verification metrics.
+
+    Directional variables are differenced on the circle, so the error is the
+    shortest signed angular distance and lands in [-180, 180).
 
     Returns:
         Dictionary with error, absolute_error, squared_error
     """
     error = forecast_value - observed_value
+    if variable in CIRCULAR_VARIABLES:
+        error = (error + 180.0) % 360.0 - 180.0
     return {
         'error': error,
         'absolute_error': abs(error),
@@ -293,25 +310,15 @@ class ForecastVerifier:
                              variable: str, model_name: str) -> Optional[Dict]:
         """
         Find nearest forecast point to observation location and time.
-
-        Args:
-            obs_lat: Observation latitude
-            obs_lon: Observation longitude
-            obs_time: Observation time
-            variable: Variable name
-            model_name: Model to search
-
-        Returns:
-            Dictionary with forecast data or None if no match
+        Used for single-observation lookups (e.g. analysis verification).
+        For bulk verification, use verify_forecasts which batches queries.
         """
         try:
-            # Time window
             time_min = obs_time - timedelta(hours=self.temporal_threshold_hours)
             time_max = obs_time + timedelta(hours=self.temporal_threshold_hours)
 
             with get_db_connection() as conn:
                 with conn.cursor() as cur:
-                    # Query forecasts near observation
                     query = """
                         SELECT
                             id, value, location_lat, location_lon,
@@ -329,7 +336,6 @@ class ForecastVerifier:
                     if not forecasts:
                         return None
 
-                    # Find nearest by distance
                     best_match = None
                     best_distance = float('inf')
 
@@ -359,114 +365,249 @@ class ForecastVerifier:
             logger.error(f"Error finding nearest forecast: {e}")
             return None
 
+    def _match_obs_to_forecasts(self, obs_lat, obs_lon, obs_time, forecasts_for_var):
+        """Match a single observation to the nearest forecast from a pre-fetched list."""
+        best_match = None
+        best_distance = float('inf')
+
+        for fc in forecasts_for_var:
+            fc_id, value, fc_lat, fc_lon, valid_time, init_time, lead_time = fc
+            time_diff = abs((obs_time - valid_time).total_seconds() / 3600.0)
+            if time_diff > self.temporal_threshold_hours:
+                continue
+            distance = haversine_distance(obs_lat, obs_lon, fc_lat, fc_lon)
+            if distance <= self.spatial_threshold_km and distance < best_distance:
+                best_distance = distance
+                best_match = {
+                    'id': fc_id,
+                    'value': value,
+                    'lat': fc_lat,
+                    'lon': fc_lon,
+                    'obs_lat': obs_lat,
+                    'obs_lon': obs_lon,
+                    'valid_time': valid_time,
+                    'init_time': init_time,
+                    'lead_time_hours': lead_time,
+                    'distance_km': distance,
+                    'time_diff_hours': time_diff
+                }
+        return best_match
+
     def verify_forecasts(self, model_name: str, start_time: datetime, end_time: datetime,
                         variable: Optional[str] = None, dry_run: bool = False) -> Dict[str, Any]:
         """
         Verify all forecasts for a model within a time range.
-
-        Args:
-            model_name: Model to verify
-            start_time: Start of verification period
-            end_time: End of verification period
-            variable: Specific variable (None = all)
-            dry_run: If True, don't store results
-
-        Returns:
-            Verification statistics
+        Uses batched queries and bulk inserts for performance.
         """
         logger.info(f"Starting verification for {model_name}: {start_time} to {end_time}")
 
-        # Query observations
+        # Use a single connection for the entire verification run
         with get_db_connection() as conn:
             with conn.cursor() as cur:
-                query = """
-                    SELECT
-                        id, station_id, obs_time, location_lat, location_lon,
-                        variable, value, units, obs_type
+                # 1. Fetch all observations for the window
+                obs_query = """
+                    SELECT id, station_id, obs_time, location_lat, location_lon,
+                           variable, value, units, obs_type
                     FROM observations
                     WHERE obs_time BETWEEN %s AND %s
                 """
-                params = [start_time, end_time]
-
+                obs_params = [start_time, end_time]
                 if variable:
-                    query += " AND variable = %s"
-                    params.append(variable)
+                    obs_query += " AND variable = %s"
+                    obs_params.append(variable)
+                obs_query += " ORDER BY obs_time"
 
-                query += " ORDER BY obs_time"
-
-                cur.execute(query, params)
+                cur.execute(obs_query, obs_params)
                 observations = cur.fetchall()
 
         logger.info(f"Found {len(observations)} observations to verify")
 
+        if not observations:
+            return {'pairs_verified': 0, 'statistical_summary': {}, 'decision_summary': {}}
+
+        # 2. Group observations by variable to batch forecast queries
+        from collections import defaultdict
+        obs_by_variable = defaultdict(list)
+        for obs in observations:
+            obs_id, station_id, obs_time, obs_lat, obs_lon, obs_var, obs_value, obs_units, obs_type = obs
+            if quality_check_observation(obs_value, obs_var):
+                obs_by_variable[obs_var].append(obs)
+
         pairs_verified = 0
         stats_by_variable = {}
         threshold_stats = {}
+        # Batch insert buffers
+        verification_batch = []
+        threshold_batch = []
+        BATCH_SIZE = 1000
 
-        for obs in observations:
-            obs_id, station_id, obs_time, obs_lat, obs_lon, obs_var, obs_value, obs_units, obs_type = obs
+        # Expand the time window by temporal threshold to capture edge forecasts
+        fetch_start = start_time - timedelta(hours=self.temporal_threshold_hours)
+        fetch_end = end_time + timedelta(hours=self.temporal_threshold_hours)
 
-            # QC check
-            if not quality_check_observation(obs_value, obs_var):
-                continue
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                for obs_var, obs_list in obs_by_variable.items():
+                    logger.info(f"Processing {len(obs_list)} {obs_var} observations...")
 
-            # Find matching forecast
-            forecast = self.find_nearest_forecast(obs_lat, obs_lon, obs_time, obs_var, model_name)
+                    # 3. Fetch ALL forecasts for this model+variable+time window in one query
+                    fc_query = """
+                        SELECT id, value, location_lat, location_lon,
+                               valid_time, init_time, lead_time_hours
+                        FROM model_forecasts
+                        WHERE model_name = %s
+                          AND variable = %s
+                          AND valid_time BETWEEN %s AND %s
+                        ORDER BY valid_time
+                    """
+                    cur.execute(fc_query, (model_name, obs_var, fetch_start, fetch_end))
+                    all_forecasts = cur.fetchall()
 
-            if not forecast:
-                continue
+                    if not all_forecasts:
+                        logger.info(f"No {model_name} forecasts found for {obs_var}, skipping")
+                        continue
 
-            # Calculate statistical metrics
-            stat_metrics = calculate_statistical_metrics(forecast['value'], obs_value)
+                    logger.info(f"Loaded {len(all_forecasts)} {obs_var} forecasts for matching")
 
-            # Get thresholds for this variable
-            var_config = VARIABLE_MAPPINGS.get(obs_var, {})
-            thresholds = var_config.get('default_thresholds', [])
+                    # Build a time-bucketed index for faster lookup
+                    # Bucket forecasts by rounded hour for O(1) time-window lookup
+                    fc_by_hour = defaultdict(list)
+                    for fc in all_forecasts:
+                        # fc[4] is valid_time
+                        hour_key = fc[4].replace(minute=0, second=0, microsecond=0)
+                        fc_by_hour[hour_key].append(fc)
 
-            # Calculate threshold metrics
-            threshold_results = calculate_threshold_metrics(
-                forecast['value'], obs_value, thresholds
-            ) if thresholds else {}
+                    # 4. Match each observation to nearest forecast in memory
+                    for obs in obs_list:
+                        obs_id, station_id, obs_time, obs_lat, obs_lon, obs_var, obs_value, obs_units, obs_type = obs
 
-            # Store results
-            if not dry_run:
-                verification_id = self._store_verification_result(
-                    model_name, obs_var, forecast, obs_value,
-                    stat_metrics, threshold_results,
-                    verification_type='station_obs',
-                    obs_source=station_id
-                )
+                        # Collect forecasts from relevant time buckets
+                        obs_hour = obs_time.replace(minute=0, second=0, microsecond=0)
+                        candidate_forecasts = []
+                        for delta_h in range(-int(self.temporal_threshold_hours) - 1,
+                                             int(self.temporal_threshold_hours) + 2):
+                            bucket = obs_hour + timedelta(hours=delta_h)
+                            candidate_forecasts.extend(fc_by_hour.get(bucket, []))
 
-            # Aggregate stats
-            if obs_var not in stats_by_variable:
-                stats_by_variable[obs_var] = {
-                    'errors': [],
-                    'absolute_errors': [],
-                    'squared_errors': [],
-                    'pairs': 0
-                }
+                        if not candidate_forecasts:
+                            continue
 
-            stats_by_variable[obs_var]['errors'].append(stat_metrics['error'])
-            stats_by_variable[obs_var]['absolute_errors'].append(stat_metrics['absolute_error'])
-            stats_by_variable[obs_var]['squared_errors'].append(stat_metrics['squared_error'])
-            stats_by_variable[obs_var]['pairs'] += 1
+                        forecast = self._match_obs_to_forecasts(obs_lat, obs_lon, obs_time, candidate_forecasts)
+                        if not forecast:
+                            continue
 
-            # Aggregate threshold stats
-            for threshold, result in threshold_results.items():
-                key = (obs_var, threshold)
-                if key not in threshold_stats:
-                    threshold_stats[key] = {'hits': 0, 'misses': 0, 'false_alarms': 0, 'correct_negatives': 0}
-                threshold_stats[key][result['outcome'] + 's'] = threshold_stats[key].get(result['outcome'] + 's', 0) + 1
+                        # Calculate metrics
+                        stat_metrics = calculate_statistical_metrics(forecast['value'], obs_value,
+                                                                     obs_var)
+                        var_config = VARIABLE_MAPPINGS.get(obs_var, {})
+                        thresholds = var_config.get('default_thresholds', [])
+                        threshold_results = calculate_threshold_metrics(
+                            forecast['value'], obs_value, thresholds
+                        ) if thresholds else {}
 
-            pairs_verified += 1
+                        # Buffer for batch insert
+                        if not dry_run:
+                            verification_batch.append((
+                                model_name, obs_var,
+                                forecast['valid_time'], forecast['lead_time_hours'],
+                                forecast['obs_lat'], forecast['obs_lon'],
+                                forecast['value'], obs_value,
+                                forecast['lat'], forecast['lon'],
+                                forecast['distance_km'], forecast['time_diff_hours'],
+                                stat_metrics['error'], stat_metrics['absolute_error'],
+                                stat_metrics['squared_error'],
+                                forecast['init_time'], forecast['valid_time'],
+                                'station_obs', station_id,
+                                # Stash threshold_results for batch threshold insert
+                            ))
+                            # Store threshold data keyed by batch position
+                            threshold_batch.append(threshold_results)
 
-        # Calculate summary statistics
+                            # Flush batch when full
+                            if len(verification_batch) >= BATCH_SIZE:
+                                self._flush_batch(cur, verification_batch, threshold_batch)
+                                conn.commit()
+                                verification_batch = []
+                                threshold_batch = []
+
+                        # Aggregate stats
+                        if obs_var not in stats_by_variable:
+                            stats_by_variable[obs_var] = {
+                                'errors': [], 'absolute_errors': [],
+                                'squared_errors': [], 'pairs': 0
+                            }
+                        stats_by_variable[obs_var]['errors'].append(stat_metrics['error'])
+                        stats_by_variable[obs_var]['absolute_errors'].append(stat_metrics['absolute_error'])
+                        stats_by_variable[obs_var]['squared_errors'].append(stat_metrics['squared_error'])
+                        stats_by_variable[obs_var]['pairs'] += 1
+
+                        for threshold, result in threshold_results.items():
+                            key = (obs_var, threshold)
+                            if key not in threshold_stats:
+                                threshold_stats[key] = {'hits': 0, 'misses': 0, 'false_alarms': 0, 'correct_negatives': 0}
+                            threshold_stats[key][result['outcome'] + 's'] = threshold_stats[key].get(result['outcome'] + 's', 0) + 1
+
+                        pairs_verified += 1
+
+                # Flush remaining batch
+                if verification_batch and not dry_run:
+                    self._flush_batch(cur, verification_batch, threshold_batch)
+                    conn.commit()
+
         summary = self._calculate_summary(stats_by_variable, threshold_stats)
         summary['pairs_verified'] = pairs_verified
-
         logger.success(f"Verified {pairs_verified} forecast-observation pairs for {model_name}")
-
         return summary
+
+    def _flush_batch(self, cur, verification_batch, threshold_batch):
+        """Batch insert verification scores and threshold results."""
+        from psycopg2.extras import execute_values
+
+        # Batch insert verification_scores and get back IDs
+        insert_query = """
+            INSERT INTO verification_scores
+            (model_name, variable, valid_time, lead_time_hours,
+             location_lat, location_lon,
+             forecast_value, observed_value,
+             forecast_lat, forecast_lon, distance_km, time_diff_hours,
+             error, absolute_error, squared_error,
+             forecast_init_time, forecast_valid_time,
+             verification_type, obs_source)
+            VALUES %s
+            ON CONFLICT (model_name, variable, forecast_init_time, valid_time,
+                         obs_source, location_lat, location_lon)
+            DO UPDATE SET
+                forecast_value  = EXCLUDED.forecast_value,
+                observed_value  = EXCLUDED.observed_value,
+                error           = EXCLUDED.error,
+                absolute_error  = EXCLUDED.absolute_error,
+                squared_error   = EXCLUDED.squared_error,
+                distance_km     = EXCLUDED.distance_km,
+                time_diff_hours = EXCLUDED.time_diff_hours
+            RETURNING id
+        """
+        result = execute_values(cur, insert_query, verification_batch, fetch=True)
+        verification_ids = [r[0] for r in result]
+
+        # Batch insert threshold_verification
+        threshold_rows = []
+        for vid, thresh_results in zip(verification_ids, threshold_batch):
+            for threshold, result in thresh_results.items():
+                threshold_rows.append((
+                    vid, threshold, result['operator'],
+                    result['forecast_exceeds'], result['observed_exceeds'],
+                    result['outcome']
+                ))
+
+        if threshold_rows:
+            thresh_query = """
+                INSERT INTO threshold_verification
+                (verification_score_id, threshold_value, threshold_operator,
+                 forecast_exceeds, observed_exceeds, outcome)
+                VALUES %s
+                ON CONFLICT (verification_score_id, threshold_value) DO NOTHING
+            """
+            execute_values(cur, thresh_query, threshold_rows)
 
     def _store_verification_result(self, model_name: str, variable: str, forecast: Dict,
                                    obs_value: float, stat_metrics: Dict,
@@ -487,6 +628,16 @@ class ForecastVerifier:
                          forecast_init_time, forecast_valid_time,
                          verification_type, obs_source)
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (model_name, variable, forecast_init_time, valid_time,
+                                 obs_source, location_lat, location_lon)
+                    DO UPDATE SET
+                        forecast_value  = EXCLUDED.forecast_value,
+                        observed_value  = EXCLUDED.observed_value,
+                        error           = EXCLUDED.error,
+                        absolute_error  = EXCLUDED.absolute_error,
+                        squared_error   = EXCLUDED.squared_error,
+                        distance_km     = EXCLUDED.distance_km,
+                        time_diff_hours = EXCLUDED.time_diff_hours
                         RETURNING id
                     """
 
@@ -511,6 +662,7 @@ class ForecastVerifier:
                             (verification_score_id, threshold_value, threshold_operator,
                              forecast_exceeds, observed_exceeds, outcome)
                             VALUES (%s, %s, %s, %s, %s, %s)
+                            ON CONFLICT (verification_score_id, threshold_value) DO NOTHING
                         """
 
                         threshold_data = [
@@ -659,7 +811,8 @@ class ForecastVerifier:
                         time_diff = abs((valid_time - analysis_time).total_seconds() / 3600.0)
 
                         # Calculate statistical metrics
-                        stat_metrics = calculate_statistical_metrics(fc_value, analysis_value)
+                        stat_metrics = calculate_statistical_metrics(fc_value, analysis_value,
+                                                                     variable)
 
                         # Get thresholds for this variable
                         var_config = VARIABLE_MAPPINGS.get(fc_var, {})

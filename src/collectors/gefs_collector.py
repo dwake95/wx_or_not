@@ -3,7 +3,7 @@
 GEFS (Global Ensemble Forecast System) Collector
 
 GEFS Specifications:
-- Resolution: 0.25 degree (pgrb2ap5) / 0.5 degree (pgrb2bp5)
+- Resolution: 0.25 degree (pgrb2sp25)
 - Members: 31 (1 control + 30 perturbations)
 - Update frequency: 4x/day (00, 06, 12, 18 UTC)
 - Forecast range: 0-384 hours (16 days)
@@ -33,7 +33,7 @@ from src.utils.storage import get_storage_path, check_available_space
 from src.config import settings
 
 # GEFS Configuration
-GEFS_BASE_URL = "https://nomads.ncep.noaa.gov/gribfilter.php"
+GEFS_BASE_URL = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gefs_atmos_0p25s.pl"
 GEFS_DATASET = "gefs_atmos_0p25s"
 
 # Products to collect
@@ -130,9 +130,8 @@ def build_gefs_url(cycle_date: datetime, cycle_hour: int, forecast_hour: int,
     file_name = f"{product}.t{cycle_hour:02d}z.pgrb2s.0p25.f{forecast_hour:03d}"
 
     params = {
-        'ds': GEFS_DATASET,
         'file': file_name,
-        'dir': f'/gefs.{date_str}/{cycle_hour:02d}/atmos/pgrb2ap5',
+        'dir': f'/gefs.{date_str}/{cycle_hour:02d}/atmos/pgrb2sp25',
         'subregion': '',
         'toplat': region['lat_max'],
         'leftlon': region['lon_min'],

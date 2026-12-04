@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     # Email Delivery (Resend)
     resend_api_key: str = os.getenv("RESEND_API_KEY", "")
     resend_from: str = os.getenv("RESEND_FROM", "forecasts@tackship.com")
+    # Pipeline health alerts (scripts/pipeline_health_alert.py). Settings
+    # forbids extra inputs, so any new .env key must be declared here.
+    alert_email: str = os.getenv("ALERT_EMAIL", "")
     
     # Data directories
     raw_data_dir: Path = Path(os.getenv("RAW_DATA_DIR", "data/raw"))
@@ -28,8 +31,9 @@ class Settings(BaseSettings):
 
     # Storage Tiers
     local_storage_path: Path = Path(os.getenv("LOCAL_STORAGE_PATH", "/data/weather/raw"))
-    nas_storage_path: Path = Path(os.getenv("NAS_STORAGE_PATH", "/mnt/nas/weather-data"))
+    nas_storage_path: Path = Path(os.getenv("NAS_STORAGE_PATH", "/mnt/nas/weather-data/weather-archive"))
     nas_enabled: bool = os.getenv("NAS_ENABLED", "false").lower() == "true"
+    nas_host: str = os.getenv("NAS_HOST", "")
 
     # Cloud Backup
     cloud_provider: str = os.getenv("CLOUD_PROVIDER", "none")  # aws, azure, or none

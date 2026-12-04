@@ -172,7 +172,8 @@ def query_hycom_opendap(region: Dict[str, float], analysis_time: datetime,
             )
 
             # Select nearest time
-            ds = ds.sel(time=analysis_time, method='nearest')
+            # HYCOM 'time' coord is naive datetime64[ns]; strip tzinfo to allow comparison
+            ds = ds.sel(time=analysis_time.replace(tzinfo=None), method='nearest')
 
             # Select surface depth (index 0)
             if 'depth' in ds.dims:

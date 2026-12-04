@@ -15,14 +15,19 @@ fi
 
 echo "$(date): Starting verification for all models (${HOURS_BACK}hrs)" >> $LOG
 
-# Get all distinct model names from DB
+# Get model names from the registry, not from model_forecasts.
+# SELECT DISTINCT model_name over model_forecasts is a full scan of a
+# multi-billion-row table; it stopped completing around 2026-08-20 and has
+# silently blocked all verification since. model_retention_policy is the
+# authoritative registry and answers instantly.
 MODELS=$($PYTHON -c "
 import sys
 sys.path.insert(0, '/home/dwake/projects/weather-model-selector')
 from src.utils.database import get_db_connection
 with get_db_connection() as conn:
     cur = conn.cursor()
-    cur.execute('SELECT DISTINCT model_name FROM model_forecasts ORDER BY model_name')
+    cur.execute('SELECT model_name FROM model_retention_policy '
+                'WHERE active ORDER BY model_name')
     print(' '.join(r[0] for r in cur.fetchall()))
 " 2>/dev/null)
 

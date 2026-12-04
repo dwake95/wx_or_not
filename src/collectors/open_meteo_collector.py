@@ -45,11 +45,11 @@ OPEN_METEO_MODELS = {
     'icon_eu': 'DWD_ICON_EU',
     'gem_global': 'CMC_GDPS',
     'gem_hrdps_continental': 'CMC_HRDPS',
-    'access_global': 'BOM_ACCESS_G',
+    'bom_access_global': 'BOM_ACCESS_G',
     'arpege_world': 'MF_ARPEGE_WORLD',
     'jma_gsm': 'JMA_GSM',
     'meteofrance_arpege_europe': 'MF_ARPEGE_EU',
-    'ukmo_global': 'UKMO_GLOBAL',
+    'ukmo_global_deterministic_10km': 'UKMO_GLOBAL',
 }
 
 # Variables to request from Open-Meteo
@@ -63,13 +63,23 @@ HOURLY_VARIABLES = [
 ]
 
 # Variable name mapping: open-meteo -> our standard names
+# Canonical internal units follow the observation side (metar_collector):
+# Kelvin, m/s, Pa, metres, degrees. Open-Meteo serves Celsius and hPa, so
+# convert on ingest -- storing Celsius against Kelvin observations made every
+# Open-Meteo model read as ~273 K in error and lose every model comparison.
 VARIABLE_MAP = {
-    'temperature_2m': {'variable': 'temperature_2m', 'units': 'C'},
-    'wind_speed_10m': {'variable': 'wind_speed_10m', 'units': 'm/s'},
-    'wind_direction_10m': {'variable': 'wind_direction_10m', 'units': 'degrees'},
-    'surface_pressure': {'variable': 'surface_pressure', 'units': 'hPa'},
-    'precipitation': {'variable': 'total_precipitation', 'units': 'mm'},
-    'dew_point_2m': {'variable': 'dewpoint_2m', 'units': 'C'},
+    'temperature_2m': {'variable': 'temperature_2m', 'units': 'K',
+                       'convert': lambda v: v + 273.15},
+    'dew_point_2m': {'variable': 'dewpoint_2m', 'units': 'K',
+                     'convert': lambda v: v + 273.15},
+    'wind_speed_10m': {'variable': 'wind_speed_10m', 'units': 'm/s',
+                       'convert': None},   # requested as m/s from the API
+    'wind_direction_10m': {'variable': 'wind_direction_10m', 'units': 'degrees',
+                           'convert': None},
+    'surface_pressure': {'variable': 'surface_pressure', 'units': 'Pa',
+                         'convert': lambda v: v * 100.0},
+    'precipitation': {'variable': 'total_precipitation', 'units': 'mm',
+                      'convert': None},    # kg/m2 == mm, matches GRIB
 }
 
 # Rate limiting
@@ -117,6 +127,8 @@ def fetch_open_meteo(lat: float, lon: float, models: List[str],
         'models': ','.join(models),
         'forecast_days': forecast_days,
         'timezone': 'UTC',
+        'wind_speed_unit': 'ms',      # default is km/h
+        'temperature_unit': 'celsius',  # no Kelvin option; converted on ingest
     }
 
     try:
@@ -187,6 +199,11 @@ def parse_open_meteo_response(data: Dict, station_id: str,
                 if lead_hours < 0:
                     continue
 
+                value = float(values[i])
+                conv = var_info.get('convert')
+                if conv is not None:
+                    value = conv(value)
+
                 records.append({
                     'model_name': db_model_name,
                     'init_time': now,
@@ -195,7 +212,7 @@ def parse_open_meteo_response(data: Dict, station_id: str,
                     'location_lat': station_lat,
                     'location_lon': station_lon,
                     'variable': var_info['variable'],
-                    'value': float(values[i]),
+                    'value': value,
                     'units': var_info['units'],
                 })
 
@@ -302,12 +319,22 @@ def collect_open_meteo(models: List[str] = None, max_stations: int = 0) -> int:
         for batch in model_batches:
             data = fetch_open_meteo(lat, lon, batch)
             if data is None:
-                continue
+                # A single unsupported model id 400s the whole batch; retry
+                # one model at a time so the rest of the batch still lands.
+                sub_batches = [[m] for m in batch] if len(batch) > 1 else []
+            else:
+                sub_batches = [None]
 
-            records = parse_open_meteo_response(data, station_id, lat, lon)
-            saved = save_to_database(records)
-            total_records += saved
-            logger.info(f"Station {station_id}, models {batch}: {saved} records")
+            for sub in sub_batches:
+                if sub is not None:
+                    data = fetch_open_meteo(lat, lon, sub)
+                    if data is None:
+                        logger.warning(f"Station {station_id}: model {sub[0]} unavailable, skipping")
+                        continue
+                records = parse_open_meteo_response(data, station_id, lat, lon)
+                saved = save_to_database(records)
+                total_records += saved
+                logger.info(f"Station {station_id}, models {sub or batch}: {saved} records")
 
             # Rate limiting
             time.sleep(REQUEST_DELAY_SECONDS)

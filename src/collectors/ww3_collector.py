@@ -3,7 +3,7 @@
 WaveWatch III (WW3) Wave Model Forecast Data Collector
 
 WW3 Specifications:
-- Resolution: 0.5 degree global (multi_1.glo_30m)
+- Resolution: 0.25 degree global (GFS-Wave, gfswave.global.0p25)
 - Update frequency: 4x/day (00, 06, 12, 18 UTC)
 - Coverage: Global ocean
 - Forecast range: 0-180 hours (3-hourly)
@@ -34,7 +34,7 @@ from src.config import settings
 
 
 # WW3 Configuration
-WW3_BASE_URL = "https://nomads.ncep.noaa.gov/pub/data/nccf/com/wave/prod"
+WW3_BASE_URL = "https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod"
 MODEL_NAME = "WW3"
 
 # Regional boundaries (same as GFS/NAM/HRRR for consistency)
@@ -94,6 +94,7 @@ GRIB_VAR_MAP = {
     'mps': 'swell_period',
     'swdir': 'swell_direction',
     'mds': 'swell_direction',
+    'mpts': 'swell_period',
 }
 
 # Forecast hours to collect (3-hourly out to 72h, then 6-hourly)
@@ -126,8 +127,11 @@ def build_ww3_url(cycle_date: datetime, cycle_hour: int, forecast_hour: int) -> 
     """
     Build NOMADS URL for WW3 GRIB2 data.
 
-    File pattern: multi_1.glo_30m.tXXz.fYYY.grib2
-    Directory: /multi_1.YYYYMMDD/
+    NCEP retired the standalone multi_1 (WW3 multi-grid) system in 2021.
+    Global wave output now ships with GFS as GFS-Wave.
+
+    File pattern: gfswave.tXXz.global.0p25.fYYY.grib2
+    Directory: /gfs.YYYYMMDD/XX/wave/gridded/
 
     Args:
         cycle_date: Model initialization date
@@ -138,8 +142,8 @@ def build_ww3_url(cycle_date: datetime, cycle_hour: int, forecast_hour: int) -> 
         Full URL to WW3 GRIB2 file
     """
     date_str = cycle_date.strftime('%Y%m%d')
-    file_name = f"multi_1.glo_30m.t{cycle_hour:02d}z.f{forecast_hour:03d}.grib2"
-    url = f"{WW3_BASE_URL}/multi_1.{date_str}/{file_name}"
+    file_name = f"gfswave.t{cycle_hour:02d}z.global.0p25.f{forecast_hour:03d}.grib2"
+    url = f"{WW3_BASE_URL}/gfs.{date_str}/{cycle_hour:02d}/wave/gridded/{file_name}"
     return url
 
 
@@ -388,7 +392,7 @@ def main():
     logger.info("WW3 WAVE MODEL DATA COLLECTOR")
     logger.info("=" * 70)
     logger.info(f"Model: {MODEL_NAME}")
-    logger.info(f"Resolution: 0.5 degree global (multi_1.glo_30m)")
+    logger.info(f"Resolution: 0.25 degree global (GFS-Wave global.0p25)")
     logger.info(f"Update frequency: 4x/day (00, 06, 12, 18 UTC)")
 
     # Check disk space

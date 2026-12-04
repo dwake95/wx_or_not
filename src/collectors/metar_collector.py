@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Optional
+import time
 import requests
 from loguru import logger
 import argparse
@@ -62,7 +63,18 @@ def fetch_metar_data(station_id: str, start_time: datetime, end_time: datetime) 
 
         logger.debug(f"Fetching METAR data for {station_id}: {start_str} to {end_str}")
 
-        response = requests.get(METAR_BASE_URL, params=params, timeout=30)
+        # IEM rate-limits bulk station requests with HTTP 429. Without a retry
+        # the station's hour is silently lost, so back off and try again.
+        response = None
+        for attempt in range(4):
+            response = requests.get(METAR_BASE_URL, params=params, timeout=30)
+            if response.status_code != 429:
+                break
+            wait = int(response.headers.get('Retry-After', 0)) or 5 * (2 ** attempt)
+            logger.warning(
+                f"METAR 429 for {station_id}, retry {attempt + 1}/3 in {wait}s"
+            )
+            time.sleep(wait)
         response.raise_for_status()
 
         # Parse CSV response
@@ -285,6 +297,8 @@ def main():
                        help='Region to collect data for')
     parser.add_argument('--hours', type=int, default=24,
                        help='Hours of historical data to collect (default: 24)')
+    parser.add_argument('--delay-between-regions', type=int, default=30,
+                       help='Seconds to sleep between regions (default: 30)')
 
     args = parser.parse_args()
 
@@ -296,10 +310,13 @@ def main():
 
     total_stats = {'stations': 0, 'observations': 0}
 
-    for region in regions_to_process:
+    for i, region in enumerate(regions_to_process):
         stats = collect_metar_observations(region, args.hours)
         total_stats['stations'] += stats.get('stations', 0)
         total_stats['observations'] += stats.get('observations', 0)
+        if i < len(regions_to_process) - 1 and args.delay_between_regions > 0:
+            logger.info(f"Sleeping {args.delay_between_regions}s before next region...")
+            time.sleep(args.delay_between_regions)
 
     logger.info("=" * 60)
     logger.info("COLLECTION SUMMARY")

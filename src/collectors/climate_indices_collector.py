@@ -1,325 +1,254 @@
 #!/usr/bin/env python3
 """
-Climate Indices Collector
+Climate / teleconnection index collector.
 
-Downloads climate teleconnection indices for use as ML features:
-- ENSO Nino 3.4 index (from NOAA CPC)
-- PDO (Pacific Decadal Oscillation) index (from NCEI)
-- MJO phase (from CPC, gracefully skipped if unavailable)
+These indices describe *where we are* in the slow modes of the climate system.
+They move on monthly-to-seasonal timescales (MJO on 30-60 days), so this runs
+infrequently rather than with the forecast collectors.
 
-These indices influence large-scale weather patterns and can improve
-model selection recommendations.
+Every source below was verified live on 2026-11-09. Sources that used to be
+referenced here and are now gone:
+  - pentad.mjo.indices.txt            404 (CPC removed it)
+  - BoM rmm.74toRealtime.txt          403 from this network
+  - psl.noaa.gov/mjo/mjoindex/omi.1x  200 but stale since 2026-06-24
+
+There is no working CPC/climate.gov RSS feed; the substitute for "tell me when
+the state changes" is the monthly ENSO Diagnostic Discussion, which carries the
+formal advisory wording and is captured here as status_text.
 """
+import argparse
+import re
 import sys
+from datetime import date
 from pathlib import Path
-from datetime import datetime, timezone
-from typing import Dict, List, Optional
+from typing import Dict, List
+
 import requests
 from loguru import logger
+from psycopg2.extras import execute_batch
 
-# Add parent directory to path for imports
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+from src.utils.database import get_db_connection  # noqa: E402
 
-from src.utils.database import get_db_connection
+TIMEOUT = 45
 
-# Data source URLs
-ENSO_URL = "https://www.cpc.ncep.noaa.gov/data/indices/sstoi.indices"
+ONI_URL = "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt"
+SSTOI_URL = "https://www.cpc.ncep.noaa.gov/data/indices/sstoi.indices"
 PDO_URL = "https://www.ncei.noaa.gov/pub/data/cmb/ersst/v5/index/ersst.v5.pdo.dat"
-MJO_URL = "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/daily_mjo_index/pentad.mjo.indices.txt"
+AO_URL = ("https://www.cpc.ncep.noaa.gov/products/precip/CWlink/"
+          "daily_ao_index/monthly.ao.index.b50.current.ascii")
+NAO_URL = ("https://www.cpc.ncep.noaa.gov/products/precip/CWlink/pna/"
+           "norm.nao.monthly.b5001.current.ascii")
+PNA_URL = ("https://www.cpc.ncep.noaa.gov/products/precip/CWlink/pna/"
+           "norm.pna.monthly.b5001.current.ascii")
+MJO_URL = ("https://www.cpc.ncep.noaa.gov/products/precip/CWlink/"
+           "daily_mjo_index/proj_norm_order.ascii")
+ENSO_DISC_URL = ("https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/"
+                 "enso_advisory/ensodisc.shtml")
+
+# ONI rows are 3-month seasons; attribute each to its centre month.
+SEASON_CENTRE = {
+    'DJF': 1, 'JFM': 2, 'FMA': 3, 'MAM': 4, 'AMJ': 5, 'MJJ': 6,
+    'JJA': 7, 'JAS': 8, 'ASO': 9, 'SON': 10, 'OND': 11, 'NDJ': 12,
+}
+MISSING = {'-99.99', '-9999', '99.99', '*****', '-999.0', 'NA'}
 
 
-def ensure_climate_indices_table():
-    """Create the climate_indices table if it doesn't exist."""
-    try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS climate_indices (
-                        id SERIAL PRIMARY KEY,
-                        index_name VARCHAR(50) NOT NULL,
-                        year INTEGER NOT NULL,
-                        month INTEGER NOT NULL,
-                        value FLOAT NOT NULL,
-                        source_url TEXT,
-                        collected_at TIMESTAMPTZ DEFAULT NOW(),
-                        UNIQUE(index_name, year, month)
-                    );
-                """)
-                cur.execute("""
-                    CREATE INDEX IF NOT EXISTS idx_climate_indices_name_date
-                    ON climate_indices(index_name, year, month);
-                """)
-                conn.commit()
-                logger.info("climate_indices table ready")
-    except Exception as e:
-        logger.error(f"Failed to create climate_indices table: {e}")
-        raise
+def _get(url: str) -> str:
+    r = requests.get(url, timeout=TIMEOUT)
+    r.raise_for_status()
+    return r.text
 
 
-def download_text(url: str, timeout: int = 60) -> Optional[str]:
-    """Download text content from a URL."""
-    try:
-        response = requests.get(url, timeout=timeout)
-        response.raise_for_status()
-        return response.text
-    except requests.exceptions.RequestException as e:
-        logger.warning(f"Failed to download {url}: {e}")
-        return None
+def _rec(name, d: date, value, url, cadence, status=None) -> Dict:
+    return {'index_name': name, 'valid_date': d, 'value': float(value),
+            'source_url': url, 'cadence': cadence, 'status_text': status}
 
 
-def parse_enso_nino34(text: str) -> List[Dict]:
-    """
-    Parse NOAA CPC ENSO SST indices file.
-
-    The file has columns: YEAR MON NINO1+2_APTS NINO3_APTS NINO4_APTS NINO3.4_APTS
-    We extract the Nino 3.4 index (last column pair: value and anomaly).
-    """
-    records = []
-    for line in text.strip().split('\n'):
-        line = line.strip()
-        if not line or line.startswith('YEAR') or line.startswith('APTS'):
-            continue
-        parts = line.split()
-        if len(parts) < 4:
+def parse_oni(text: str) -> List[Dict]:
+    """CPC ONI: 'SEAS YR TOTAL ANOM'. ANOM is the index."""
+    out = []
+    for line in text.splitlines():
+        p = line.split()
+        if len(p) != 4 or p[0] not in SEASON_CENTRE:
             continue
         try:
-            year = int(parts[0])
-            month = int(parts[1])
-            # Nino 3.4 anomaly is typically in columns 8-9 (0-indexed)
-            # Format: YEAR MON NINO1+2 ANOM NINO3 ANOM NINO4 ANOM NINO3.4 ANOM
-            # Use the Nino 3.4 anomaly value
-            if len(parts) >= 10:
-                nino34_anom = float(parts[9])  # Nino 3.4 anomaly
-            elif len(parts) >= 8:
-                nino34_anom = float(parts[7])
-            else:
-                continue
-            records.append({
-                'index_name': 'enso_nino34',
-                'year': year,
-                'month': month,
-                'value': nino34_anom,
-                'source_url': ENSO_URL,
-            })
-        except (ValueError, IndexError):
-            continue
-    logger.info(f"Parsed {len(records)} ENSO Nino 3.4 records")
-    return records
-
-
-def parse_pdo(text: str) -> List[Dict]:
-    """
-    Parse NCEI PDO index file.
-
-    Format: Year Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec
-    """
-    records = []
-    month_names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    header_seen = False
-
-    for line in text.strip().split('\n'):
-        line = line.strip()
-        if not line:
-            continue
-        # Skip header lines
-        if 'Year' in line or 'PDO' in line or line.startswith('#'):
-            header_seen = True
-            continue
-        parts = line.split()
-        if len(parts) < 2:
-            continue
-        try:
-            year = int(parts[0])
-            if year < 1900 or year > 2100:
-                continue
-            for month_idx, val_str in enumerate(parts[1:13], 1):
-                try:
-                    value = float(val_str)
-                    # Skip missing values (often 99.99 or 99.9)
-                    if abs(value) > 90:
-                        continue
-                    records.append({
-                        'index_name': 'pdo',
-                        'year': year,
-                        'month': month_idx,
-                        'value': value,
-                        'source_url': PDO_URL,
-                    })
-                except ValueError:
-                    continue
+            yr, anom = int(p[1]), p[3]
         except ValueError:
             continue
+        if anom in MISSING:
+            continue
+        out.append(_rec('enso_oni', date(yr, SEASON_CENTRE[p[0]], 1),
+                        anom, ONI_URL, 'seasonal'))
+    return out
 
-    logger.info(f"Parsed {len(records)} PDO records")
-    return records
+
+def parse_sstoi(text: str) -> List[Dict]:
+    """'YR MON NINO1+2 ANOM NINO3 ANOM NINO4 ANOM NINO3.4 ANOM'."""
+    cols = {'enso_nino12': 3, 'enso_nino3': 5, 'enso_nino4': 7, 'enso_nino34': 9}
+    out = []
+    for line in text.splitlines():
+        p = line.split()
+        if len(p) < 10 or not p[0].isdigit():
+            continue
+        yr, mon = int(p[0]), int(p[1])
+        for name, idx in cols.items():
+            if p[idx] not in MISSING:
+                out.append(_rec(name, date(yr, mon, 1), p[idx],
+                                SSTOI_URL, 'monthly'))
+    return out
+
+
+def parse_year_by_month(text: str, name: str, url: str) -> List[Dict]:
+    """'YEAR v1 .. v12' grid (ERSSTv5 PDO)."""
+    out = []
+    for line in text.splitlines():
+        p = line.split()
+        if len(p) < 13 or not p[0].isdigit():
+            continue
+        yr = int(p[0])
+        for mon, raw in enumerate(p[1:13], start=1):
+            if raw in MISSING:
+                continue
+            out.append(_rec(name, date(yr, mon, 1), raw, url, 'monthly'))
+    return out
+
+
+def parse_year_month_value(text: str, name: str, url: str) -> List[Dict]:
+    """'YEAR MONTH VALUE' (CPC AO / NAO / PNA)."""
+    out = []
+    for line in text.splitlines():
+        p = line.split()
+        if len(p) != 3 or not p[0].isdigit():
+            continue
+        if p[2] in MISSING:
+            continue
+        try:
+            out.append(_rec(name, date(int(p[0]), int(p[1]), 1), p[2],
+                            url, 'monthly'))
+        except ValueError:
+            continue
+    return out
 
 
 def parse_mjo(text: str) -> List[Dict]:
     """
-    Parse CPC MJO index file.
-
-    Extract the MJO phase (1-8) and amplitude.
+    CPC MJO: pentad rows 'YYYYMMDD' + 10 longitude-band projections,
+    column order INDEX_9, INDEX_10, INDEX_1 .. INDEX_8 (per the header).
+    Stored one series per band so the band pattern is recoverable.
+    '*****' marks future/missing pentads.
     """
-    records = []
-    for line in text.strip().split('\n'):
-        line = line.strip()
-        if not line or line.startswith('#') or not line[0].isdigit():
+    band_order = [9, 10, 1, 2, 3, 4, 5, 6, 7, 8]
+    out = []
+    for line in text.splitlines():
+        p = line.split()
+        if len(p) != 11 or not re.fullmatch(r'\d{8}', p[0]):
             continue
-        parts = line.split()
-        if len(parts) < 5:
+        vals = p[1:]
+        if any(v in MISSING for v in vals):
             continue
-        try:
-            year = int(parts[0])
-            month = int(parts[1])
-            # MJO phase is typically in the data
-            if len(parts) >= 6:
-                phase = float(parts[4])
-                amplitude = float(parts[5]) if len(parts) > 5 else 0.0
-                records.append({
-                    'index_name': 'mjo_phase',
-                    'year': year,
-                    'month': month,
-                    'value': phase,
-                    'source_url': MJO_URL,
-                })
-        except (ValueError, IndexError):
-            continue
-
-    logger.info(f"Parsed {len(records)} MJO records")
-    return records
+        d = date(int(p[0][:4]), int(p[0][4:6]), int(p[0][6:8]))
+        for band, raw in zip(band_order, vals):
+            out.append(_rec(f'mjo_index_{band}', d, raw, MJO_URL, 'pentad'))
+    return out
 
 
-def store_records(records: List[Dict]) -> int:
-    """Store climate index records in database with upsert."""
+def parse_enso_status(html: str) -> List[Dict]:
+    """Pull the advisory wording out of the ENSO Diagnostic Discussion."""
+    txt = re.sub(r'<[^>]+>', ' ', html)
+    txt = (txt.replace('&ntilde;', 'n').replace('&Ntilde;', 'N')
+              .replace('&deg;', 'deg').replace('&#37;', '%'))
+    txt = re.sub(r'\s+', ' ', txt)
+    m = re.search(r'(El Nino|La Nina|ENSO-neutral)\s+(Advisory|Watch|Final Advisory)', txt)
+    if not m:
+        logger.warning("Could not locate ENSO advisory wording")
+        return []
+    advisory = m.group(0)
+    summary = ''
+    s = re.search(r'In summary,([^.]*\.(?:[^.]*\.)?)', txt)
+    if s:
+        summary = s.group(1).strip()
+    # numeric coding so it can be used as an ML feature
+    code = {'El Nino': 1.0, 'ENSO-neutral': 0.0, 'La Nina': -1.0}[m.group(1)]
+    logger.info(f"ENSO status: {advisory}")
+    if summary:
+        logger.info(f"  {summary[:160]}")
+    return [_rec('enso_advisory', date.today().replace(day=1), code,
+                 ENSO_DISC_URL, 'monthly',
+                 status=f"{advisory}. {summary}".strip())]
+
+
+SOURCES = [
+    ('ENSO ONI',      ONI_URL,       lambda t: parse_oni(t)),
+    ('ENSO regions',  SSTOI_URL,     lambda t: parse_sstoi(t)),
+    ('PDO',           PDO_URL,       lambda t: parse_year_by_month(t, 'pdo', PDO_URL)),
+    ('AO',            AO_URL,        lambda t: parse_year_month_value(t, 'ao', AO_URL)),
+    ('NAO',           NAO_URL,       lambda t: parse_year_month_value(t, 'nao', NAO_URL)),
+    ('PNA',           PNA_URL,       lambda t: parse_year_month_value(t, 'pna', PNA_URL)),
+    ('MJO bands',     MJO_URL,       lambda t: parse_mjo(t)),
+    ('ENSO advisory', ENSO_DISC_URL, lambda t: parse_enso_status(t)),
+]
+
+
+def store(records: List[Dict]) -> int:
     if not records:
         return 0
-
-    try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                insert_query = """
-                    INSERT INTO climate_indices (index_name, year, month, value, source_url)
-                    VALUES (%(index_name)s, %(year)s, %(month)s, %(value)s, %(source_url)s)
-                    ON CONFLICT (index_name, year, month)
-                    DO UPDATE SET value = EXCLUDED.value,
-                                  collected_at = NOW()
-                """
-                cur.executemany(insert_query, records)
-                conn.commit()
-                inserted = cur.rowcount
-                logger.info(f"Stored {inserted} climate index records")
-                return inserted
-    except Exception as e:
-        logger.error(f"Failed to store climate indices: {e}")
-        return 0
-
-
-def collect_enso() -> int:
-    """Download and store ENSO Nino 3.4 index."""
-    logger.info("Collecting ENSO Nino 3.4 index...")
-    text = download_text(ENSO_URL)
-    if text is None:
-        return 0
-    records = parse_enso_nino34(text)
-    return store_records(records)
-
-
-def collect_pdo() -> int:
-    """Download and store PDO index."""
-    logger.info("Collecting PDO index...")
-    text = download_text(PDO_URL)
-    if text is None:
-        return 0
-    records = parse_pdo(text)
-    return store_records(records)
-
-
-def collect_mjo() -> int:
-    """Download and store MJO phase (gracefully skip if unavailable)."""
-    logger.info("Attempting to collect MJO phase...")
-    text = download_text(MJO_URL, timeout=30)
-    if text is None:
-        logger.warning("MJO data unavailable - skipping (this is expected)")
-        return 0
-    records = parse_mjo(text)
-    return store_records(records)
-
-
-def collect_all_indices() -> Dict[str, int]:
-    """Collect all climate indices."""
-    ensure_climate_indices_table()
-
-    results = {}
-    results['enso'] = collect_enso()
-    results['pdo'] = collect_pdo()
-    results['mjo'] = collect_mjo()
-
-    total = sum(results.values())
-    logger.info(f"Climate indices collection complete: {total} total records")
-    return results
-
-
-def get_current_indices() -> Dict[str, float]:
-    """
-    Get the most recent climate index values.
-
-    Returns:
-        Dictionary with index names and their latest values
-    """
-    try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    SELECT DISTINCT ON (index_name)
-                        index_name, value, year, month
-                    FROM climate_indices
-                    ORDER BY index_name, year DESC, month DESC
-                """)
-                rows = cur.fetchall()
-                return {
-                    row[0]: {'value': row[1], 'year': row[2], 'month': row[3]}
-                    for row in rows
-                }
-    except Exception as e:
-        logger.error(f"Failed to get current indices: {e}")
-        return {}
-
-
-def get_enso_phase(nino34_value: float) -> str:
-    """Classify ENSO phase from Nino 3.4 anomaly."""
-    if nino34_value >= 0.5:
-        return 'el_nino'
-    elif nino34_value <= -0.5:
-        return 'la_nina'
-    else:
-        return 'neutral'
+    with get_db_connection() as conn:
+        cur = conn.cursor()
+        execute_batch(
+            cur,
+            """
+            INSERT INTO climate_indices
+                (index_name, year, month, valid_date, value,
+                 source_url, cadence, status_text)
+            VALUES (%(index_name)s,
+                    EXTRACT(YEAR FROM %(valid_date)s)::int,
+                    EXTRACT(MONTH FROM %(valid_date)s)::int,
+                    %(valid_date)s, %(value)s,
+                    %(source_url)s, %(cadence)s, %(status_text)s)
+            ON CONFLICT (index_name, valid_date) DO UPDATE
+               SET value = EXCLUDED.value,
+                   status_text = EXCLUDED.status_text,
+                   collected_at = now()
+            """,
+            records,
+            page_size=1000,
+        )
+        conn.commit()
+        cur.close()
+    return len(records)
 
 
 def main():
-    """Main entry point for climate indices collector."""
-    logger.info("=" * 60)
-    logger.info("CLIMATE INDICES COLLECTOR")
-    logger.info("=" * 60)
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--dry-run', action='store_true')
+    args = ap.parse_args()
 
-    results = collect_all_indices()
+    logger.info("=" * 70)
+    logger.info("CLIMATE / TELECONNECTION INDEX COLLECTOR")
+    logger.info("=" * 70)
 
-    logger.info("=" * 60)
-    logger.info("Collection Summary:")
-    for index_name, count in results.items():
-        logger.info(f"  {index_name}: {count} records")
-    logger.info("=" * 60)
+    total = 0
+    for label, url, parser in SOURCES:
+        try:
+            recs = parser(_get(url))
+        except Exception as e:                      # noqa: BLE001
+            logger.error(f"{label}: failed ({e})")
+            continue
+        if not recs:
+            logger.warning(f"{label}: parsed 0 records")
+            continue
+        if args.dry_run:
+            logger.info(f"{label}: would store {len(recs):,} records "
+                        f"(latest {max(r['valid_date'] for r in recs)})")
+            continue
+        n = store(recs)
+        total += n
+        logger.success(f"{label}: stored {n:,} records "
+                       f"(latest {max(r['valid_date'] for r in recs)})")
 
-    # Show current values
-    current = get_current_indices()
-    if current:
-        logger.info("Current index values:")
-        for name, info in current.items():
-            logger.info(f"  {name}: {info['value']:.3f} ({info['year']}-{info['month']:02d})")
-            if name == 'enso_nino34':
-                phase = get_enso_phase(info['value'])
-                logger.info(f"    ENSO phase: {phase}")
-
+    logger.info("=" * 70)
+    logger.info(f"TOTAL: {total:,} records" if not args.dry_run else "DRY RUN complete")
     return 0
 
 

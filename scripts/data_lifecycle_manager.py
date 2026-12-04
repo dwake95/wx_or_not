@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from loguru import logger
 from src.config import settings
+from src.utils.database import get_db_connection
 from src.utils.storage import (
     get_storage_path,
     move_to_nas,
@@ -20,7 +21,8 @@ from src.utils.storage import (
     get_storage_stats,
     check_available_space,
     estimate_daily_usage,
-    recommend_cleanup
+    recommend_cleanup,
+    nas_is_available,
 )
 from src.utils.cloud_backup import (
     backup_verification_scores,
@@ -44,6 +46,198 @@ def setup_logging():
         level="INFO",
         format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {message}"
     )
+
+
+def cleanup_database(dry_run: bool = False, max_runtime_minutes: int = 30) -> Dict[str, Any]:
+    """
+    Delete old forecast records from database based on retention policy.
+    Deletes in batches to avoid long locks.
+
+    Args:
+        dry_run: If True, only report what would be deleted
+        max_runtime_minutes: Stop and warn if cleanup runs longer than this
+
+    Returns:
+        Dictionary with cleanup statistics
+    """
+    logger.info("=" * 60)
+    logger.info("CLEANUP: Database Retention")
+    logger.info("=" * 60)
+
+    result = {
+        'rows_deleted': 0,
+        'success': True
+    }
+
+    try:
+        retention_days = settings.retention_database_days
+        logger.info(f"Retention policy: {retention_days} days")
+        logger.info(f"Max runtime: {max_runtime_minutes} minutes")
+
+        with get_db_connection() as conn:
+            cur = conn.cursor()
+
+            # Count rows that would be deleted
+            cur.execute(
+                "SELECT count(*) FROM model_forecasts WHERE init_time < NOW() - interval '%s days'",
+                (retention_days,)
+            )
+            total_to_delete = cur.fetchone()[0]
+            logger.info(f"Found {total_to_delete:,} rows older than {retention_days} days")
+
+            if total_to_delete == 0:
+                logger.info("No old records to delete")
+                cur.close()
+                return result
+
+            if dry_run:
+                logger.info(f"[DRY RUN] Would delete {total_to_delete:,} rows")
+                result['rows_deleted'] = total_to_delete
+                cur.close()
+                return result
+
+            # Delete in batches of 10,000 with sleep between batches
+            batch_size = 10000
+            total_deleted = 0
+            batch_num = 0
+            start_time = time.time()
+            max_runtime_seconds = max_runtime_minutes * 60
+
+            while True:
+                # Check runtime guard
+                elapsed = time.time() - start_time
+                if elapsed > max_runtime_seconds:
+                    logger.warning(
+                        f"Database cleanup stopped after {elapsed / 60:.1f} minutes "
+                        f"(max_runtime={max_runtime_minutes}m). "
+                        f"Deleted {total_deleted:,}/{total_to_delete:,} rows. "
+                        f"Remaining rows will be cleaned up on the next run."
+                    )
+                    break
+
+                cur.execute(
+                    """DELETE FROM model_forecasts
+                       WHERE id IN (
+                           SELECT id FROM model_forecasts
+                           WHERE init_time < NOW() - interval '%s days'
+                           LIMIT %s
+                       )""",
+                    (retention_days, batch_size)
+                )
+                deleted = cur.rowcount
+                conn.commit()
+                total_deleted += deleted
+                batch_num += 1
+
+                # Log progress every 10 batches
+                if batch_num % 10 == 0:
+                    elapsed_min = (time.time() - start_time) / 60
+                    logger.info(
+                        f"Progress: {total_deleted:,}/{total_to_delete:,} rows deleted "
+                        f"({batch_num} batches, {elapsed_min:.1f}m elapsed)"
+                    )
+                else:
+                    logger.debug(f"Batch {batch_num}: deleted {deleted} rows (total: {total_deleted:,})")
+
+                if deleted < batch_size:
+                    break
+
+                # Sleep between batches to avoid sustained lock pressure
+                time.sleep(0.5)
+
+            result['rows_deleted'] = total_deleted
+            cur.close()
+
+        logger.success(f"Database cleanup: {total_deleted:,} rows deleted")
+
+    except Exception as e:
+        logger.error(f"Database cleanup failed: {e}")
+        result['success'] = False
+
+    return result
+
+
+def cleanup_logs(dry_run: bool = False) -> Dict[str, Any]:
+    """
+    Clean up old log files and truncate oversized ones.
+
+    Args:
+        dry_run: If True, only report what would be cleaned
+
+    Returns:
+        Dictionary with cleanup statistics
+    """
+    logger.info("=" * 60)
+    logger.info("CLEANUP: Log Files")
+    logger.info("=" * 60)
+
+    result = {
+        'files_deleted': 0,
+        'files_truncated': 0,
+        'space_freed_mb': 0,
+        'success': True
+    }
+
+    try:
+        log_dir = Path("logs")
+        if not log_dir.exists():
+            return result
+
+        now = datetime.now()
+        max_log_size_mb = 50
+        max_log_age_days = 14
+        max_report_age_days = 7
+
+        for log_file in log_dir.iterdir():
+            if not log_file.is_file():
+                continue
+
+            file_size_mb = log_file.stat().st_size / (1024 * 1024)
+            file_age_days = (now - datetime.fromtimestamp(log_file.stat().st_mtime)).days
+
+            # Delete old health reports
+            if log_file.name.startswith('health_report_') and file_age_days > max_report_age_days:
+                result['space_freed_mb'] += file_size_mb
+                if dry_run:
+                    logger.info(f"[DRY RUN] Would delete: {log_file.name} ({file_age_days} days old)")
+                else:
+                    log_file.unlink()
+                    logger.info(f"Deleted old report: {log_file.name}")
+                result['files_deleted'] += 1
+                continue
+
+            # Delete old log files (rotated logs, old collection logs)
+            if file_age_days > max_log_age_days and log_file.suffix == '.log':
+                result['space_freed_mb'] += file_size_mb
+                if dry_run:
+                    logger.info(f"[DRY RUN] Would delete: {log_file.name} ({file_age_days} days old, {file_size_mb:.1f} MB)")
+                else:
+                    log_file.unlink()
+                    logger.info(f"Deleted old log: {log_file.name}")
+                result['files_deleted'] += 1
+                continue
+
+            # Truncate oversized log files
+            if file_size_mb > max_log_size_mb and log_file.suffix == '.log':
+                result['space_freed_mb'] += file_size_mb
+                if dry_run:
+                    logger.info(f"[DRY RUN] Would truncate: {log_file.name} ({file_size_mb:.1f} MB)")
+                else:
+                    log_file.write_text("")
+                    logger.info(f"Truncated oversized log: {log_file.name} ({file_size_mb:.1f} MB)")
+                result['files_truncated'] += 1
+
+        logger.success(
+            f"Log cleanup: {result['files_deleted']} deleted, "
+            f"{result['files_truncated']} truncated, "
+            f"{result['space_freed_mb']:.1f} MB freed"
+        )
+
+    except Exception as e:
+        logger.error(f"Log cleanup failed: {e}")
+        result['success'] = False
+
+    return result
 
 
 def cleanup_local_storage(dry_run: bool = False) -> Dict[str, Any]:
@@ -183,7 +377,11 @@ def cleanup_nas_storage(dry_run: bool = False) -> Dict[str, Any]:
 
 def backup_database_to_nas(dry_run: bool = False) -> Dict[str, Any]:
     """
-    Create daily PostgreSQL dump and save to NAS.
+    Create daily compressed PostgreSQL dump directly to NAS.
+
+    Uses pg_dump custom format (-Fc) which is compressed natively,
+    avoiding large uncompressed temp files on local disk.
+    Skips if NAS is not mounted. Keeps only the 2 most recent backups.
 
     Args:
         dry_run: If True, don't actually create backup
@@ -201,18 +399,21 @@ def backup_database_to_nas(dry_run: bool = False) -> Dict[str, Any]:
         'success': False
     }
 
-    try:
-        # Determine backup location
-        if settings.nas_enabled:
-            backup_dir = settings.nas_storage_path / 'backups' / 'database'
-        else:
-            backup_dir = Path('data') / 'backups' / 'database'
+    # Verify NAS is mounted before writing
+    nas_backup_dir = settings.nas_storage_path / 'backups' / 'database'
+    # is_mount() is False even on a healthy NAS because nas_storage_path sits
+    # inside the mountpoint -- this guard always tripped, so NAS database
+    # backups never actually ran. nas_is_available() tests the device instead.
+    if not nas_is_available():
+        logger.error(f"NAS is not mounted at {settings.nas_storage_path}, skipping backup")
+        return result
 
-        backup_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        nas_backup_dir.mkdir(parents=True, exist_ok=True)
 
         # Create backup filename with timestamp
         timestamp = datetime.now().strftime('%Y%m%d')
-        backup_file = backup_dir / f"pgdump_{timestamp}.sql.gz"
+        backup_file = nas_backup_dir / f"pgdump_{timestamp}.dump"
 
         if dry_run:
             logger.info(f"[DRY RUN] Would create backup: {backup_file}")
@@ -221,37 +422,27 @@ def backup_database_to_nas(dry_run: bool = False) -> Dict[str, Any]:
 
         logger.info(f"Creating database backup: {backup_file}")
 
-        # Create uncompressed dump first
-        temp_dump = backup_dir / f"pgdump_{timestamp}.sql"
-
-        # Use pg_dump command
+        # Use pg_dump custom format (-Fc) which compresses natively,
+        # writing directly to NAS — no local temp file needed
         dump_command = [
             'pg_dump',
             settings.database_url,
-            '-f', str(temp_dump),
+            '-Fc',
+            '-f', str(backup_file),
             '--no-owner',
-            '--no-acl'
+            '--no-acl',
         ]
 
-        logger.info("Running pg_dump...")
+        logger.info("Running pg_dump (custom format, compressed)...")
         process = subprocess.run(
             dump_command,
             capture_output=True,
             text=True,
-            timeout=600  # 10 minute timeout
+            timeout=1800  # 30 minute timeout
         )
 
         if process.returncode != 0:
             raise Exception(f"pg_dump failed: {process.stderr}")
-
-        # Compress with gzip
-        logger.info("Compressing backup...")
-        gzip_command = ['gzip', '-f', str(temp_dump)]
-        subprocess.run(gzip_command, check=True)
-
-        # Rename to .sql.gz
-        compressed_file = Path(str(temp_dump) + '.gz')
-        compressed_file.rename(backup_file)
 
         result['backup_size_mb'] = backup_file.stat().st_size / (1024 * 1024)
         result['backup_path'] = str(backup_file)
@@ -259,17 +450,19 @@ def backup_database_to_nas(dry_run: bool = False) -> Dict[str, Any]:
 
         logger.success(f"Database backup created: {result['backup_size_mb']:.2f} MB")
 
-        # Clean up old backups (keep last 30 days)
-        logger.info("Cleaning old database backups...")
-        cutoff_date = datetime.now() - timedelta(days=30)
-
-        for old_backup in backup_dir.glob('pgdump_*.sql.gz'):
-            if old_backup.stat().st_mtime < cutoff_date.timestamp():
-                logger.info(f"Deleting old backup: {old_backup.name}")
-                old_backup.unlink()
+        # Keep only the 2 most recent backups
+        logger.info("Pruning old database backups (keeping 2)...")
+        existing_backups = sorted(
+            nas_backup_dir.glob('pgdump_*.dump'),
+            key=lambda f: f.stat().st_mtime,
+            reverse=True
+        )
+        for old_backup in existing_backups[2:]:
+            logger.info(f"Deleting old backup: {old_backup.name}")
+            old_backup.unlink()
 
     except subprocess.TimeoutExpired:
-        logger.error("Database backup timed out after 10 minutes")
+        logger.error("Database backup timed out after 30 minutes")
         result['success'] = False
     except Exception as e:
         logger.error(f"Database backup failed: {e}")
@@ -587,8 +780,8 @@ def emergency_cleanup(target_gb: float, dry_run: bool = False) -> Dict[str, Any]
     }
 
     try:
-        # Start with oldest raw forecasts
-        local_raw = settings.local_storage_path / 'raw'
+        # Start with oldest raw forecasts (data lives directly in local_storage_path)
+        local_raw = settings.local_storage_path
 
         if local_raw.exists():
             # Get all files sorted by age (oldest first)
@@ -671,6 +864,16 @@ def main():
 
         # Cleanup operations
         if not args.backup_only:
+            # 0. Cleanup database (enforce retention)
+            db_cleanup_result = cleanup_database(dry_run=args.dry_run)
+            if not db_cleanup_result['success']:
+                overall_success = False
+
+            # 0.5. Cleanup log files
+            log_cleanup_result = cleanup_logs(dry_run=args.dry_run)
+            if not log_cleanup_result['success']:
+                overall_success = False
+
             # 1. Cleanup local → NAS
             local_result = cleanup_local_storage(dry_run=args.dry_run)
             if not local_result['success']:
