@@ -17,13 +17,13 @@ Prompt for:
 For NFS:
 ```python
 # Generate fstab entry like:
-# 192.168.1.100:/volume1/weather-data /mnt/nas/weather-data nfs defaults 0 0
+# 192.168.4.54:/volume1/data/weather-archive /mnt/nas/weather-data/weather-archive nfs defaults,nofail,_netdev 0 0
 ```
 
 For SMB/CIFS:
 ```python
 # Generate fstab entry like:
-# //192.168.1.100/weather-data /mnt/nas/weather-data cifs username=user,password=pass 0 0
+# //192.168.4.54/weather-data /mnt/nas/weather-data/weather-archive cifs username=user,password=pass 0 0
 ```
 
 Offer to:
@@ -60,10 +60,10 @@ Create on NAS:
 
 Update `.env` with:
 ```
-NAS_STORAGE_PATH=/mnt/nas/weather-data
+NAS_STORAGE_PATH=/mnt/nas/weather-data/weather-archive
 NAS_ENABLED=true
 NAS_TYPE=nfs
-NAS_SERVER=192.168.1.100
+NAS_HOST=192.168.4.54
 ```
 
 ## 6. Documentation Output

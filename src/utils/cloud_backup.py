@@ -450,6 +450,17 @@ def backup_database_dump(backup_type: str = 'full', dry_run: bool = False) -> Di
         temp_dir = Path("data/temp")
         temp_dir.mkdir(parents=True, exist_ok=True)
 
+        # Clean up any stale dump files from previous failed runs
+        for stale_file in temp_dir.glob("database_dump_*"):
+            logger.warning(f"Removing stale temp file: {stale_file} ({stale_file.stat().st_size / (1024**3):.1f} GB)")
+            stale_file.unlink()
+
+        # Check available disk space (require at least 20GB free)
+        disk_stat = os.statvfs(str(temp_dir))
+        free_gb = (disk_stat.f_bavail * disk_stat.f_frsize) / (1024**3)
+        if free_gb < 20:
+            raise Exception(f"Insufficient disk space for database dump: {free_gb:.1f} GB free, need at least 20 GB")
+
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
         dump_file = temp_dir / f"database_dump_{timestamp}.sql"
         compressed_file = temp_dir / f"database_dump_{timestamp}.sql.gz"
@@ -501,13 +512,16 @@ def backup_database_dump(backup_type: str = 'full', dry_run: bool = False) -> Di
         else:
             logger.error("Database dump backup failed during upload")
 
-        # Cleanup
-        dump_file.unlink(missing_ok=True)
-        compressed_file.unlink(missing_ok=True)
-
     except Exception as e:
         logger.error(f"Database dump backup failed: {e}")
         result['success'] = False
+
+    finally:
+        # Always cleanup temp files, even on failure
+        if 'dump_file' in locals():
+            dump_file.unlink(missing_ok=True)
+        if 'compressed_file' in locals():
+            compressed_file.unlink(missing_ok=True)
 
     result['duration_seconds'] = time.time() - start_time
     return result

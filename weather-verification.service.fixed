@@ -1,0 +1,26 @@
+[Unit]
+Description=Weather Model Forecast Verification Service
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=dwake
+Group=dwake
+WorkingDirectory=/home/dwake/projects/weather-model-selector
+Environment="PATH=/home/dwake/projects/weather-model-selector/venv/bin:/usr/local/bin:/usr/bin:/bin"
+EnvironmentFile=/home/dwake/projects/weather-model-selector/.env
+
+ExecStart=/bin/bash -c '/home/dwake/projects/weather-model-selector/venv/bin/python /home/dwake/projects/weather-model-selector/scripts/run_verification.py --model GFS --hours-back 12 && /home/dwake/projects/weather-model-selector/venv/bin/python /home/dwake/projects/weather-model-selector/scripts/run_verification.py --model NAM --hours-back 12'
+
+StandardOutput=append:/home/dwake/projects/weather-model-selector/logs/weather-verification.log
+StandardError=append:/home/dwake/projects/weather-model-selector/logs/weather-verification.error.log
+
+Restart=on-failure
+RestartSec=300
+
+MemoryLimit=4G
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

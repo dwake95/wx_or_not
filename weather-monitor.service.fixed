@@ -1,0 +1,26 @@
+[Unit]
+Description=Weather System Health Monitoring Service
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=dwake
+Group=dwake
+WorkingDirectory=/home/dwake/projects/weather-model-selector
+Environment="PATH=/home/dwake/projects/weather-model-selector/venv/bin:/usr/local/bin:/usr/bin:/bin"
+EnvironmentFile=/home/dwake/projects/weather-model-selector/.env
+
+ExecStart=/home/dwake/projects/weather-model-selector/venv/bin/python /home/dwake/projects/weather-model-selector/scripts/system_health_check.py
+
+StandardOutput=append:/home/dwake/projects/weather-model-selector/logs/weather-monitor.log
+StandardError=append:/home/dwake/projects/weather-model-selector/logs/weather-monitor.error.log
+
+# Don't restart on failure - health checks are expected to report issues
+Restart=no
+
+MemoryLimit=512M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target

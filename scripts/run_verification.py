@@ -56,6 +56,10 @@ Decision Metrics Guide:
                        help='Model to use as analysis "truth" for model-analysis verification (must have lead_time_hours=0)')
     parser.add_argument('--hours-back', type=int, default=24,
                        help='Hours to look back for verification (default: 24)')
+    parser.add_argument('--start-date',
+                       help='Start date for verification window (YYYY-MM-DD). Overrides --hours-back.')
+    parser.add_argument('--end-date',
+                       help='End date for verification window (YYYY-MM-DD). Requires --start-date.')
     parser.add_argument('--variable',
                        help='Specific variable to verify (default: all)')
     parser.add_argument('--spatial-threshold', type=float, default=50.0,
@@ -128,8 +132,15 @@ Decision Metrics Guide:
             )
         else:
             # Station observation verification
-            end_time = datetime.now(timezone.utc)
-            start_time = end_time - timedelta(hours=args.hours_back)
+            if args.start_date:
+                start_time = datetime.strptime(args.start_date, '%Y-%m-%d').replace(tzinfo=timezone.utc)
+                if args.end_date:
+                    end_time = datetime.strptime(args.end_date, '%Y-%m-%d').replace(tzinfo=timezone.utc)
+                else:
+                    end_time = start_time + timedelta(days=1)
+            else:
+                end_time = datetime.now(timezone.utc)
+                start_time = end_time - timedelta(hours=args.hours_back)
             results = verifier.verify_forecasts(
                 model_name=model_name,
                 start_time=start_time,

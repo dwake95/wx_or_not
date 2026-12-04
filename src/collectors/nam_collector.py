@@ -307,12 +307,14 @@ def extract_point_data(grib_file: Path, init_time: datetime, valid_time: datetim
                     (model_name, init_time, valid_time, lead_time_hours,
                      location_lat, location_lon, variable, value, units)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (model_name, init_time, valid_time, location_lat, location_lon, variable)
+                    DO NOTHING
                 """
                 cur.executemany(insert_query, records)
                 inserted = cur.rowcount
                 cur.close()
 
-                logger.success(f"Inserted {inserted} forecast records into database")
+                logger.success(f"Inserted {inserted} new forecast records into database (duplicates skipped)")
                 return inserted
 
         return 0
@@ -474,6 +476,12 @@ def main():
                        help='Forecast hours to download')
     parser.add_argument('--init-time',
                        help='Initialization time (YYYYMMDDHH or "latest")')
+    parser.add_argument('--delay-between-regions', type=int, default=60,
+                       metavar='SECONDS',
+                       help='Seconds to sleep between region collections (default: 60)')
+    parser.add_argument('--max-regions', type=int, default=0,
+                       metavar='N',
+                       help='Maximum number of regions to collect in one run, 0=all (default: 0)')
 
     args = parser.parse_args()
 
@@ -486,6 +494,18 @@ def main():
         regions_to_collect = list(REGIONS.keys())
     else:
         regions_to_collect = [args.region]
+
+    # Apply max-regions cap
+    if args.max_regions > 0 and len(regions_to_collect) > args.max_regions:
+        logger.info(
+            f"--max-regions={args.max_regions}: limiting from "
+            f"{len(regions_to_collect)} to {args.max_regions} regions"
+        )
+        regions_to_collect = regions_to_collect[:args.max_regions]
+
+    logger.info(f"Regions to collect: {regions_to_collect}")
+    if args.delay_between_regions > 0 and len(regions_to_collect) > 1:
+        logger.info(f"Delay between regions: {args.delay_between_regions}s")
 
     # Parse init time if provided
     init_time = None
@@ -501,9 +521,18 @@ def main():
 
     # Collect for each region
     all_stats = []
-    for region in regions_to_collect:
+    for i, region in enumerate(regions_to_collect):
         stats = collect_nam_forecast(region, args.forecast_hours, init_time, init_hour)
         all_stats.append(stats)
+
+        # Sleep between regions (not after the last one)
+        if i < len(regions_to_collect) - 1 and args.delay_between_regions > 0:
+            logger.info(
+                f"Sleeping {args.delay_between_regions}s before next region "
+                f"({i + 2}/{len(regions_to_collect)}: "
+                f"{regions_to_collect[i + 1]})..."
+            )
+            time.sleep(args.delay_between_regions)
 
     # Summary
     total_files = sum(s['files_downloaded'] for s in all_stats)

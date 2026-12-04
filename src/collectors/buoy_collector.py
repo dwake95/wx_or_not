@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Optional
+import time
 import requests
 from loguru import logger
 import argparse
@@ -285,6 +286,8 @@ def main():
                        help='Region to collect data for')
     parser.add_argument('--hours', type=int, default=24,
                        help='Hours of historical data to collect (default: 24)')
+    parser.add_argument('--delay-between-regions', type=int, default=30,
+                       help='Seconds to sleep between regions (default: 30)')
 
     args = parser.parse_args()
 
@@ -296,10 +299,13 @@ def main():
 
     total_stats = {'buoys': 0, 'observations': 0}
 
-    for region in regions_to_process:
+    for i, region in enumerate(regions_to_process):
         stats = collect_buoy_observations(region, args.hours)
         total_stats['buoys'] += stats.get('buoys', 0)
         total_stats['observations'] += stats.get('observations', 0)
+        if i < len(regions_to_process) - 1 and args.delay_between_regions > 0:
+            logger.info(f"Sleeping {args.delay_between_regions}s before next region...")
+            time.sleep(args.delay_between_regions)
 
     logger.info("=" * 60)
     logger.info("COLLECTION SUMMARY")

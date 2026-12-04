@@ -84,25 +84,18 @@ def init_database():
         """)
         logger.info("✓ Created asset_thresholds table")
         
-        # Create hypertables for TimescaleDB
-        try:
-            cur.execute("SELECT create_hypertable('model_forecasts', 'valid_time', if_not_exists => TRUE);")
-            logger.info("✓ Created hypertable for model_forecasts")
-        except Exception as e:
-            logger.warning(f"Hypertable for model_forecasts may already exist")
-        
-        try:
-            cur.execute("SELECT create_hypertable('observations', 'obs_time', if_not_exists => TRUE);")
-            logger.info("✓ Created hypertable for observations")
-        except Exception as e:
-            logger.warning(f"Hypertable for observations may already exist")
-        
-        try:
-            cur.execute("SELECT create_hypertable('verification_scores', 'valid_time', if_not_exists => TRUE);")
-            logger.info("✓ Created hypertable for verification_scores")
-        except Exception as e:
-            logger.warning(f"Hypertable for verification_scores may already exist")
-        
+        # Create hypertables for TimescaleDB (each in its own savepoint so failures don't abort the transaction)
+        for table, time_col in [('model_forecasts', 'valid_time'), ('observations', 'obs_time'), ('verification_scores', 'valid_time')]:
+            try:
+                cur.execute("SAVEPOINT before_hypertable")
+                cur.execute(f"SELECT create_hypertable('{table}', '{time_col}', if_not_exists => TRUE);")
+                logger.info(f"✓ Created hypertable for {table}")
+            except Exception as e:
+                cur.execute("ROLLBACK TO SAVEPOINT before_hypertable")
+                logger.warning(f"Hypertable for {table} skipped: {e}")
+            finally:
+                cur.execute("RELEASE SAVEPOINT before_hypertable")
+
         # Create indexes
         cur.execute("CREATE INDEX IF NOT EXISTS idx_forecasts_model_time ON model_forecasts(model_name, valid_time);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_forecasts_location ON model_forecasts(location_lat, location_lon);")

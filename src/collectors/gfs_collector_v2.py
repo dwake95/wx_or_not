@@ -295,12 +295,14 @@ def extract_point_data(grib_file: Path, init_time: datetime, valid_time: datetim
                     (model_name, init_time, valid_time, lead_time_hours,
                      location_lat, location_lon, variable, value, units)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (model_name, init_time, valid_time, location_lat, location_lon, variable)
+                    DO NOTHING
                 """
                 cur.executemany(insert_query, records)
                 inserted = cur.rowcount
                 cur.close()
 
-                logger.success(f"Inserted {inserted} forecast records into database")
+                logger.success(f"Inserted {inserted} new forecast records into database (duplicates skipped)")
                 return inserted
 
         return 0
@@ -448,15 +450,20 @@ def collect_gfs_forecast(region_name: str, forecast_hours: List[int],
             # Store file metadata
             store_file_metadata(grib_file, MODEL_NAME, init_time, fhour, region_name, 'grb2')
 
-            # Convert to NetCDF
-            netcdf_file = convert_to_netcdf(grib_file)
-            if netcdf_file:
-                stats['files_converted'] += 1
-                store_file_metadata(netcdf_file, MODEL_NAME, init_time, fhour, region_name, 'nc')
-
             # Extract point data for database
             records = extract_point_data(grib_file, init_time, valid_time, fhour)
             stats['records_inserted'] += records
+
+            # Clean up redundant files (data is now in DB)
+            # Remove NetCDF conversion if it exists
+            nc_file = grib_file.with_suffix('.nc')
+            if nc_file.exists():
+                nc_file.unlink()
+                logger.debug(f"Cleaned up redundant NetCDF: {nc_file.name}")
+            # Remove index files
+            for idx_file in grib_file.parent.glob(f"{grib_file.name}*.idx"):
+                idx_file.unlink()
+                logger.debug(f"Cleaned up index file: {idx_file.name}")
         else:
             logger.error(f"Failed to download forecast hour {fhour}")
             stats['success'] = False

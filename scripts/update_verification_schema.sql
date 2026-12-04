@@ -65,3 +65,9 @@ CREATE INDEX IF NOT EXISTS idx_skill_threshold ON skill_metrics_summary(threshol
 CREATE INDEX IF NOT EXISTS idx_skill_date ON skill_metrics_summary(verification_date);
 
 COMMENT ON MATERIALIZED VIEW skill_metrics_summary IS 'Aggregated skill metrics for model selection - refresh after batch verification runs';
+
+-- Grant permissions to weather_user (app DB user)
+-- NOTE: table is owned by dwake; must re-run these grants after any DROP/RECREATE
+GRANT SELECT, INSERT, UPDATE, DELETE ON threshold_verification TO weather_user;
+GRANT USAGE, SELECT ON SEQUENCE threshold_verification_id_seq TO weather_user;
+GRANT SELECT ON skill_metrics_summary TO weather_user;
