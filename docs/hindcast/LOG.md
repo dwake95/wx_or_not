@@ -76,3 +76,11 @@
     Cut-out has 34 train events: enough for the ≥ 30 rule, but CIs are wide.
 - **Holding the real test-period run** until Dean has seen this and confirmed the "pending Dean"
   defaults. Running it first would make any later change to those defaults look like tuning on test.
+- **05:00 GFS done; D-3 complete.** Pairs: GFS 10.7M, GEFS_MEAN 5.3M, IFS_ENS_CTRL 4.3M, AIFS 3.2M,
+  HRRR 2.3M. Zero run fallbacks. All GFS runs are v16.3 (v17 not seen in the archive).
+- **Train-only dry run, all 5 models.** Topic 14 eligible models are GEFS_MEAN, GFS and HRRR.
+  Best single and best-by-bin are both GFS.
+  - HD1 unsafe-overrating change: +0.4% (CI −0.4% to +1.2%). Lost capacity −3,602 h. HD1 would fail.
+  - HD2: crane +0.004 (CI −0.001 to +0.009); icing −0.003 (CI −0.020 to +0.020).
+  - Share of calls flagged Marginal: T14 99.4%, cut-out 1.1%, icing 17.5%, crane 7.3%.
+  - The real test-period run is still on hold for Dean.
