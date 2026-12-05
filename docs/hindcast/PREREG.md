@@ -1,0 +1,138 @@
+# Hindcast pre-registration (Tasks D-3 to D-5)
+
+Written **2026-12-04, before any forecast/observation pair was built or scored.**
+Any later change to this file must be a new dated section with a reason. Existing
+text is never edited. The git history is the record.
+
+Several items are defaults set by Claude while Dean was offline. They are marked
+**[default, pending Dean]**. If Dean changes one, the change goes in as a dated
+amendment made *before* test-period results are looked at.
+
+## 1. Period and split
+- **Hindcast period:** valid times 2024-04-01 00Z → 2026-11-30 23Z (32 months).
+  - This is the period where all five models in SOURCES.md overlap.
+- **Train:** decision times 2024-04-01 → 2025-12-31 (21 months, ≈ the first two-thirds).
+- **Test:** decision times 2026-01-01 → 2026-11-30 (11 months, ≈ the last third).
+  - The test period includes the 2026-05-12 ECMWF IFS 50r1 / AIFS v2 change, so it is
+    reported by model version as well as pooled.
+- **Embargo:** pairs whose valid time is in test but whose decision time is in train are dropped,
+  and vice versa, so lead times can't straddle the split.
+- **Secondary, longer run (if time allows):** GFS + HRRR + IFS-ENS-control + GEFS-mean,
+  2021-05-01 → 2026-11-30, same 2/3 : 1/3 split. Reported as a robustness check, not as the headline.
+
+## 2. Models
+GFS (0.25°), HRRR (3 km), ECMWF IFS ENS control member, ECMWF AIFS Single, GEFS ensemble mean.
+All are read from dynamical.org. Every pair row carries `model_version` from the SOURCES.md table.
+
+## 3. Decision times and latency (no-leak rule)
+- **Decision times:** 00Z and 12Z daily.
+- **Assumed availability latency** (run time → usable):
+
+  | Model | Latency |
+  |---|---|
+  | HRRR | 1.5 h |
+  | GFS | 4.5 h |
+  | GEFS | 6 h |
+  | ECMWF IFS ENS | 8 h |
+  | AIFS | 7 h |
+
+  These are conservative versions of the instruction values (GFS ≈ 4 h, HRRR ≈ 1 h).
+- **Run used:** for decision time D, the latest run R with R + latency ≤ D, from that model's
+  available init times. Only HRRR's 00/06/12/18Z runs have 48 h leads.
+- `lead_h` = valid_time − D, in whole hours.
+  - Scored bins: 1–24, 25–48, 49–72, days 4–7 (73–168 h), days 8–15 (169–360 h).
+  - A model contributes to a bin only where its run reaches that lead.
+- An automated test asserts R + latency ≤ D for every row.
+
+## 4. Matching forecasts to observations
+- **Forecast at a site:** nearest grid point for gridded models (HRRR: nearest in projected x/y).
+  No interpolation.
+- **Observation:** the ASOS routine hourly report nearest the top of the hour, within ±30 min.
+- **Forecast time steps:** where a model's steps are coarser than hourly (3-/6-hourly), pairs exist
+  only at that model's native valid times. No temporal interpolation of forecasts.
+- **Units:** K, m/s, Pa, fraction (cloud), matching the project convention.
+
+## 5. Observation QC (D-2)
+- **Range checks:**
+  - T: −60 to +55 °C
+  - Td ≤ T + 0.5 °C
+  - wind: 0–75 m/s
+  - gust ≥ sustained wind
+- **Flatline:** the same value for 6 or more consecutive hourly reports for T, Td or wind direction
+  while wind > 0 removes those hours.
+- Every removal is logged with its reason to `docs/hindcast/QC_LOG.md`.
+- **Missing gust [default, pending Dean]:** ASOS reports a gust only when it is gusty, so a missing
+  gust in an otherwise valid report is set to the sustained wind.
+- **Sky cover → cloud fraction:** CLR/SKC 0, FEW 0.1875, SCT 0.4375, BKN 0.75, OVC 1.0.
+  Use the maximum layer. VV counts as 1.0.
+
+## 6. Thresholds: Topic 14 (line ratings)
+As in the instructions:
+- **Conductor:** ACSR Drake 795 kcmil, 75 °C maximum operating temperature, IEEE 738 steady state.
+- **Dynamic rating:** wind perpendicular to the line.
+- **Ambient-adjusted rating:** temperature only, with assumed wind 0.61 m/s (2 ft/s) perpendicular
+  and full clear-sky sun.
+- **Solar in the dynamic rating [default, pending Dean]:** clear-sky IEEE 738 solar heating
+  × (1 − 0.75 × cloud fraction). The same formula is applied to forecast cloud and to observed sky
+  cover, so neither side gets an advantage.
+- **Bands:** miss (unsafe overrating) if forecast rating > 1.05 × observed rating; false alarm
+  (lost capacity) if < 0.95 × observed rating. Also report at 2% and 10%.
+
+## 7. Thresholds: Topic 5 (wind/PV)
+As in the instructions, plus these operational definitions:
+- **Crane-lift window [default, pending Dean]:** scored **per site-day** (local day; daylight =
+  sun elevation > 0°).
+  - Event = at least one run of 6 or more consecutive daylight hours with sustained wind < 10 m/s
+    and gust < 15 m/s.
+  - The forecast says "yes" if its hourly series has such a run. For 3-/6-hourly models, the
+    native steps are linearly interpolated to hourly *for this decision only*, noted as an
+    exception to §4.
+- **Cut-out risk:** per hour, gust ≥ 25 m/s.
+  - **Fallback [default, pending Dean]:** if the train period has fewer than 30 observed events
+    across all sites, report it, mark the decision "insufficient sample", and **do not** substitute
+    a lower threshold into a hypothesis test.
+- **Icing:** per hour; −5 °C ≤ T ≤ +1 °C and (RH ≥ 90% or FZRA/FZDZ/FG-with-freezing reported).
+  - For forecasts: RH from T and Td; freezing precipitation from the categorical FZRA flag where
+    the model has one.
+  - AIFS has no precipitation type, so it uses the RH criterion only. This is noted as a limitation.
+- **PV snow/ice:** per hour, snow (SN, SG, PL) or freezing precipitation reported.
+  - For forecasts: categorical snow / FZRA / IP flags.
+
+## 8. Scores and uncertainty
+- **Scores:** POD, FAR (false alarm ratio), CSI, frequency bias, per decision × model ×
+  lead-time bin.
+- **Confidence intervals:** 7-day block bootstrap, 1,000 resamples, percentile 95% CIs.
+  - Blocks are calendar weeks, resampled jointly across sites, so spatial correlation is kept.
+  - RNG seed 20261204.
+
+## 9. Selectors (D-5)
+Selectors may use only pairs whose valid time is ≤ the decision time. They are fitted on train
+and frozen for test, except the rolling rule, which by design uses trailing data.
+
+- **(a) Best single model:** the model with the best train-period score for that decision and
+  threshold, across all leads.
+- **(b) Best by lead bin:** the best train-period model in each lead bin.
+- **(c) Conditional selection:**
+  - the existing XGBoost recommender + regime detector, *if* they run on hindcast pairs without
+    code changes beyond I/O;
+  - otherwise the rolling rule: highest trailing-60-day CSI for site × lead bin × regime, with
+    ties going to selector (b)'s choice.
+  - Which one was used is logged.
+- **Marginal:** issued when the selected forecast is within ±1 trailing-60-day error standard
+  deviation (site × lead bin × model) of the threshold.
+
+## 10. Hypotheses (scored on test only)
+- **HD1:** at leads of 1–48 h and the 5% band, (c) reduces unsafe-overrating hours by at least 10%
+  relative to (a). The 95% bootstrap CI of the relative reduction must exclude 0.
+  - **"Without increasing lost-capacity hours" [default, pending Dean]:** the upper bound of the
+    95% CI of (lost-capacity_c − lost-capacity_a) must be ≤ 0 + 2% of baseline lost-capacity
+    hours. In other words, an increase above 2% can be ruled out.
+  - Both conditions are needed to pass.
+- **HD2:** CSI(c) > CSI(a) for the crane-lift window and for icing, at 1–72 h.
+  - **[default, pending Dean]** Each decision passes only if the 95% CI of the CSI difference
+    excludes 0. Results are reported for each decision separately.
+- **HD3:** among decided hours, the share of errors (misses + false alarms) that fall in Marginal
+  hours is greater than Marginal's share of hours. One-sided, 95% bootstrap CI of
+  (error share − hour share) > 0.
+
+Every hypothesis is reported pass or fail with its CI, including failures.
