@@ -11,7 +11,7 @@ Output is one wide Parquet per model and month (resumable):
   /mnt/nas/weather-data/hindcast/fcst/<MODEL>/<YYYY-MM>.parquet
   columns: station, model, model_version, init_time, lead_h, valid_time,
            t2m[K], td2m[K], rh[%], wspd[m/s], gust[m/s], cloud[0-1],
-           swdown[W m-2], precip[mm/h], p_snow, p_fzra, p_ip
+           p_snow, p_fzra, p_ip
   (p_* are 0/1 for deterministic models and member fractions for ensemble means)
 Plus fcst/<MODEL>/runs_selected.csv recording, for every decision time, the run used.
 
@@ -54,8 +54,8 @@ VARS = {
     "v10": "wind_v_10m",
     "gust": ("wind_gust_surface", "wind_gust_10m"),
     "cloud": "total_cloud_cover_atmosphere",
-    "swdown": "downward_short_wave_radiation_flux_surface",
-    "precip": "precipitation_surface",
+    # swdown / precip are not used by any scored decision; dropped 2026-12-04 to cut
+    # download volume (~25%) after measuring ~2 TB for the full pull.
     "c_snow": "categorical_snow_surface",
     "c_fzra": "categorical_freezing_rain_surface",
     "c_ip": "categorical_ice_pellets_surface",
@@ -167,6 +167,8 @@ def extract_month(model, ds, gds, runs, sites, pts, gpts, lead_idx, leads_h):
             if c in ds.data_vars:
                 names[canon] = c
                 break
+    if "rh" in names and "td2m" in names:  # derive Td from RH; skip the extra download
+        del names["td2m"]
     with ThreadPoolExecutor(max_workers=6) as ex:
         futs = {k: ex.submit(read_var, ds, v, init_idx, lead_idx, pts, ens) for k, v in names.items()}
         if gds is not None and "gust" not in names:
@@ -198,8 +200,6 @@ def extract_month(model, ds, gds, runs, sites, pts, gpts, lead_idx, leads_h):
     df["wspd"] = np.hypot(g("u10"), g("v10"))
     df["gust"] = g("gust")
     df["cloud"] = g("cloud") / 100.0
-    df["swdown"] = g("swdown")
-    df["precip"] = g("precip") * 3600.0
     if "ptype" in arr:  # ECMWF: 3 FZRA, 12 FZDZ, 5 snow, 6 wet snow, 7 mix, 8 ice pellets
         p = g("ptype")
         df["p_fzra"] = np.where(np.isnan(p), np.nan, np.isin(p, (3, 12)).astype(float))

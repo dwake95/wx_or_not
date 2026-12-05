@@ -26,7 +26,7 @@ import pandas as pd
 REPO = Path(__file__).resolve().parents[2]
 NAS = Path("/mnt/nas/weather-data/hindcast")
 FC, OBS, OUT = NAS / "fcst", NAS / "obs" / "obs_hourly.parquet", NAS / "pairs"
-VARS = ["t2m", "td2m", "rh", "wspd", "gust", "cloud", "swdown", "precip", "p_snow", "p_fzra", "p_ip"]
+VARS = ["t2m", "td2m", "rh", "wspd", "gust", "cloud", "p_snow", "p_fzra", "p_ip"]
 MAX_LEAD = 360
 
 
