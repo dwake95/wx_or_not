@@ -4,27 +4,27 @@ T14,southern_ca,HII,Lake Havasu City,34.5711,-114.3583,2,0.4,,,
 T14,southern_ca,SMO,SANTA MONICA MUNI,34.021,-118.4471,3,0.83,,,
 T14,southern_ca,BVU,Boulder City,35.9475,-114.8611,4,0.93,,,
 T5_wind,southern_ca,TSP,Tehachapi,35.135,-118.4392,1,5.83,Manzana Wind LLC,189.0,22.3
-T5_pv,southern_ca,MHV,MOJAVE,35.059,-118.152,1,4.82,Bellefield Solar and Energy Storage Farm,500.0,5.9
-T14,colorado,ARL,Arlington,41.71,-106.21,1,0.46,,,
-T14,colorado,RIL,RIFLE/GARFIELD RGNL,39.5263,-107.7269,2,0.59,,,
-T14,colorado,CMS,CEMETERY SEPARA,41.5333,-109.4667,3,0.75,,,
-T14,colorado,BRX,BORDEAUX,41.9333,-104.95,4,0.79,,,
-T5_wind,colorado,ARL,Arlington,41.71,-106.21,1,0.46,Rock Creek Wind,590.0,17.9
+T5_pv,southern_ca,EDW,EDWARDS AFB,34.9054,-117.8837,1,32.48,Bellefield Solar and Energy Storage Farm,500.0,25.5
+T14,colorado,RIL,RIFLE/GARFIELD RGNL,39.5263,-107.7269,1,0.59,,,
+T14,colorado,MNH,MONUMENT/ELBERT (CDOT),39.2231,-104.6422,2,1.14,,,
+T14,colorado,LXV,LEADVILLE/LAKE CO.,39.2281,-106.3161,3,1.34,,,
+T14,colorado,FEW,Cheyenne FEW,41.1333,-104.8672,4,1.48,,,
+T5_wind,colorado,FEW,Cheyenne FEW,41.1333,-104.8672,1,1.48,Roundhouse Wind Energy Project,226.0,20.6
 T5_pv,colorado,PUB,PUEBLO MEMORIAL(AW),38.29,-104.4983,1,9.28,Neptune Energy Center Hybrid,325.0,8.6
-T14,great_lakes,OLG,Solon Springs,46.3174,-91.8159,1,0.66,,,
-T14,great_lakes,PWK,PALWAUKEE,42.1208,-87.9047,2,1.19,,,
-T14,great_lakes,OLZ,OELWEIN,42.6831,-91.976,3,1.34,,,
-T14,great_lakes,MWC,MILWAUKEE/LAWREN,43.1104,-88.0344,4,1.6,,,
-T5_wind,great_lakes,DNV,DANVILLE,40.1997,-87.5955,1,22.61,"Jordan Creek Wind Farm, LLC",398.6,26.2
+T14,great_lakes,PWK,PALWAUKEE,42.1208,-87.9047,1,1.19,,,
+T14,great_lakes,OLZ,OELWEIN,42.6831,-91.976,2,1.34,,,
+T14,great_lakes,MWC,MILWAUKEE/LAWREN,43.1104,-88.0344,3,1.6,,,
+T14,great_lakes,CMI,Champaign - Willard,40.0324,-88.2755,4,1.66,,,
+T5_wind,great_lakes,MOP,MOUNT PLEASANT,43.6217,-84.7372,1,41.45,Isabella Wind Park,383.5,8.1
 T5_pv,great_lakes,VPZ,VALPARAISO,41.454,-87.0071,1,8.03,Dunns Bridge II Solar,435.0,26.3
-T14,gulf_coast,7N0,New Orleans Downtown,29.9527,-90.0827,1,0.27,,,
-T14,gulf_coast,DKR,Crocket,31.307,-95.4038,2,0.8,,,
-T14,gulf_coast,PQL,PASCAGOULA,30.4636,-88.5319,3,0.82,,,
-T14,gulf_coast,BTR,BATON ROUGE/RYAN,30.5372,-91.1469,4,0.99,,,
-T5_wind,gulf_coast,BEA,Beeville,28.3619,-97.791,1,6.36,Karankawa Wind LLC,307.1,21.5
-T5_pv,gulf_coast,ARM,WHARTON REGIONAL ARPT,29.2543,-96.1544,1,15.35,Aktina Solar,500.0,18.9
+T14,gulf_coast,PQL,PASCAGOULA,30.4636,-88.5319,1,0.82,,,
+T14,gulf_coast,BTR,BATON ROUGE/RYAN,30.5372,-91.1469,2,0.99,,,
+T14,gulf_coast,GZH,EVERGREEN,31.4158,-87.0441,3,1.11,,,
+T14,gulf_coast,EDC,Austin,30.3926,-97.5621,4,1.44,,,
+T5_wind,gulf_coast,LXY,Mexia Limestone,31.6412,-96.5145,1,16.22,Limestone Wind Project,299.2,25.8
+T5_pv,gulf_coast,TME,Houston Exec,29.805,-95.8979,1,13.55,Parliament Solar,480.0,19.8
 T14,pacific_nw,SMP,Stampede Pass,47.2767,-121.3372,1,0.08,,,
-T14,pacific_nw,MEH,Meacham,45.5114,-118.4247,2,0.45,,,
-T14,pacific_nw,SFF,SPOKANE/FELTS FIELD,47.6828,-117.3226,3,0.67,,,
-T14,pacific_nw,TTD,Portland - Troutdale,45.551,-122.4098,4,0.88,,,
-T5_wind,pacific_nw,9S9,Lexington,45.4541,-119.6903,1,23.18,Horseshoe Bend Wind LLC,290.0,28.8
+T14,pacific_nw,SFF,SPOKANE/FELTS FIELD,47.6828,-117.3226,2,0.67,,,
+T14,pacific_nw,TTD,Portland - Troutdale,45.551,-122.4098,3,0.88,,,
+T14,pacific_nw,BFI,SEATTLE/BOEING FLD,47.53,-122.3,4,1.17,,,
+T5_wind,pacific_nw,ELN,ELLENSBURG/BOWERS,47.033,-120.5307,1,9.67,Wild Horse,272.6,24.6

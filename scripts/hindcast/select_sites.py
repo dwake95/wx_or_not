@@ -163,9 +163,21 @@ def eia_plants():
     return out[out["mw"] >= T5_MIN_MW]
 
 
+def failed_stations():
+    """Stations that failed the 90% completeness test in fetch_obs.py (if it has run)."""
+    f = REPO / "data/hindcast/obs_completeness.csv"
+    if not f.exists():
+        return {}
+    c = pd.read_csv(f)
+    c = c[c.t2m_completeness < 0.90]
+    return dict(zip(c.station, c.t2m_completeness))
+
+
 def main():
     RAW.mkdir(parents=True, exist_ok=True)
     st = stations()
+    failed = failed_stations()
+    st = st[~st.station.isin(failed)]
     plants = eia_plants()
     rows, notes = [], []
     for region, cfg in REGIONS.items():
@@ -215,9 +227,62 @@ def main():
     dest = REPO / "data" / "hindcast"
     dest.mkdir(parents=True, exist_ok=True)
     out.to_csv(dest / "sites.csv", index=False)
-    # also keep ranked candidate lists for replacements
+    write_md(out, notes, failed)
     print("\n".join(notes))
     print(out.to_string(index=False))
+
+
+def write_md(d, notes, failed):
+    def tbl(x, cols):
+        h = "| " + " | ".join(cols) + " |\n|" + "---|" * len(cols) + "\n"
+        return h + "".join("| " + " | ".join("" if pd.isna(r[c]) else str(r[c]) for c in cols) + " |\n"
+                           for _, r in x.iterrows())
+    t14, t5 = d[d.topic == "T14"], d[d.topic != "T14"]
+    fl = "\n".join(f"- {k}: {v:.3f} of expected hourly reports with a temperature" for k, v in sorted(failed.items())) or "(none)"
+    md = f"""# Hindcast sites (Task D-2)
+
+Selected **2026-12-04, before any forecast was scored**, by `scripts/hindcast/select_sites.py`
+(generated file; edit the script, not this page). Output: `data/hindcast/sites.csv`.
+
+## Selection rule
+
+**Topic 14 (line ratings): 4 sites per region, 20 total.**
+- **Candidates:** IEM ASOS-network stations inside the region bounds (`src/config/regions.py`),
+  with archive start ≤ 2024-01-01, that pass the completeness test below.
+- **Line layer:** HIFLD Electric Power Transmission Lines (ArcGIS layer
+  `services1.arcgis.com/Hp6G80Pky0om7QvQ/.../Electric_Power_Transmission_Lines`, last edited 2023-09),
+  voltage ≥ {MIN_KV} kV.
+  - Lines with STATUS INACTIVE / UNDER CONSTRUCTION / PROPOSED are dropped.
+  - "NOT AVAILABLE" (unknown; 96% of Colorado lines, 81% of Pacific NW lines) is kept.
+  - A first run that kept only "IN SERVICE" lines left Colorado with no candidates within 5 km.
+    That filter was changed before any data was scored.
+- **Selection:** ascending distance to the nearest line; must be ≤ {T14_MAX_KM:.0f} km;
+  at least {T14_SPACING_KM:.0f} km between kept sites in the same region.
+
+**Topic 5 (wind/PV): up to 1 wind + 1 PV site per region.**
+- **Plants:** EIA-860 2025 (final, released 2026-09) operable generators.
+  - Technology "Onshore Wind Turbine" or "Solar Photovoltaic", summed per plant, ≥ {T5_MIN_MW:.0f} MW.
+- **Selection:** plants in descending capacity order; take the first whose nearest passing ASOS
+  station is ≤ {T5_MAX_KM:.0f} km away and not already used for Topic 5 in that region.
+- A region with no qualifying plant is left empty.
+
+**Completeness:**
+- A station with < 90% of expected hourly reports carrying a temperature
+  (2024-04-01 → 2026-11-30, counted before QC, `scripts/hindcast/fetch_obs.py`) is excluded.
+- The rule is then re-applied, which promotes the next-ranked station.
+- This repeats until every selected station passes.
+
+## Topic 14 sites ({len(t14)})
+{tbl(t14, ["region", "station", "name", "lat", "lon", "line_km"])}
+## Topic 5 sites ({len(t5)})
+{tbl(t5, ["topic", "region", "station", "name", "plant", "plant_mw", "plant_km"])}
+## Selection notes
+{chr(10).join("- " + n for n in notes)}
+
+## Stations excluded by the completeness test (replaced by re-applying the rule)
+{fl}
+"""
+    (REPO / "docs/hindcast/SITES.md").write_text(md)
 
 
 if __name__ == "__main__":
