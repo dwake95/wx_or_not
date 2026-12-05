@@ -47,7 +47,11 @@ All are read from dynamical.org. Every pair row carries `model_version` from the
 ## 4. Matching forecasts to observations
 - **Forecast at a site:** nearest grid point for gridded models (HRRR: nearest in projected x/y).
   No interpolation.
-- **Observation:** the ASOS routine hourly report nearest the top of the hour, within ±30 min.
+- **Observation:** the ASOS report (routine or special; IEM's CSV doesn't say which) nearest the
+  top of the hour, within ±30 min, among reports that carry a temperature.
+  - Present-weather codes (snow, FZRA, etc.) are the **union over all reports** in (H−30 min, H+30 min],
+    because these events are often reported only in special observations.
+  - This clarification was added 2026-12-04, before any data was pulled.
 - **Forecast time steps:** where a model's steps are coarser than hourly (3-/6-hourly), pairs exist
   only at that model's native valid times. No temporal interpolation of forecasts.
 - **Units:** K, m/s, Pa, fraction (cloud), matching the project convention.
@@ -136,3 +140,53 @@ and frozen for test, except the rolling rule, which by design uses trailing data
   (error share − hour share) > 0.
 
 Every hypothesis is reported pass or fail with its CI, including failures.
+
+## Amendment 1 (2026-12-04, before any forecast was pulled or scored)
+**§5 flatline rule changed.**
+- **Reason:** METAR temperature and dew point are reported in whole °C, so a 6-hour run of
+  identical values is ordinary weather, not a stuck sensor. On a test run, the 6-hour rule removed
+  5,386 of 23,530 dew-point hours (23%) at SAN.
+- **New rule:**
+  - T or Td identical for ≥ 24 consecutive hourly reports → removed;
+  - wind direction identical for ≥ 12 h while wind > 2 m/s → removed.
+- **Completeness:** the §5 / SITES.md 90% completeness test now counts hours with a reported
+  temperature **before** QC, so a QC rule can't force a site replacement.
+
+## Amendment 2 (2026-12-04, after test extractions of 3 days of forecasts, before any pairing or scoring)
+**Model eligibility per decision.** The test extractions (2025-01-01 → 01-03) found:
+- ECMWF IFS ENS: total cloud cover is NaN for inits before 2025-11-20, matching the provider's notes.
+- AIFS Single: cloud cover and shortwave radiation are NaN before about 2025-02-25 (its pre-operational period).
+- AIFS has no gust and no precipitation type.
+- HRRR reaches only 48 h.
+
+**Rule.**
+- A model is *eligible* for a decision if it supplies every input that decision needs for ≥ 90%
+  of train-period runs.
+
+  | Decision | Inputs needed |
+  |---|---|
+  | Line rating (dynamic) | T, wind, cloud |
+  | Line rating (ambient) | T |
+  | Crane-lift | wind, gust |
+  | Cut-out | gust |
+  | Icing | T, RH |
+  | PV snow | precipitation type |
+
+- Ineligible models are excluded from that decision entirely: from every selector and from the
+  "best single model".
+- Expected eligibility, to be confirmed by `build_pairs.py` and logged:
+  - **Line rating (dynamic):** GFS, HRRR, GEFS_MEAN. IFS (no cloud in train) and AIFS (cloud only
+    from 2025-02) are excluded.
+  - **Crane-lift, cut-out:** GFS, HRRR, GEFS_MEAN, and IFS_ENS_CTRL only if its gust (NaN until
+    2024-11-12) covers ≥ 90% of train runs (it will not: about 66%) → excluded.
+  - **Icing:** all five models.
+  - **PV snow:** GFS, HRRR, GEFS_MEAN, IFS_ENS_CTRL.
+
+**Lead coverage.**
+- Selector (a) "best single model" must cover every lead in the range being scored.
+  - For a range that goes past 48 h (for example HD2's 1–72 h), HRRR can't be (a).
+- Selectors (b) and (c) may use HRRR wherever it has a forecast for that lead.
+
+**Ensemble categorical flags.**
+- GEFS_MEAN precipitation-type values are the fraction of members with the flag set.
+- "Yes" means ≥ 0.5.
