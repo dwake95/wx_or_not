@@ -190,3 +190,48 @@ Every hypothesis is reported pass or fail with its CI, including failures.
 **Ensemble categorical flags.**
 - GEFS_MEAN precipitation-type values are the fraction of members with the flag set.
 - "Yes" means ≥ 0.5.
+
+## Amendment 3 (2026-12-04, before any pair was built or scored)
+These definitions were left open by the instructions and are fixed here.
+
+**3a. Selector (c) implementation.**
+- The existing XGBoost recommender (`src/ml/model_recommender.py`) trains from the live database's
+  `training_samples` table and can't run on hindcast pairs without more than I/O changes.
+- Per §9, selector (c) is therefore the transparent rolling rule.
+
+**3b. Score used to rank models (for selectors a, b and c).**
+- **Topic 5 decisions:** CSI.
+- **Topic 14:** within-band rate at the 5% band, i.e. the share of hours with
+  |forecast rating / observed rating − 1| ≤ 0.05.
+  - This is neutral between misses and false alarms, so the selectors are not tuned toward either.
+  - HD1 is then tested on misses and false alarms separately.
+
+**3c. Regime (for selector c).** Two-way classification, known at decision time:
+- **Wind class:** from the median forecast 10 m wind of all eligible models at that site and
+  valid time: < 3, 3–8, > 8 m/s.
+- **Day or night** at the valid time: sun elevation > 0°.
+- 6 regimes in total.
+
+**3d. Rolling rule.**
+- Uses pairs with valid_time ≤ D − 1 h (already verified at decision time) and valid time within
+  the 60 days before D.
+- Scope: same site, lead bin and regime.
+- If a model has fewer than 20 such pairs, or for ties, selector (b)'s choice is used.
+
+**3e. Marginal.**
+- **Topic 5:** the selected forecast of the deciding variable is within ±1σ of the threshold, where
+  σ = standard deviation of that model's forecast-minus-observed error for that variable, site and
+  lead bin over the trailing 60 days. Deciding variables:
+  - cut-out: gust vs 25 m/s;
+  - icing: T vs −5 °C and +1 °C, and RH vs 90%;
+  - crane: hourly wind vs 10 m/s and gust vs 15 m/s; a day is Marginal if any daylight hour in the
+    best 6-hour window is Marginal.
+- **Topic 14:** the selected model's trailing-60-day σ of relative rating error (f/o − 1), for
+  that site, lead bin and regime, exceeds the 5% band.
+- **HD3** is scored per decision. Overall pass requires pass on Topic 14 (5% band) and at least
+  2 of 3 Topic 5 decisions with enough events (cut-out may be "insufficient sample").
+
+**3f. Line-rating inputs.**
+- Station elevation is from the IEM station metadata.
+- Line azimuth is 90° for every site.
+- Rating hours need valid T, wind and cloud on both the forecast and the observed side.
