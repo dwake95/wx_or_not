@@ -52,3 +52,6 @@ logs/
 .coverage
 htmlcov/
 .venv-hindcast/
+
+# hindcast: small, reproducible site lists are versioned
+!data/hindcast/sites.csv
