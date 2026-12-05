@@ -48,3 +48,31 @@
   - DataLumos (HIFLD archive) needs a login; the live ArcGIS layer is used instead.
   - Dean's own archive list has not been received.
 - **Resource note:** the forecast pull saturates the 1 Gbps link for several hours.
+
+## 2026-12-05 (early): pairs built (4 of 5 models); scorer debugged on train-only data
+- **D-3 pull:** HRRR, IFS_ENS_CTRL, AIFS and GEFS_MEAN are complete (33 months each).
+  - GFS ran at about 50 min/month while the link was shared, about 7 min/month alone; due around 05:30.
+  - Point extracts total 326 MB on the NAS.
+  - `build_pairs.py` gives 1,948 decisions per model, with zero run fallbacks.
+- **Scorer debug (`HINDCAST_DRYRUN`):** pseudo-train < 2025-07-01, pseudo-test 2025-07-01 → 2025-12-31.
+  No 2026 decision was loaded. GFS is not included yet. Bugs fixed (commit 9f4c422):
+  - Selector bookkeeping.
+  - Crane obs taken from model output times: 3-hourly GEFS lost every day.
+  - Scalar CSI.
+- **Pseudo-test readings (train data; not results):**
+  - **HD1 would fail.** Unsafe-overrating change with (c) vs (a) is −1.1% (95% CI −2.6% to +0.5%).
+    Lost-capacity hours fall by 2,739 (−8.6%); the within-5% rate rises from 24.2% to 26.1%.
+  - **Every model overrates.** 5% band: miss ≈ 48%, false alarm ≈ 28%, in band ≈ 24%.
+    Likely cause: ASOS reports winds under 3 kt as calm (0 m/s), which pushes the observed
+    rating down. Model choice cannot remove a bias shared by every model.
+  - **Ranking alternatives, explored on train data only and NOT adopted.** Pre-registered ranking is
+    the within-band rate. Ranking by (1 − miss5) gives an unsafe cut of +7.9% with lost capacity +3,686 h.
+    Ranking by (1 − miss5 − 0.5·fa5) gives +6.9% with +2,536 h. The HD1 limit is +637 h.
+    None meets HD1, so the pre-registered method is kept unchanged.
+  - **Topic 14 Marginal flag is almost always on** (about 98% of hours). Trailing σ of relative error
+    is about 25%, against the 5% rule in amendment 3e. So HD3-T14 "passes" by a trivial margin
+    (+0.2 pp). The scorecard now prints the share of calls flagged Marginal so this cannot be missed.
+  - **HD2:** icing CSI +0.076 (CI −0.021 to +0.155), crane +0.002 (CI −0.002 to +0.005).
+    Cut-out has 34 train events: enough for the ≥ 30 rule, but CIs are wide.
+- **Holding the real test-period run** until Dean has seen this and confirmed the "pending Dean"
+  defaults. Running it first would make any later change to those defaults look like tuning on test.
