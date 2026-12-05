@@ -8,6 +8,7 @@ Outputs: /mnt/nas/weather-data/hindcast/scores/*.parquet        (row-level, larg
          docs/hindcast/results/*.csv, *.png, hypotheses.json     (small, committed)
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -25,6 +26,12 @@ RAW_SITING = NAS / "raw/siting"
 
 TRAIN_END = pd.Timestamp("2026-01-01")          # PREREG §1: decisions < this are train
 TEST_END = pd.Timestamp("2026-12-01")
+# Debug mode: HINDCAST_DRYRUN=<dir> runs the whole pipeline on train-period data only
+# (pseudo-train < 2025-07-01, pseudo-test 2025-07-01..2025-12-31; no 2026 decision is
+# loaded) and writes everything to <dir>. Used to debug code without seeing test results.
+if os.environ.get("HINDCAST_DRYRUN"):
+    TRAIN_END, TEST_END = pd.Timestamp("2025-07-01"), pd.Timestamp("2026-01-01")
+    RES = SCORES = Path(os.environ["HINDCAST_DRYRUN"])
 BINS = [(1, 24, "1-24h"), (25, 48, "25-48h"), (49, 72, "49-72h"), (73, 168, "d4-7"), (169, 360, "d8-15")]
 RNG_SEED, NBOOT = 20261204, 1000
 MIN_N_ROLL, ROLL_DAYS = 20, 60                  # amendment 3d
@@ -50,7 +57,7 @@ def lead_bin(h):
 def sun_elevation(t_utc, lat, lon):
     """NOAA approximate solar elevation [deg]; t_utc datetime64 array."""
     t = pd.DatetimeIndex(t_utc)
-    doy = t.dayofyear.values
+    doy = t.day_of_year.values
     hr = t.hour.values + t.minute.values / 60
     g = 2 * np.pi / 365 * (doy - 1 + (hr - 12) / 24)
     decl = (0.006918 - 0.399912 * np.cos(g) + 0.070257 * np.sin(g) - 0.006758 * np.cos(2 * g)
@@ -161,6 +168,14 @@ def _longest_run(x):
     return best
 
 
+def hourly_obs(stations):
+    """QC'd hourly ASOS wind/gust (fetch_obs.py), independent of a model's output interval."""
+    o = pd.read_parquet(NAS / "obs" / "obs_hourly.parquet", columns=["station", "valid_time", "wspd", "gust"])
+    o = o[o.station.isin(stations)]
+    o["valid_time"] = pd.to_datetime(o.valid_time, utc=True).dt.tz_localize(None)
+    return {st: g.set_index("valid_time")[["wspd", "gust"]].sort_index() for st, g in o.groupby("station")}
+
+
 def crane_days(p, sites, sig):
     """Per site x model x decision x local solar day (§7). Forecasts interpolated to hourly.
     sig: DataFrame of trailing sigmas for wind/gust (amendment 3e) keyed by
@@ -168,12 +183,15 @@ def crane_days(p, sites, sig):
     meta = sites.drop_duplicates("station").set_index("station")
     sig = sig.set_index(["station", "lead_bin", "model", "ddate"]) if len(sig) else None
     rows = []
+    obs = hourly_obs(p.station.unique())
     for (st, m, D), g in p.groupby(["station", "model", "decision_time"]):
         lat, lon = meta.loc[st, ["lat", "lon"]]
         g = g.sort_values("valid_time").drop_duplicates("valid_time")
         idx = pd.date_range(g.valid_time.min(), g.valid_time.max(), freq="h")
         fw = g.set_index("valid_time")[["f_wspd", "f_gust"]].reindex(idx).interpolate(limit_area="inside")
-        ob = g.set_index("valid_time")[["o_wspd", "o_gust"]].reindex(idx)
+        # observations from the hourly ASOS file: a 3-hourly model must not lose obs hours
+        ob = obs[st].reindex(idx).rename(columns={"wspd": "o_wspd", "gust": "o_gust"}) if st in obs \
+            else pd.DataFrame(np.nan, index=idx, columns=["o_wspd", "o_gust"])
         day_mask = sun_elevation(idx.values, lat, lon) > 0
         lsd = (idx + pd.to_timedelta(lon / 15, unit="h")).normalize()
         fr = pd.DataFrame({"lsd": lsd, "fw": fw.f_wspd.values, "fg": fw.f_gust.values,
@@ -216,6 +234,8 @@ def csi_indicators(f_ev, o_ev):
 def score_from(agg, kind):
     if kind == "csi":
         den = agg["h"] + agg["m"] + agg["fa"]
+        if np.ndim(den) == 0:
+            return agg["h"] / den if den > 0 else np.nan
         return agg["h"] / den.where(den > 0)
     return agg["inband"] / agg["n"]
 
@@ -295,26 +315,29 @@ def apply_selectors(d, kind, models_cover_a, lead_range_a):
     base["sel_a"] = a
     base["sel_b"] = base.lead_bin.map(b)
     base["sel_c"] = base.sel_c.fillna(base.sel_b)
-    cols = [c for c in d.columns if c not in key + ["lead_bin", "regime", "split", "lead_h"]]
-    out = {}
+    cols = [c for c in d.columns if c not in key + ["model", "lead_bin", "regime", "split", "lead_h"]]
+    out, n_fallback = {}, {}
     lut = d.set_index(key + ["model"])[cols]
+    base = base.reset_index(drop=True)
     for s in ("a", "b", "c"):
-        idx = pd.MultiIndex.from_frame(base[key + [f"sel_{s}"]].rename(columns={f"sel_{s}": "model"}))
-        got = lut.reindex(idx)
+        used = base[f"sel_{s}"].copy()
+        idx = pd.MultiIndex.from_frame(base[key].assign(model=used))
+        got = lut.reindex(idx).reset_index(drop=True)
         miss = got.isna().all(axis=1).values
+        n_fallback[s] = int(miss.sum())
         if miss.any() and s != "a":  # selected model has no forecast at this key -> (b) then (a)
             for fb in ("b", "a"):
-                if fb == s:
+                if fb == s or not miss.any():
                     continue
-                idx2 = pd.MultiIndex.from_frame(base.loc[miss, key + [f"sel_{fb}"]]
-                                                .rename(columns={f"sel_{fb}": "model"}))
+                idx2 = pd.MultiIndex.from_frame(base.loc[miss, key].assign(model=base.loc[miss, f"sel_{fb}"]))
                 got.iloc[np.where(miss)[0]] = lut.reindex(idx2).values
+                used[miss] = base.loc[miss, f"sel_{fb}"]
                 miss = got.isna().all(axis=1).values
-        sel = pd.concat([base.reset_index(drop=True), got.reset_index(drop=True)], axis=1)
+        sel = pd.concat([base, got], axis=1)[~miss]   # no model has this key: not scorable
         sel["selector"] = s
-        sel["model"] = base[f"sel_{s}"].values
+        sel["model"] = used[~miss].values
         out[s] = sel
-    return pd.concat(out.values(), ignore_index=True), dict(a=a, a_scores=a_scores, b=b)
+    return pd.concat(out.values(), ignore_index=True), dict(a=a, a_scores=a_scores, b=b, n_fallback=n_fallback)
 
 
 # ----------------------------------------------------------------------------- bootstrap
@@ -387,6 +410,7 @@ def main():
     for b in (2, 10):
         hyp["HD1"][f"band{b}_rel_reduction"] = boot(
             wk, lambda x, b=b: (x["a"][f"miss{b}"] - x["c"][f"miss{b}"]) / x["a"][f"miss{b}"], rng)
+    hyp["marginal_rate_t14"] = float(te[te.selector == "c"].marginal.mean())
     wk3 = weekly(te[te.selector == "c"], ["err5", "err_marg", "marginal", "n"])
     hyp["HD3_t14"] = boot(wk3, lambda x: x["c"]["err_marg"] / max(x["c"]["err5"], 1)
                           - x["c"]["marginal"] / x["c"]["n"], rng)

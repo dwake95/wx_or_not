@@ -97,6 +97,7 @@ Rebuild with `scripts/hindcast/run_all.sh`. Pre-registration: `docs/hindcast/PRE
 | HD1 at 2% / 10% bands | (info) | {fmt_ci(hd1['band2_rel_reduction'], True)} / {fmt_ci(hd1['band10_rel_reduction'], True)} |
 | **HD2**: CSI(selection) > CSI(best single), 1–72 h | {pf(h['HD2']['pass_'])} | crane: {fmt_ci(hd2c['csi_diff_c_minus_a'])}; icing: {fmt_ci(hd2i['csi_diff_c_minus_a'])} |
 | **HD3**: Marginal calls hold more than their share of errors | {pf(hd3['pass_'])} | Topic 14 excess error share {fmt_ci(hd3['t14'], True)}; Topic 5 decisions passed {hd3['t5_passed']}/{len(hd3['t5_decisions_scored'])} |
+| Share of calls flagged Marginal (selector c, test) | (info) | {'; '.join(f"{k.replace('marginal_rate_', '')} {100 * v:.1f}%" for k, v in h.items() if k.startswith('marginal_rate_'))} |
 
 {('Note: ' + h['cutout_note']) if 'cutout_note' in h else ''}
 
