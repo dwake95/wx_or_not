@@ -36,6 +36,11 @@ BINS = [(1, 24, "1-24h"), (25, 48, "25-48h"), (49, 72, "49-72h"), (73, 168, "d4-
 RNG_SEED, NBOOT = 20261204, 1000
 MIN_N_ROLL, ROLL_DAYS = 20, 60                  # amendment 3d
 ELIG_MIN = 0.90                                 # amendment 2
+# Candidate method options (train-only trial, not yet pre-registered; default off):
+OPT_BC = os.environ.get("HINDCAST_BC") == "1"            # trailing 30-day bias correction
+OPT_OBSFLOOR = os.environ.get("HINDCAST_OBSFLOOR") == "1"  # IEEE 738 0.61 m/s minimum wind
+ONLY = os.environ.get("HINDCAST_ONLY")                   # e.g. "t14" to score a subset
+BC_DAYS = 30
 
 NEEDS = {  # amendment 2: inputs per decision (forecast columns)
     "t14": ["f_t2m", "f_wspd", "f_cloud"],
@@ -115,6 +120,9 @@ def regime(df, wcol="f_wspd"):
 def build_t14(p, sites):
     """Row per site x model x decision x valid hour: forecast and observed ratings (§6)."""
     p = p.dropna(subset=["f_t2m", "f_wspd", "f_cloud", "o_t2m", "o_wspd", "o_cloud"]).copy()
+    if OPT_OBSFLOOR:  # ASOS reports < 3 kt as calm; IEEE 738 still-air minimum 0.61 m/s
+        p["o_wspd"] = p.o_wspd.clip(lower=0.61)
+        p["f_wspd"] = p.f_wspd.clip(lower=0.61)
     meta = sites.drop_duplicates("station").set_index("station")
     parts = []
     for st, g in p.groupby("station"):
@@ -285,6 +293,32 @@ def rolling_choice(d, kind, fallback_b):
     return pd.DataFrame(choices, columns=["station", "lead_bin", "regime", "decision_time", "sel_c"])
 
 
+def bias_correct(p, pairs, by=("station", "model", "lead_bin"), days=BC_DAYS):
+    """Subtract each forecast's trailing mean error (fcst - obs) over the `days` valid dates
+    strictly before the decision date, per station x model x lead bin; n >= MIN_N_ROLL, else
+    the raw forecast is kept. pairs: [(fcol, ocol, lo, hi)] with clip bounds."""
+    by = list(by)
+    p = p.copy()
+    p["vdate"] = p.valid_time.dt.normalize()
+    p["ddate"] = p.decision_time.dt.normalize()
+    end = p.decision_time.max().normalize()
+    for fcol, ocol, lo, hi in pairs:
+        e = (p[fcol] - p[ocol]).rename("e")
+        g = pd.concat([p[by + ["vdate"]], e], axis=1).dropna().groupby(by + ["vdate"]).e.agg(["sum", "count"])
+        out = []
+        for key, gg in g.groupby(level=list(range(len(by)))):
+            gg = gg.droplevel(list(range(len(by))))
+            full = gg.reindex(pd.date_range(gg.index.min(), end, freq="D"), fill_value=0).cumsum()
+            r = (full - full.shift(days).fillna(0)).shift(1)   # strictly before decision date
+            b = (r["sum"] / r["count"]).where(r["count"] >= MIN_N_ROLL)
+            out.append(pd.DataFrame({"ddate": b.index, "bias": b.values, **dict(zip(by, key))}))
+        bias = pd.concat(out, ignore_index=True)
+        p = p.merge(bias, on=by + ["ddate"], how="left")
+        p[fcol] = (p[fcol] - p["bias"].fillna(0)).clip(lo, hi)
+        p = p.drop(columns="bias")
+    return p.drop(columns=["vdate", "ddate"])
+
+
 def trailing_sigma(d, col, by):
     """Trailing-60-day std of error `col`, per `by` + model, known before decision date."""
     d = d.copy()
@@ -379,7 +413,11 @@ def main():
     p = load_pairs(models, t14s, 72)
     el, cov = eligible(p, "t14")
     log["t14_eligible"], log["t14_coverage"] = el, cov
-    d = build_t14(p[p.model.isin(el)], sites)
+    p = p[p.model.isin(el)]
+    if OPT_BC:
+        p = bias_correct(p, [("f_t2m", "o_t2m", None, None), ("f_wspd", "o_wspd", 0, None),
+                             ("f_cloud", "o_cloud", 0, 1)])
+    d = build_t14(p, sites)
     d = pd.concat([d, t14_indicators(d, "dyn")], axis=1)
     d["n"] = 1.0
     d["h"] = d["m"] = d["fa"] = 0.0
@@ -424,6 +462,8 @@ def main():
     t5p = sites[sites.topic == "T5_pv"].station.unique()
     for dec, stns, max_lead in (("cutout", t5w, 360), ("icing", t5w, 360), ("pvsnow", t5p, 360),
                                 ("crane", t5w, 360)):
+        if ONLY and dec not in ONLY.split(","):
+            continue
         p = load_pairs(models, stns, max_lead)
         el, cov = eligible(p, dec)
         log[f"{dec}_eligible"], log[f"{dec}_coverage"] = el, cov
@@ -503,6 +543,11 @@ def main():
             hyp[f"marginal_rate_{dec}"] = float(t3.marginal.mean())
         if dec == "cutout" and n_train_events < 30:
             hyp["cutout_note"] = f"insufficient sample: {n_train_events} train events (< 30)"
+    log["options"] = dict(bias_correction=OPT_BC, obs_wind_floor=OPT_OBSFLOOR, only=ONLY)
+    if ONLY:
+        (RES / "hypotheses.json").write_text(json.dumps(hyp, indent=2, default=str))
+        (RES / "run_log.json").write_text(json.dumps(log, indent=2, default=str))
+        return
     # HD3 overall (amendment 3e): T14 pass and >= 2 of 3 T5 decisions with enough events
     t5_ok = [k for k in ("cutout", "icing", "crane")
              if not (k == "cutout" and "cutout_note" in hyp)]

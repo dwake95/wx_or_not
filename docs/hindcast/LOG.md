@@ -84,3 +84,21 @@
   - HD2: crane +0.004 (CI −0.001 to +0.009); icing −0.003 (CI −0.020 to +0.020).
   - Share of calls flagged Marginal: T14 99.4%, cut-out 1.1%, icing 17.5%, crane 7.3%.
   - The real test-period run is still on hold for Dean.
+
+## 2026-12-06: trial of candidate method options (train-only, Topic 14)
+Pseudo-test is 2025-07 → 2025-12, 1–48 h, 5% band; GFS is the best single model in every variant.
+The options are env switches in `score_hindcast.py` (default off). Not pre-registered yet.
+
+| variant | unsafe rate a → c | lost-capacity rate a → c | in-band a → c | HD1 reduction (95% CI) | HD1 |
+|---|---|---|---|---|---|
+| as registered | 48.4% → 48.2% | 26.4% → 25.3% | 25.2% → 26.4% | +0.4% (−0.4, +1.2) | fail |
+| 0.61 m/s wind floor | 44.7% → 43.7% | 26.4% → 26.0% | 28.8% → 30.3% | +2.4% (+1.4, +3.3) | fail |
+| 30-day bias correction | 39.7% → 39.2% | 34.6% → 33.4% | 25.7% → 27.5% | +1.3% (+0.2, +2.6) | fail |
+| both | 34.9% → 33.4% | 34.6% → 33.7% | 30.5% → 32.9% | +4.2% (+2.8, +5.6) | fail |
+
+- Bias correction plus the floor cuts unsafe overrating from 48% to 35% for *every* model.
+  Lost capacity rises in exchange (26% → 35%).
+- Model selection on top of that adds a real but small gain: 4%, significant, against the 10% target.
+- Against the ambient-adjusted rating (AAR: forecast temperature, 0.61 m/s, full sun; "both"
+  variant), forecast dynamic ratings average 1.37× AAR capacity. AAR is > 5% above the observed
+  dynamic rating in only 0.1% of hours.
