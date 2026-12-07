@@ -235,3 +235,46 @@ These definitions were left open by the instructions and are fixed here.
 - Station elevation is from the IEM station metadata.
 - Line azimuth is 90° for every site.
 - Rating hours need valid T, wind and cloud on both the forecast and the observed side.
+
+## Amendment 4 (2026-12-06, approved by Dean; written before any test-period decision was scored)
+**Basis:** the train-only trial in LOG.md (2026-12-05/06). Only decisions before 2026-01-01 had been
+scored. Pseudo-split: train < 2025-07-01, pseudo-test 2025-07 → 2025-12.
+
+**4a. Topic 14 inputs (all models, all selectors).**
+- **Wind floor:** forecast and observed 10 m wind are floored at 0.61 m/s, the IEEE 738 still-air
+  value. ASOS reports winds under 3 kt as calm (0 m/s).
+- **Bias correction:** for T, wind and cloud fraction, subtract the model's mean forecast-minus-
+  observed error at that site and lead bin.
+  - The mean is over valid dates in the 30 days before the decision date.
+  - Requires ≥ 20 pairs; otherwise the raw forecast is used.
+  - Corrected wind is clipped ≥ 0 and cloud to [0, 1].
+- Topic 5 inputs are unchanged.
+
+**4b. HD1 is kept exactly as registered.**
+- It is scored twice: on the original inputs (the registered result, reported first) and on the
+  4a inputs (reported alongside).
+- Neither the threshold nor the pass rule changes.
+
+**4c. New hypothesis HD1b (capacity at fixed risk), Topic 14, 1–48 h, 4a inputs.**
+- **Conservative rating** for the selected model:
+  - R_cons = f_dyn / (1 + max(q, 0)).
+  - q is the 95th percentile of that model's relative rating error r = f_dyn / o_dyn − 1, at
+    that site and lead bin, over valid dates in the 60 days before the decision date (n ≥ 50).
+  - If n < 50, q is pooled over all Topic 14 sites for that model and lead bin.
+  - If there are still fewer than 50, the hour uses AAR.
+- **Operational rating:** R_op = max(R_cons, AAR_f).
+  - AAR_f is the ambient-adjusted rating from forecast temperature, 0.61 m/s wind and full sun.
+- **Unsafe hour:** R_op > 1.05 × o_dyn, the same 5% tolerance as HD1.
+- **Capacity gain:** G = mean(R_op / AAR_f) − 1.
+- **HD1b passes if all of the following hold:**
+  - (i) G(c) − G(a) > 0, with the 95% block-bootstrap CI lower bound > 0;
+  - (ii) unsafe rate(c) ≤ 5%;
+  - (iii) unsafe rate(c) ≤ unsafe rate(a) + 0.5 percentage points.
+- **Also reported:** G(c) with CI (capacity unlocked above AAR), the unsafe rate of AAR itself,
+  and the 90th and 99th percentile variants (information only).
+
+**4d. Topic 14 Marginal (replaces the Topic 14 rule in 3e).**
+- Marginal if the selected model's trailing σ (as in 3e) exceeds the 80th percentile of σ over
+  all train-period selector (c) rows.
+- The 3e rule flagged 98–99% of hours in the trial, so it carries no information.
+- The 3e result is still reported for information.
