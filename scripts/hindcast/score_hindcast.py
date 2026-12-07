@@ -44,6 +44,19 @@ OPT_BC = OPT_OBSFLOOR = not REGISTERED
 ONLY = "t14" if REGISTERED else os.environ.get("HINDCAST_ONLY")   # e.g. "t14" to score a subset
 if REGISTERED:
     RES, SCORES = RES / "registered", SCORES / "registered"
+# Post-hoc sensitivity runs (not pre-registered; Topic 14 only; written to sensitivity/<tag>):
+#   HINDCAST_WIND_SCALE=0.8   forecast and observed wind x factor (sheltered span), before the floor
+#   HINDCAST_WIND_ANGLE=45    angle between wind and line for the dynamic ratings (default 90)
+#   HINDCAST_NO_LOCAL_OBS=1   no site bias correction; risk margin from errors pooled over all sites
+SENS_TAG = os.environ.get("HINDCAST_SENS_TAG")
+WIND_SCALE = float(os.environ.get("HINDCAST_WIND_SCALE", "1"))
+WIND_ANGLE = float(os.environ["HINDCAST_WIND_ANGLE"]) if os.environ.get("HINDCAST_WIND_ANGLE") else None
+NO_LOCAL_OBS = os.environ.get("HINDCAST_NO_LOCAL_OBS") == "1"
+if SENS_TAG:
+    RES, SCORES = RES / "sensitivity" / SENS_TAG, SCORES / "sensitivity" / SENS_TAG
+    ONLY = "t14"
+    if NO_LOCAL_OBS:
+        OPT_BC = False
 BC_DAYS = 30
 Q_DAYS, Q_MIN_N, Q_LEVELS, Q_MAIN = 60, 50, (0.90, 0.95, 0.99), 0.95   # amendment 4c
 MARG_PCTL = 0.80                                                         # amendment 4d
@@ -126,6 +139,9 @@ def regime(df, wcol="f_wspd"):
 def build_t14(p, sites):
     """Row per site x model x decision x valid hour: forecast and observed ratings (§6)."""
     p = p.dropna(subset=["f_t2m", "f_wspd", "f_cloud", "o_t2m", "o_wspd", "o_cloud"]).copy()
+    if WIND_SCALE != 1:  # post-hoc sensitivity: sheltered span
+        p["o_wspd"] = p.o_wspd * WIND_SCALE
+        p["f_wspd"] = p.f_wspd * WIND_SCALE
     if OPT_OBSFLOOR:  # ASOS reports < 3 kt as calm; IEEE 738 still-air minimum 0.61 m/s
         p["o_wspd"] = p.o_wspd.clip(lower=0.61)
         p["f_wspd"] = p.f_wspd.clip(lower=0.61)
@@ -135,8 +151,10 @@ def build_t14(p, sites):
         lat, lon, el = meta.loc[st, ["lat", "lon", "elev"]]
         t = g.valid_time.values
         g = g.assign(
-            f_dyn=dynamic_rating(t, g.f_t2m.values, g.f_wspd.values, g.f_cloud.values, lat, lon, el),
-            o_dyn=dynamic_rating(t, g.o_t2m.values, g.o_wspd.values, g.o_cloud.values, lat, lon, el),
+            f_dyn=dynamic_rating(t, g.f_t2m.values, g.f_wspd.values, g.f_cloud.values, lat, lon, el,
+                                 attack_deg=WIND_ANGLE),
+            o_dyn=dynamic_rating(t, g.o_t2m.values, g.o_wspd.values, g.o_cloud.values, lat, lon, el,
+                                 attack_deg=WIND_ANGLE),
             f_amb=ambient_rating(t, g.f_t2m.values, lat, lon, el),
             o_amb=ambient_rating(t, g.o_t2m.values, lat, lon, el),
             is_day=sun_elevation(t, lat, lon) > 0)
@@ -357,7 +375,10 @@ def hd1b_ratings(sel, d, rng):
     x = x.merge(qp.rename(columns={c: c + "_pool" for c in qn + ["qn"]}),
                 on=["lead_bin", "model", "_dd"], how="left").drop(columns="_dd")
     for c in qn:
-        q = x[c].where(x.qn >= Q_MIN_N, x[c + "_pool"].where(x.qn_pool >= Q_MIN_N))
+        if NO_LOCAL_OBS:   # post-hoc: no line-side observations -> pooled error margin only
+            q = x[c + "_pool"].where(x.qn_pool >= Q_MIN_N)
+        else:
+            q = x[c].where(x.qn >= Q_MIN_N, x[c + "_pool"].where(x.qn_pool >= Q_MIN_N))
         r_cons = x.f_dyn / (1 + q.clip(lower=0))
         r_op = np.fmax(r_cons.fillna(-np.inf), x.f_amb)        # no quantile -> AAR
         x[f"rop_{c}"] = r_op
@@ -620,7 +641,8 @@ def main():
             hyp[f"marginal_rate_{dec}"] = float(t3.marginal.mean())
         if dec == "cutout" and n_train_events < 30:
             hyp["cutout_note"] = f"insufficient sample: {n_train_events} train events (< 30)"
-    log["options"] = dict(bias_correction=OPT_BC, obs_wind_floor=OPT_OBSFLOOR, only=ONLY)
+    log["options"] = dict(bias_correction=OPT_BC, obs_wind_floor=OPT_OBSFLOOR, only=ONLY, sens_tag=SENS_TAG,
+                          wind_scale=WIND_SCALE, wind_angle=WIND_ANGLE, no_local_obs=NO_LOCAL_OBS)
     if ONLY:
         (RES / "hypotheses.json").write_text(json.dumps(hyp, indent=2, default=str))
         (RES / "run_log.json").write_text(json.dumps(log, indent=2, default=str))

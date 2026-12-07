@@ -69,7 +69,7 @@ def _span(lat: float, lon: float, elev_m: float = 0.0, azimuth_deg: float = 90.0
 
 
 def rating(time_utc, air_temp_c, wind_ms, cloud_frac, lat, lon, elev_m=0.0,
-           t_max_c=T_MAX_C, perpendicular=True, azimuth_deg=90.0):
+           t_max_c=T_MAX_C, perpendicular=True, azimuth_deg=90.0, attack_deg=None):
     """Vectorised steady-state ampacity [A].
 
     time_utc: array of numpy datetime64 (UTC); other inputs broadcast against it.
@@ -78,7 +78,10 @@ def rating(time_utc, air_temp_c, wind_ms, cloud_frac, lat, lon, elev_m=0.0,
     time_utc = np.asarray(time_utc, dtype="datetime64[ns]")
     span = _span(lat, lon, elev_m, azimuth_deg)
     line_dir = np.radians(azimuth_deg)
-    wdir = line_dir + np.pi / 2 if perpendicular else line_dir
+    if attack_deg is not None:   # angle between wind and line (90 = perpendicular)
+        wdir = line_dir + np.radians(attack_deg)
+    else:
+        wdir = line_dir + np.pi / 2 if perpendicular else line_dir
     w = Weather(
         air_temperature=np.asarray(air_temp_c, float),
         wind_direction=np.full(np.shape(time_utc), wdir),
@@ -91,8 +94,8 @@ def rating(time_utc, air_temp_c, wind_ms, cloud_frac, lat, lon, elev_m=0.0,
     return m.compute_steady_state_ampacity(t_max_c, tolerance=0.5)
 
 
-def dynamic_rating(time_utc, t2m_k, wspd, cloud, lat, lon, elev_m=0.0):
-    return rating(time_utc, np.asarray(t2m_k) - 273.15, wspd, cloud, lat, lon, elev_m)
+def dynamic_rating(time_utc, t2m_k, wspd, cloud, lat, lon, elev_m=0.0, attack_deg=None):
+    return rating(time_utc, np.asarray(t2m_k) - 273.15, wspd, cloud, lat, lon, elev_m, attack_deg=attack_deg)
 
 
 def ambient_rating(time_utc, t2m_k, lat, lon, elev_m=0.0):

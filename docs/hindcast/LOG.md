@@ -130,3 +130,26 @@ Pseudo-test 2025-07 → 2025-12, Topic 14, 1–48 h. Amendment 4a inputs; GFS is
 - **HD2: FAIL.** Icing +0.012 (CI 0.001 to 0.023) passes; crane +0.004 (CI −0.001 to 0.010) does not.
 - **HD3: PASS.** T14 excess error share +2.5 pp with 21.5% of hours flagged; Topic 5 decisions 3/3.
 - Plotting only changed afterwards (hour format in SCORECARD.md); no number was recomputed.
+
+## 2026-12-07: post-hoc analyses (requested after the test run; NOT pre-registered)
+`scripts/hindcast/posthoc_conditional.py` writes `docs/hindcast/POSTHOC.md`.
+- **Night baseline check.** The ambient-adjusted rating already uses the sun's position: solar
+  heating is zero at night, so night AAR is about 15% higher than at noon. "Full sun" in
+  amendment 4c means clear sky at the actual sun angle. No change needed.
+- **When the gain occurs (HD1b, 95% level, selector c):**
+  - All hours: 12.7%.
+  - Top-10% balancing-authority demand hours (EIA-930): 15.7%.
+  - Top-10% temperature hours: 18.2%.
+  - Local midday: about 25%; night: about 7%.
+  - Unsafe rate: 2.5–3.8% in every subset.
+- **Equipment cap.** If other equipment limits the rating to 1.1× / 1.2× / 1.3× AAR, the mean gain
+  is 5.0% / 8.4% / 10.6%.
+- **Sensitivity at the 95% level** (`HINDCAST_SENS_TAG` runs):
+  - Sheltered wind ×0.8: 11.2%. ×0.6: 9.0%.
+  - No line-side observations (no bias correction, pooled margin): 9.7%.
+  - Wind 45° to the line: 8.7%. Wind 20°: 3.6%.
+  - Combined (45°, ×0.8, no local obs): 5.5%.
+  - In the angle cases the AAR itself exceeds the angled "truth" in 13–24% of hours. Most of the
+    unsafe rate there comes from the AAR floor, not from the forecast.
+- **Wholesale prices and congestion:** EIA-930 has no prices. That would need ISO LMP data
+  (CAISO, MISO, PJM, ERCOT); 10 of 20 sites are in non-ISO balancing authorities.

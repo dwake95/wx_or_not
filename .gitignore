@@ -58,3 +58,5 @@ htmlcov/
 !data/hindcast/obs_completeness.csv
 !docs/hindcast/results/*.csv
 !docs/hindcast/results/registered/*.csv
+!docs/hindcast/results/posthoc/*.csv
+!docs/hindcast/results/sensitivity/*/*.csv
