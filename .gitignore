@@ -56,3 +56,5 @@ htmlcov/
 # hindcast: small, reproducible site lists are versioned
 !data/hindcast/sites.csv
 !data/hindcast/obs_completeness.csv
+!docs/hindcast/results/*.csv
+!docs/hindcast/results/registered/*.csv
