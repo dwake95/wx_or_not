@@ -102,3 +102,18 @@ The options are env switches in `score_hindcast.py` (default off). Not pre-regis
 - Against the ambient-adjusted rating (AAR: forecast temperature, 0.61 m/s, full sun; "both"
   variant), forecast dynamic ratings average 1.37× AAR capacity. AAR is > 5% above the observed
   dynamic rating in only 0.1% of hours.
+
+## 2026-12-06: amendment 4 implemented; train-only HD1b trial
+Pseudo-test 2025-07 → 2025-12, Topic 14, 1–48 h. Amendment 4a inputs; GFS is the best single model.
+
+- **HD1b at the 95% level:**
+  - Capacity above AAR (selection): +10.5% (CI 9.6 to 11.5).
+  - Best single model: +10.2%. Selection minus best single: +0.28 pp (CI 0.10 to 0.44).
+  - Unsafe hours (> 5% over the true rating): selection 2.9%, best single 2.85%, AAR 0.06%.
+  - All three pass criteria are met in the trial. Note: criterion (i) only asks for gain > 0, and
+    the selection gain is small.
+- **90% level:** gain +15.7%, unsafe 6.3%. **99% level:** gain +4.2%, unsafe 0.6%.
+- **Topic 14 Marginal flag (4d):** on 22% of hours (the 3e rule gives 99%).
+  HD3-T14 excess error share: +2.3 pp (CI 2.1 to 2.6).
+- **HD1 (4a inputs):** +4.2%, still a fail.
+- Waiting for Dean's go-ahead before the test-period run.

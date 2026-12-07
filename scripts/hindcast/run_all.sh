@@ -11,5 +11,6 @@ for m in HRRR GFS GEFS_MEAN IFS_ENS_CTRL AIFS; do         # D-3 forecast extract
   $PY scripts/hindcast/fetch_forecasts.py "$m"
 done
 $PY scripts/hindcast/build_pairs.py                       # D-3 decision-time pairs
-$PY scripts/hindcast/score_hindcast.py                    # D-4 / D-5 scores and hypotheses
+HINDCAST_REGISTERED=1 $PY scripts/hindcast/score_hindcast.py  # HD1 on the originally registered inputs
+$PY scripts/hindcast/score_hindcast.py                    # D-4 / D-5 scores and hypotheses (amendment 4)
 $PY scripts/hindcast/make_scorecard.py                    # D-5 SCORECARD.md + figures

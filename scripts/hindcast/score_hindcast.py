@@ -36,11 +36,17 @@ BINS = [(1, 24, "1-24h"), (25, 48, "25-48h"), (49, 72, "49-72h"), (73, 168, "d4-
 RNG_SEED, NBOOT = 20261204, 1000
 MIN_N_ROLL, ROLL_DAYS = 20, 60                  # amendment 3d
 ELIG_MIN = 0.90                                 # amendment 2
-# Candidate method options (train-only trial, not yet pre-registered; default off):
-OPT_BC = os.environ.get("HINDCAST_BC") == "1"            # trailing 30-day bias correction
-OPT_OBSFLOOR = os.environ.get("HINDCAST_OBSFLOOR") == "1"  # IEEE 738 0.61 m/s minimum wind
-ONLY = os.environ.get("HINDCAST_ONLY")                   # e.g. "t14" to score a subset
+# Amendment 4a inputs (bias correction + 0.61 m/s wind floor) are the default.
+# HINDCAST_REGISTERED=1 reproduces the originally registered Topic 14 method (HD1 as registered,
+# 3e Marginal), Topic 14 only, written to <results>/registered/.
+REGISTERED = os.environ.get("HINDCAST_REGISTERED") == "1"
+OPT_BC = OPT_OBSFLOOR = not REGISTERED
+ONLY = "t14" if REGISTERED else os.environ.get("HINDCAST_ONLY")   # e.g. "t14" to score a subset
+if REGISTERED:
+    RES, SCORES = RES / "registered", SCORES / "registered"
 BC_DAYS = 30
+Q_DAYS, Q_MIN_N, Q_LEVELS, Q_MAIN = 60, 50, (0.90, 0.95, 0.99), 0.95   # amendment 4c
+MARG_PCTL = 0.80                                                         # amendment 4d
 
 NEEDS = {  # amendment 2: inputs per decision (forecast columns)
     "t14": ["f_t2m", "f_wspd", "f_cloud"],
@@ -319,6 +325,48 @@ def bias_correct(p, pairs, by=("station", "model", "lead_bin"), days=BC_DAYS):
     return p.drop(columns=["vdate", "ddate"])
 
 
+def trailing_quantiles(d, col, by, levels=Q_LEVELS, days=Q_DAYS):
+    """Amendment 4c: quantiles of `col` over valid times in the `days` before each decision date,
+    per `by` + model. Returns rows (by..., model, ddate, qn, q90, q95, q99)."""
+    out = []
+    ddates_all = d.decision_time.dt.normalize()
+    for key, g in d.dropna(subset=[col]).groupby(by + ["model"]):
+        g = g.sort_values("valid_time")
+        ser = g.set_index("valid_time")[col]
+        roll = ser.rolling(f"{days}D")
+        r = pd.DataFrame({"valid_time": ser.index.astype("datetime64[ns]"), "qn": roll.count().values,
+                          **{f"q{int(round(100 * L))}": roll.quantile(L).values for L in levels}})
+        r = r.groupby("valid_time").last().reset_index()   # one row per valid time (window end)
+        dd = pd.DataFrame({"ddate": np.sort(ddates_all[g.index].unique()).astype("datetime64[ns]")})
+        m = pd.merge_asof(dd, r, left_on="ddate", right_on="valid_time", direction="backward",
+                          allow_exact_matches=False).drop(columns="valid_time")
+        for k, v in zip(by + ["model"], key if isinstance(key, tuple) else (key,)):
+            m[k] = v
+        out.append(m)
+    return pd.concat(out, ignore_index=True)
+
+
+def hd1b_ratings(sel, d, rng):
+    """Amendment 4c: conservative operational rating and capacity gain over AAR."""
+    qs = trailing_quantiles(d, "rel_err", ["station", "lead_bin"])
+    qp = trailing_quantiles(d, "rel_err", ["lead_bin"])       # pooled over sites
+    qn = [f"q{int(round(100 * L))}" for L in Q_LEVELS]
+    x = sel.assign(_dd=sel.ddate.astype("datetime64[ns]")).merge(
+        qs.rename(columns={"ddate": "_dd"}), on=["station", "lead_bin", "model", "_dd"], how="left")
+    qp = qp.rename(columns={"ddate": "_dd"})
+    x = x.merge(qp.rename(columns={c: c + "_pool" for c in qn + ["qn"]}),
+                on=["lead_bin", "model", "_dd"], how="left").drop(columns="_dd")
+    for c in qn:
+        q = x[c].where(x.qn >= Q_MIN_N, x[c + "_pool"].where(x.qn_pool >= Q_MIN_N))
+        r_cons = x.f_dyn / (1 + q.clip(lower=0))
+        r_op = np.fmax(r_cons.fillna(-np.inf), x.f_amb)        # no quantile -> AAR
+        x[f"rop_{c}"] = r_op
+        x[f"gain_{c}"] = r_op / x.f_amb
+        x[f"unsafe_{c}"] = (r_op > 1.05 * x.o_dyn).astype(float)
+    x["aar_unsafe"] = (x.f_amb > 1.05 * x.o_dyn).astype(float)
+    return x
+
+
 def trailing_sigma(d, col, by):
     """Trailing-60-day std of error `col`, per `by` + model, known before decision date."""
     d = d.copy()
@@ -426,11 +474,17 @@ def main():
     cover48 = [m for m in el if d[d.model == m].lead_h.max() >= 48]
     sel, info = apply_selectors(d, "inband", cover48, (1, 48))
     log["t14_selectors"] = info
-    # Marginal (3e): selected model's trailing sigma of rel. error > 5%
+    # Marginal: selected model's trailing sigma of rel. error; 3e threshold 5%, 4d threshold =
+    # 80th percentile of sigma over train-period selector (c) rows
     sig = trailing_sigma(d, "rel_err", ["station", "lead_bin", "regime"])
     sel["ddate"] = sel.decision_time.dt.normalize()
     sel = sel.merge(sig, on=["station", "lead_bin", "regime", "model", "ddate"], how="left")
-    sel["marginal"] = (sel.sigma > 0.05).astype(float)
+    sel["marginal_3e"] = (sel.sigma > 0.05).astype(float)
+    thr = float(sel[(sel.split == "train") & (sel.selector == "c")].sigma.quantile(MARG_PCTL))
+    log["t14_marginal_sigma_threshold_4d"] = thr
+    sel["marginal"] = sel["marginal_3e"] if REGISTERED else (sel.sigma > thr).astype(float)
+    if not REGISTERED:
+        sel = hd1b_ratings(sel, d, rng)
     sel.to_parquet(SCORES / "t14_selected.parquet", index=False)
     te = sel[(sel.split == "test") & sel.lead_h.between(1, 48)]
     cols = [f"{k}{b}" for k in ("miss", "fa") for b in (2, 5, 10)] + ["n", "marginal", "inband"]
@@ -449,6 +503,29 @@ def main():
         hyp["HD1"][f"band{b}_rel_reduction"] = boot(
             wk, lambda x, b=b: (x["a"][f"miss{b}"] - x["c"][f"miss{b}"]) / x["a"][f"miss{b}"], rng)
     hyp["marginal_rate_t14"] = float(te[te.selector == "c"].marginal.mean())
+    hyp["marginal_rate_t14_rule3e"] = float(te[te.selector == "c"].marginal_3e.mean())
+    if not REGISTERED:  # HD1b (amendment 4c)
+        qn = [f"q{int(round(100 * L))}" for L in Q_LEVELS]
+        gcols = [f"{k}_{c}" for c in qn for k in ("gain", "unsafe")] + ["aar_unsafe", "n"]
+        wkb = weekly(te[te.selector.isin(["a", "c"])], gcols)
+        main = f"q{int(round(100 * Q_MAIN))}"
+        hb = {}
+        for c in qn:
+            g_c = boot(wkb, lambda x, c=c: x["c"][f"gain_{c}"] / x["c"]["n"] - 1, rng)
+            g_a = boot(wkb, lambda x, c=c: x["a"][f"gain_{c}"] / x["a"]["n"] - 1, rng)
+            dg = boot(wkb, lambda x, c=c: (x["c"][f"gain_{c}"] / x["c"]["n"])
+                      - (x["a"][f"gain_{c}"] / x["a"]["n"]), rng)
+            u_c = boot(wkb, lambda x, c=c: x["c"][f"unsafe_{c}"] / x["c"]["n"], rng)
+            u_a = boot(wkb, lambda x, c=c: x["a"][f"unsafe_{c}"] / x["a"]["n"], rng)
+            hb[c] = dict(gain_c=g_c, gain_a=g_a, gain_diff_c_minus_a=dg, unsafe_c=u_c, unsafe_a=u_a)
+        m = hb[main]
+        hyp["HD1b"] = dict(levels=hb, main_level=main,
+                           aar_unsafe=boot(wkb, lambda x: x["c"]["aar_unsafe"] / x["c"]["n"], rng),
+                           pass_gain=bool(m["gain_diff_c_minus_a"][1] > 0),
+                           pass_unsafe_abs=bool(m["unsafe_c"][0] <= 0.05),
+                           pass_unsafe_rel=bool(m["unsafe_c"][0] <= m["unsafe_a"][0] + 0.005))
+        hyp["HD1b"]["pass"] = bool(hyp["HD1b"]["pass_gain"] and hyp["HD1b"]["pass_unsafe_abs"]
+                                   and hyp["HD1b"]["pass_unsafe_rel"])
     wk3 = weekly(te[te.selector == "c"], ["err5", "err_marg", "marginal", "n"])
     hyp["HD3_t14"] = boot(wk3, lambda x: x["c"]["err_marg"] / max(x["c"]["err5"], 1)
                           - x["c"]["marginal"] / x["c"]["n"], rng)
