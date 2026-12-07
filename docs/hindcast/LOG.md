@@ -152,4 +152,4 @@ Pseudo-test 2025-07 → 2025-12, Topic 14, 1–48 h. Amendment 4a inputs; GFS is
   - In the angle cases the AAR itself exceeds the angled "truth" in 13–24% of hours. Most of the
     unsafe rate there comes from the AAR floor, not from the forecast.
 - **Wholesale prices and congestion:** EIA-930 has no prices. That would need ISO LMP data
-  (CAISO, MISO, PJM, ERCOT); 10 of 20 sites are in non-ISO balancing authorities.
+  (CAISO, MISO, PJM, ERCOT). 7 of 20 sites are in ISO/RTO balancing authorities; most western sites are in CAISO's real-time imbalance market, which also publishes prices.
