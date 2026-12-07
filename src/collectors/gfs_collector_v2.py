@@ -54,11 +54,19 @@ REGIONS = {
 }
 
 # GFS variables to download
+# 'level' is the NOMADS filter name; 'short_name' is what cfgrib calls the field once
+# decoded; 'filter' pins the GRIB level so cfgrib builds one hypercube at a time.
+# A single open_dataset() over 2 m and 10 m fields together raises DatasetBuildError
+# on 'heightAboveGround', which previously dropped every variable except mslp.
 GFS_VARIABLES = {
-    'TMP': {'level': '2_m_above_ground', 'name': 'temperature_2m'},
-    'UGRD': {'level': '10_m_above_ground', 'name': 'u_wind_10m'},
-    'VGRD': {'level': '10_m_above_ground', 'name': 'v_wind_10m'},
-    'PRMSL': {'level': 'mean_sea_level', 'name': 'mslp'}
+    'TMP':   {'level': '2_m_above_ground',  'name': 'temperature_2m',
+              'short_name': 't2m',   'filter': {'typeOfLevel': 'heightAboveGround', 'level': 2}},
+    'UGRD':  {'level': '10_m_above_ground', 'name': 'u_wind_10m',
+              'short_name': 'u10',   'filter': {'typeOfLevel': 'heightAboveGround', 'level': 10}},
+    'VGRD':  {'level': '10_m_above_ground', 'name': 'v_wind_10m',
+              'short_name': 'v10',   'filter': {'typeOfLevel': 'heightAboveGround', 'level': 10}},
+    'PRMSL': {'level': 'mean_sea_level',    'name': 'mslp',
+              'short_name': 'prmsl', 'filter': {'typeOfLevel': 'meanSea'}},
 }
 
 # Default forecast hours
@@ -241,29 +249,38 @@ def extract_point_data(grib_file: Path, init_time: datetime, valid_time: datetim
         Number of records inserted
     """
     try:
-        ds = xr.open_dataset(grib_file, engine='cfgrib')
-
-        # Get coordinates
-        lats = ds['latitude'].values
-        lons = ds['longitude'].values
-
-        # Convert longitudes from 0-360 to -180-180 if needed
-        if lons.max() > 180:
-            lons = np.where(lons > 180, lons - 360, lons)
-
         # Sample every 0.5 degrees to reduce database size
         lat_step = max(1, int(0.5 / 0.25))  # GFS is 0.25 degree
         lon_step = max(1, int(0.5 / 0.25))
 
         records = []
 
-        # Extract variables
+        # Group the wanted variables by GRIB level, since cfgrib can only build one
+        # level hypercube per open_dataset() call.
+        groups = {}
         for var_key, var_info in GFS_VARIABLES.items():
-            var_name = var_info['name']
+            groups.setdefault(tuple(sorted(var_info['filter'].items())), []).append(
+                (var_key, var_info))
 
-            # Find variable in dataset
-            for ds_var in ds.data_vars:
-                if var_name.lower() in str(ds_var).lower() or var_key.lower() in str(ds_var).lower():
+        for flt_items, members in groups.items():
+            flt = dict(flt_items)
+            try:
+                ds = xr.open_dataset(
+                    grib_file, engine='cfgrib',
+                    backend_kwargs={'filter_by_keys': flt, 'indexpath': ''})
+            except Exception as e:
+                logger.warning(f"No GRIB fields for level filter {flt}: {e}")
+                continue
+
+            lats = ds['latitude'].values
+            lons = ds['longitude'].values
+            if lons.max() > 180:
+                lons = np.where(lons > 180, lons - 360, lons)
+
+            for var_key, var_info in members:
+                var_name = var_info['name']
+                ds_var = var_info['short_name']
+                if ds_var in ds.data_vars:
                     data = ds[ds_var].values
 
                     # Sample points
@@ -282,9 +299,11 @@ def extract_point_data(grib_file: Path, init_time: datetime, valid_time: datetim
                                     value,
                                     ds[ds_var].attrs.get('units', '')
                                 ))
-                    break
+                else:
+                    logger.warning(
+                        f"{var_name}: no '{ds_var}' field under level filter {flt}")
 
-        ds.close()
+            ds.close()
 
         # Insert into database
         if records:

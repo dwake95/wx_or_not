@@ -13,7 +13,7 @@ Can be run from cron.
 """
 import sys
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -33,27 +33,45 @@ logger.add(
 
 
 def check_row_counts(cur) -> list[dict]:
-    """Return row count per model."""
+    """
+    Approximate row count per model, from planner statistics.
+
+    An exact COUNT(*) ... GROUP BY model_name is a full scan of a
+    multi-billion-row table and does not complete -- the same fault that
+    disabled the dashboard and blocked verification discovery. ANALYZE already
+    records the frequency of each model_name, so frequency x reltuples gives a
+    per-model estimate instantly and accurately enough for a health check.
+    """
     cur.execute("""
-        SELECT model_name, COUNT(*) AS row_count
-        FROM model_forecasts
-        GROUP BY model_name
-        ORDER BY model_name
+        SELECT v AS model_name,
+               (f * (SELECT reltuples FROM pg_class
+                      WHERE oid = 'model_forecasts'::regclass))::bigint AS est_rows
+        FROM (
+          SELECT unnest(most_common_vals::text::text[]) AS v,
+                 unnest(most_common_freqs)              AS f
+          FROM pg_stats
+          WHERE tablename = 'model_forecasts' AND attname = 'model_name'
+        ) x
+        ORDER BY est_rows DESC
     """)
-    return [{"model": row[0], "rows": row[1]} for row in cur.fetchall()]
+    return [{"model": r[0], "rows": int(r[1] or 0)} for r in cur.fetchall()]
 
 
 def check_data_age(cur) -> list[dict]:
     """Return oldest and newest init_time per model."""
     cur.execute("""
-        SELECT
-            model_name,
-            MIN(init_time) AS oldest,
-            MAX(init_time) AS newest,
-            MAX(init_time) - MIN(init_time) AS span
-        FROM model_forecasts
-        GROUP BY model_name
-        ORDER BY model_name
+        -- Per-model min/max rides idx_forecasts_unique (model_name, init_time)
+        -- as an ordered index probe. A GROUP BY over the whole table does not.
+        SELECT m.model_name,
+               (SELECT min(init_time) FROM model_forecasts f
+                  WHERE f.model_name = m.model_name) AS oldest,
+               (SELECT max(init_time) FROM model_forecasts f
+                  WHERE f.model_name = m.model_name) AS newest,
+               (SELECT max(init_time) - min(init_time) FROM model_forecasts f
+                  WHERE f.model_name = m.model_name) AS span
+        FROM model_retention_policy m
+        WHERE m.active
+        ORDER BY m.model_name
     """)
     rows = []
     for row in cur.fetchall():
@@ -132,7 +150,7 @@ def format_report(
     long_queries: list[dict],
     bloat: list[dict],
 ) -> str:
-    now = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     lines = [
         "=" * 60,
         f"DATABASE HEALTH CHECK  {now}",

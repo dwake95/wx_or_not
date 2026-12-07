@@ -101,27 +101,95 @@ def fetch_buoy_data(buoy_id: int, hours_back: int = 24) -> List[Dict]:
         return []
 
 
+# Official NDBC positions, from https://www.ndbc.noaa.gov/data/stations/station_table.txt
+# (retrieved 2026-12-06). Used when the live station table cannot be reached, so the
+# collector never falls back to a guessed coordinate.
+KNOWN_BUOY_LOCATIONS = {
+    42001: (25.922, -89.638),   # Mid Gulf, 180nm S of Southwest Pass
+    42002: (25.950, -93.780),   # West Gulf, 207nm E of Brownsville
+    42020: (26.970, -96.679),   # Corpus Christi, 60nm SSE
+    45161: (43.184, -86.358),   # Muskegon, Lake Michigan
+    45164: (41.748, -81.698),   # Cleveland, Lake Erie
+    46029: (46.148, -124.508),  # Columbia River Bar
+    46041: (47.351, -124.741),  # Cape Elizabeth, WA
+    46050: (44.679, -124.535),  # Stonewall Bank, OR
+    46086: (32.504, -118.029),  # San Clemente Basin, CA
+    46232: (32.517, -117.425),  # Point Loma South, CA
+    46254: (32.868, -117.267),  # SCRIPPS Nearshore, CA
+}
+
+NDBC_STATION_TABLE_URL = "https://www.ndbc.noaa.gov/data/stations/station_table.txt"
+
+# Parsed station table, fetched at most once per process.
+_STATION_TABLE_CACHE: Optional[Dict[int, tuple]] = None
+
+
+def _load_ndbc_station_table() -> Dict[int, tuple]:
+    """
+    Fetch and parse NDBC's station table into {station_id: (lat, lon)}.
+
+    The table is pipe-delimited; column 7 holds the position as
+    "25.922 N 89.638 W (25\u00b055'19\" N ...)". Returns {} on any failure, in
+    which case callers fall back to KNOWN_BUOY_LOCATIONS.
+    """
+    global _STATION_TABLE_CACHE
+    if _STATION_TABLE_CACHE is not None:
+        return _STATION_TABLE_CACHE
+
+    table: Dict[int, tuple] = {}
+    try:
+        resp = requests.get(NDBC_STATION_TABLE_URL, timeout=30)
+        resp.raise_for_status()
+        for line in resp.text.splitlines():
+            if not line or line.startswith('#'):
+                continue
+            parts = line.split('|')
+            if len(parts) < 7:
+                continue
+            try:
+                sid = int(parts[0].strip())
+            except ValueError:
+                continue  # named stations, not numeric buoys
+            tokens = parts[6].split()
+            if len(tokens) < 4:
+                continue
+            try:
+                lat, lat_hem, lon, lon_hem = (
+                    float(tokens[0]), tokens[1], float(tokens[2]), tokens[3])
+            except ValueError:
+                continue
+            if lat_hem.upper() == 'S':
+                lat = -lat
+            if lon_hem.upper() == 'W':
+                lon = -lon
+            table[sid] = (lat, lon)
+        logger.debug(f"Loaded {len(table)} station positions from NDBC")
+    except Exception as e:
+        logger.warning(f"Could not load NDBC station table ({e}); using built-in positions")
+
+    _STATION_TABLE_CACHE = table
+    return table
+
+
 def get_buoy_location(buoy_id: int) -> Optional[tuple]:
     """
-    Get buoy location from NDBC station metadata.
+    Get a buoy's real position as (lat, lon), or None if it cannot be determined.
 
-    Args:
-        buoy_id: Buoy station number
-
-    Returns:
-        Tuple of (lat, lon) or None
+    Tries NDBC's published station table first, then the built-in table. Returning
+    None is deliberate: a buoy whose position is unknown must not be stored at a
+    placeholder coordinate, because every verification against it would be wrong.
     """
-    try:
-        # Fetch station metadata
-        url = f"https://www.ndbc.noaa.gov/station_page.php?station={buoy_id}"
-
-        # For now, use hardcoded locations from region config
-        # In production, could parse the station page or use stations.txt
-        # This is a simplified implementation
-        return None
-
-    except Exception:
-        return None
+    pos = _load_ndbc_station_table().get(int(buoy_id))
+    if pos:
+        return pos
+    pos = KNOWN_BUOY_LOCATIONS.get(int(buoy_id))
+    if pos:
+        logger.debug(f"Buoy {buoy_id}: using built-in position {pos}")
+        return pos
+    logger.error(
+        f"Buoy {buoy_id}: no known position in the NDBC table or the built-in list; "
+        f"skipping its observations rather than storing a placeholder coordinate")
+    return None
 
 
 def parse_and_store_buoy_observations(observations: List[Dict], buoy_id: int) -> int:
@@ -140,9 +208,13 @@ def parse_and_store_buoy_observations(observations: List[Dict], buoy_id: int) ->
 
     records = []
 
-    # Try to get buoy location (simplified - using region bounds as approximation)
-    # In production, fetch from NDBC stations.txt or API
-    lat, lon = 0.0, 0.0  # Placeholder - will be updated from actual data
+    # A real position is mandatory. Without it the observation cannot be matched to
+    # any model grid point, so it is worse than useless -- it silently corrupts
+    # verification. Bail out instead of inventing a coordinate.
+    position = get_buoy_location(buoy_id)
+    if position is None:
+        return 0
+    lat, lon = position
 
     for obs in observations:
         try:
@@ -183,10 +255,8 @@ def parse_and_store_buoy_observations(observations: List[Dict], buoy_id: int) ->
                     elif source_units == 'nmi' and target_units == 'm':
                         value = value * 1852
 
-                    # Use actual buoy coordinates if available, otherwise estimate
-                    # For coastal buoys, lat/lon should be from NDBC metadata
-                    record_lat = lat if lat != 0 else 33.0  # Placeholder
-                    record_lon = lon if lon != 0 else -118.0  # Placeholder
+                    record_lat = lat
+                    record_lon = lon
 
                     records.append((
                         f"BUOY_{buoy_id}",
