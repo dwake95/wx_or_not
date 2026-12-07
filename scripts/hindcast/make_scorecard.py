@@ -19,9 +19,9 @@ NAS = Path("/mnt/nas/weather-data/hindcast")
 BIN_ORDER = ["1-24h", "25-48h", "49-72h", "d4-7", "d8-15"]
 
 
-def fmt_ci(t, pct=False):
+def fmt_ci(t, pct=False, integer=False):
     p, lo, hi = t
-    f = (lambda x: f"{100 * x:.1f}%") if pct else (lambda x: f"{x:.3f}")
+    f = (lambda x: f"{100 * x:.1f}%") if pct else (lambda x: f"{x:,.0f}") if integer else (lambda x: f"{x:.3f}")
     return f"{f(p)} (95% CI {f(lo)} to {f(hi)})"
 
 
@@ -102,8 +102,8 @@ Rebuild with `scripts/hindcast/run_all.sh`. Pre-registration: `docs/hindcast/PRE
 
 | | Result | Numbers |
 |---|---|---|
-| **HD1 as registered** (original inputs): selection cuts unsafe overrating ≥ 10% vs best single model (1–48 h, 5% band) without more lost capacity | {pf(hd1r['pass']) if hd1r else 'not run'} | {('reduction ' + fmt_ci(hd1r['rel_reduction_unsafe_overrating'], True) + f"; lost-capacity change " + fmt_ci(hd1r['lost_capacity_diff_hours']) + f" hours (limit +{0.02 * hd1r['lost_capacity_a']:.0f})") if hd1r else ''} |
-| **HD1** on amendment-4 inputs (bias-corrected, 0.61 m/s floor) | {pf(hd1['pass'])} | reduction {fmt_ci(hd1['rel_reduction_unsafe_overrating'], True)}; lost-capacity change {fmt_ci(hd1['lost_capacity_diff_hours'])} hours (limit +{0.02 * hd1['lost_capacity_a']:.0f}) |
+| **HD1 as registered** (original inputs): selection cuts unsafe overrating ≥ 10% vs best single model (1–48 h, 5% band) without more lost capacity | {pf(hd1r['pass']) if hd1r else 'not run'} | {('reduction ' + fmt_ci(hd1r['rel_reduction_unsafe_overrating'], True) + f"; lost-capacity change " + fmt_ci(hd1r['lost_capacity_diff_hours'], integer=True) + f" hours (limit +{0.02 * hd1r['lost_capacity_a']:.0f})") if hd1r else ''} |
+| **HD1** on amendment-4 inputs (bias-corrected, 0.61 m/s floor) | {pf(hd1['pass'])} | reduction {fmt_ci(hd1['rel_reduction_unsafe_overrating'], True)}; lost-capacity change {fmt_ci(hd1['lost_capacity_diff_hours'], integer=True)} hours (limit +{0.02 * hd1['lost_capacity_a']:.0f}) |
 | **HD1b** (amendment 4c): capacity above ambient-adjusted rating at 95% risk level; selection > best single, unsafe ≤ 5% and ≤ best single + 0.5 pp | {pf(b1['pass'])} | capacity gain (selection) {fmt_ci(m1['gain_c'], True)}; vs best single {fmt_ci(m1['gain_diff_c_minus_a'], True)}; unsafe hours {fmt_ci(m1['unsafe_c'], True)} (best single {fmt_ci(m1['unsafe_a'], True)}; ambient-adjusted rating {fmt_ci(b1['aar_unsafe'], True)}) |
 | HD1b at 90% / 99% levels | (info) | gain {fmt_ci(b1['levels']['q90']['gain_c'], True)}, unsafe {fmt_ci(b1['levels']['q90']['unsafe_c'], True)} / gain {fmt_ci(b1['levels']['q99']['gain_c'], True)}, unsafe {fmt_ci(b1['levels']['q99']['unsafe_c'], True)} |
 | HD1 at 2% / 10% bands | (info) | {fmt_ci(hd1['band2_rel_reduction'], True)} / {fmt_ci(hd1['band10_rel_reduction'], True)} |

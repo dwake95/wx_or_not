@@ -117,3 +117,16 @@ Pseudo-test 2025-07 → 2025-12, Topic 14, 1–48 h. Amendment 4a inputs; GFS is
   HD3-T14 excess error share: +2.3 pp (CI 2.1 to 2.6).
 - **HD1 (4a inputs):** +4.2%, still a fail.
 - Waiting for Dean's go-ahead before the test-period run.
+
+## 2026-12-07 00:05: test-period run (D-4/D-5), run once
+- Dean gave the go-ahead after the amendment 4 trial. The real split was scored once:
+  `HINDCAST_REGISTERED=1` run, then the main run, then `make_scorecard.py`.
+- **HD1 as registered: FAIL.** +0.9% (CI −0.1 to 1.8).
+- **HD1 on 4a inputs: FAIL.** +4.1% (CI 2.9 to 5.2).
+- **HD1b: PASS.**
+  - Capacity above AAR: +12.7% (CI 11.8 to 13.7) at the 95% level.
+  - Selection minus best single: +0.3 pp (CI 0.2 to 0.4).
+  - Unsafe hours: 3.0%; AAR 0.05%.
+- **HD2: FAIL.** Icing +0.012 (CI 0.001 to 0.023) passes; crane +0.004 (CI −0.001 to 0.010) does not.
+- **HD3: PASS.** T14 excess error share +2.5 pp with 21.5% of hours flagged; Topic 5 decisions 3/3.
+- Plotting only changed afterwards (hour format in SCORECARD.md); no number was recomputed.
