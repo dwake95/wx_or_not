@@ -83,6 +83,32 @@ def unretained_rows(cur, part, max_km=MAX_DISTANCE_KM):
     return cur.fetchone()[0]
 
 
+# Second condition on dropping: models flagged archive_raw cannot be
+# re-acquired from any public archive, so their complete grid -- not just the
+# protected points -- must already be in model_forecasts_archive.
+UNARCHIVED_RAW = """
+SELECT count(*)
+FROM {part} f
+JOIN model_retention_policy p
+  ON p.model_name = f.model_name AND p.archive_raw AND p.active
+LEFT JOIN model_forecasts_archive a
+  ON  a.model_name   = f.model_name
+  AND a.init_time    = f.init_time
+  AND a.valid_time   = f.valid_time
+  AND a.location_lat = f.location_lat
+  AND a.location_lon = f.location_lon
+  AND a.variable     = f.variable
+WHERE f.value IS NOT NULL
+  AND a.model_name IS NULL
+"""
+
+
+def unarchived_raw_rows(cur, part):
+    """Full-grid rows of irreplaceable models not yet copied out of `part`."""
+    cur.execute(UNARCHIVED_RAW.format(part=part))
+    return cur.fetchone()[0]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--execute", action="store_true")
@@ -130,11 +156,13 @@ def main():
                 continue
             if upper_d <= cutoff:
                 pending = unretained_rows(cur, name)
-                if pending:
+                raw_pending = unarchived_raw_rows(cur, name)
+                if pending or raw_pending:
                     logger.error(
                         f"{name}: REFUSING to drop - {pending:,} rows at "
-                        f"protected points are not yet in "
-                        f"forecast_station_points. Run "
+                        f"protected points not in forecast_station_points, "
+                        f"{raw_pending:,} full-grid rows of irreplaceable "
+                        f"models not in model_forecasts_archive. Run "
                         f"scripts/retain_station_forecasts.py --all first.")
                     skipped += 1
                     continue

@@ -112,6 +112,67 @@ WHERE f.created_at >= %s
 """
 
 
+# Models flagged archive_raw cannot be re-acquired from a public archive, so
+# their COMPLETE grid is kept, not just the protected points. ECMWF open data
+# is a rolling window of days; once a partition goes, that grid is gone. The
+# flag lives in model_retention_policy so the list is operational data rather
+# than something buried in this file.
+RAW_MODELS = """
+SELECT model_name FROM model_retention_policy
+WHERE archive_raw AND active
+ORDER BY model_name
+"""
+
+RAW_LIFT = """
+INSERT INTO model_forecasts_archive
+    (id, model_name, init_time, valid_time, lead_time_hours,
+     location_lat, location_lon, variable, value, units, created_at)
+SELECT f.id, f.model_name, f.init_time, f.valid_time, f.lead_time_hours,
+       f.location_lat, f.location_lon, f.variable, f.value, f.units,
+       f.created_at
+FROM model_forecasts f
+WHERE f.model_name = %s
+  AND f.created_at >= %s
+  AND f.created_at <  %s
+  AND f.value IS NOT NULL
+ON CONFLICT (model_name, init_time, valid_time,
+             location_lat, location_lon, variable)
+DO NOTHING
+"""
+
+RAW_COUNT = """
+SELECT count(*) FROM model_forecasts f
+WHERE f.model_name = %s
+  AND f.created_at >= %s
+  AND f.created_at <  %s
+  AND f.value IS NOT NULL
+"""
+
+
+def lift_raw_models(conn, cur, start, end, dry_run):
+    """Copy the full grid of irreplaceable models into model_forecasts_archive."""
+    cur.execute(RAW_MODELS)
+    models = [r[0] for r in cur.fetchall()]
+    if not models:
+        logger.info("no models flagged archive_raw; skipping full-grid lift")
+        return 0
+    logger.info(f"full-grid retention for {', '.join(models)}")
+
+    total = 0
+    for m in models:
+        if dry_run:
+            cur.execute(RAW_COUNT, (m, start, end))
+            n = cur.fetchone()[0]
+            logger.info(f"  {m}: would archive {n:,} grid rows")
+        else:
+            cur.execute(RAW_LIFT, (m, start, end))
+            n = cur.rowcount
+            conn.commit()
+            logger.info(f"  {m}: archived {n:,} grid rows")
+        total += n
+    return total
+
+
 def _run(conn, cur, args):
     cur.execute("SELECT count(*) FROM station_grid_points WHERE distance_km <= %s",
                 (args.max_distance_km,))
@@ -169,8 +230,11 @@ def _run(conn, cur, args):
         logger.exception("lift failed; retention_runs row marked not-ok")
         return 1
 
+    raw_n = lift_raw_models(conn, cur, start, end, args.dry_run)
+
     if args.dry_run:
-        logger.success(f"DRY RUN: {examined:,} rows would be retained")
+        logger.success(f"DRY RUN: {examined:,} rows would be retained at "
+                       f"protected points; {raw_n:,} full-grid rows archived")
     else:
         cur.execute(
             """UPDATE retention_runs
@@ -180,8 +244,12 @@ def _run(conn, cur, args):
             (retained, retained, run_id))
         conn.commit()
         cur.execute("SELECT count(*) FROM forecast_station_points")
-        logger.success(f"retained {retained:,} rows this run; "
-                       f"{cur.fetchone()[0]:,} total in forecast_station_points")
+        n_fsp = cur.fetchone()[0]
+        cur.execute("SELECT count(*) FROM model_forecasts_archive")
+        n_raw = cur.fetchone()[0]
+        logger.success(f"retained {retained:,} rows at protected points "
+                       f"({n_fsp:,} total) and {raw_n:,} full-grid rows "
+                       f"({n_raw:,} total)")
     return 0
 
 
