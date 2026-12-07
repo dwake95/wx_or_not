@@ -1,0 +1,8 @@
+statistic,value
+mean,0.1273
+median,0.0479
+share of hours with no gain (AAR kept),0.4214
+share of hours gain >= 10%,0.4167
+share of hours gain >= 25%,0.2157
+10th pct,0.0
+90th pct,0.3739

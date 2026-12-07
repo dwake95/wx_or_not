@@ -32,6 +32,34 @@ Rebuild with `scripts/hindcast/run_all.sh`. Pre-registration: `docs/hindcast/PRE
 ![fig_crane_csi_vs_lead.png](results/fig_crane_csi_vs_lead.png)
 ![fig_icing_csi_vs_lead.png](results/fig_icing_csi_vs_lead.png)
 
+
+## Capacity gain over time (HD1b, 95% level, selection, test)
+
+| statistic                              | value   |
+|:---------------------------------------|:--------|
+| mean                                   | 12.7%   |
+| median                                 | 4.8%    |
+| share of hours with no gain (AAR kept) | 42.1%   |
+| share of hours gain >= 10%             | 41.7%   |
+| share of hours gain >= 25%             | 21.6%   |
+| 10th pct                               | 0.0%    |
+| 90th pct                               | 37.4%   |
+
+| month   | mean_gain   |   hours |
+|:--------|:------------|--------:|
+| 2026-01 | 14.2%       |   55688 |
+| 2026-02 | 13.8%       |   52672 |
+| 2026-03 | 17.1%       |   57820 |
+| 2026-04 | 16.9%       |   54772 |
+| 2026-05 | 14.4%       |   55600 |
+| 2026-06 | 14.9%       |   53652 |
+| 2026-07 | 10.0%       |   55016 |
+| 2026-08 | 9.5%        |   55604 |
+| 2026-09 | 8.5%        |   55476 |
+| 2026-10 | 9.0%        |   57912 |
+| 2026-11 | 11.8%       |   55192 |
+| 2026-12 | 8.5%        |      80 |
+
 ## Eligible models per decision (amendment 2)
 - t14: GEFS_MEAN, GFS, HRRR
 - cutout: GEFS_MEAN, GFS, HRRR

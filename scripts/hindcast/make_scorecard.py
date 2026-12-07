@@ -52,6 +52,28 @@ def fig_skill_vs_lead(dec, metric, fname, title):
     return fname
 
 
+def gain_distribution():
+    """HD1b capacity gain (95% level, selector c, test, 1-48 h) per hour and per month."""
+    f = NAS / "scores" / "t14_selected.parquet"
+    if not f.exists():
+        return ""
+    s = pd.read_parquet(f, columns=["selector", "split", "lead_h", "valid_time", "gain_q95"])
+    x = s[(s.selector == "c") & (s.split == "test") & s.lead_h.between(1, 48)]
+    g = x.gain_q95 - 1
+    dist = pd.DataFrame({"statistic": ["mean", "median", "share of hours with no gain (AAR kept)",
+                                       "share of hours gain >= 10%", "share of hours gain >= 25%",
+                                       "10th pct", "90th pct"],
+                         "value": [g.mean(), g.median(), (g <= 0.001).mean(), (g >= 0.10).mean(),
+                                   (g >= 0.25).mean(), g.quantile(0.1), g.quantile(0.9)]})
+    mon = g.groupby(x.valid_time.dt.to_period("M").astype(str)).agg(["mean", "size"]).reset_index()
+    mon.columns = ["month", "mean_gain", "hours"]
+    dist.round(4).to_csv(RES / "t14_gain_distribution.csv", index=False)
+    mon.round(4).to_csv(RES / "t14_gain_by_month.csv", index=False)
+    return ("\n## Capacity gain over time (HD1b, 95% level, selection, test)\n\n"
+            + dist.assign(value=dist.value.map(lambda v: f"{100 * v:.1f}%")).to_markdown(index=False)
+            + "\n\n" + mon.assign(mean_gain=mon.mean_gain.map(lambda v: f"{100 * v:.1f}%")).to_markdown(index=False) + "\n")
+
+
 def main():
     h = json.loads((RES / "hypotheses.json").read_text())
     log = json.loads((RES / "run_log.json").read_text())
@@ -116,6 +138,7 @@ Rebuild with `scripts/hindcast/run_all.sh`. Pre-registration: `docs/hindcast/PRE
 ## Figures
 {chr(10).join(f'![{f}](results/{f})' for f in figs if f)}
 
+{gain_distribution()}
 ## Eligible models per decision (amendment 2)
 {chr(10).join(f'- {k.replace("_eligible", "")}: {", ".join(v)}' for k, v in log.items() if k.endswith('_eligible'))}
 """
