@@ -1,0 +1,30 @@
+topic,region,station,name,lat,lon,rank,line_km,plant,plant_mw,plant_km
+T14,southern_ca,SAN,SAN DIEGO/LINDBERG,32.7339,-117.1845,1,0.38,,,
+T14,southern_ca,HII,Lake Havasu City,34.5711,-114.3583,2,0.4,,,
+T14,southern_ca,SMO,SANTA MONICA MUNI,34.021,-118.4471,3,0.83,,,
+T14,southern_ca,BVU,Boulder City,35.9475,-114.8611,4,0.93,,,
+T5_wind,southern_ca,TSP,Tehachapi,35.135,-118.4392,1,5.83,Manzana Wind LLC,189.0,22.3
+T5_pv,southern_ca,EDW,EDWARDS AFB,34.9054,-117.8837,1,32.48,Bellefield Solar and Energy Storage Farm,500.0,25.5
+T14,colorado,RIL,RIFLE/GARFIELD RGNL,39.5263,-107.7269,1,0.59,,,
+T14,colorado,MNH,MONUMENT/ELBERT (CDOT),39.2231,-104.6422,2,1.14,,,
+T14,colorado,LXV,LEADVILLE/LAKE CO.,39.2281,-106.3161,3,1.34,,,
+T14,colorado,FEW,Cheyenne FEW,41.1333,-104.8672,4,1.48,,,
+T5_wind,colorado,FEW,Cheyenne FEW,41.1333,-104.8672,1,1.48,Roundhouse Wind Energy Project,226.0,20.6
+T5_pv,colorado,PUB,PUEBLO MEMORIAL(AW),38.29,-104.4983,1,9.28,Neptune Energy Center Hybrid,325.0,8.6
+T14,great_lakes,PWK,PALWAUKEE,42.1208,-87.9047,1,1.19,,,
+T14,great_lakes,OLZ,OELWEIN,42.6831,-91.976,2,1.34,,,
+T14,great_lakes,MWC,MILWAUKEE/LAWREN,43.1104,-88.0344,3,1.6,,,
+T14,great_lakes,CMI,Champaign - Willard,40.0324,-88.2755,4,1.66,,,
+T5_wind,great_lakes,MOP,MOUNT PLEASANT,43.6217,-84.7372,1,41.45,Isabella Wind Park,383.5,8.1
+T5_pv,great_lakes,VPZ,VALPARAISO,41.454,-87.0071,1,8.03,Dunns Bridge II Solar,435.0,26.3
+T14,gulf_coast,PQL,PASCAGOULA,30.4636,-88.5319,1,0.82,,,
+T14,gulf_coast,BTR,BATON ROUGE/RYAN,30.5372,-91.1469,2,0.99,,,
+T14,gulf_coast,GZH,EVERGREEN,31.4158,-87.0441,3,1.11,,,
+T14,gulf_coast,EDC,Austin,30.3926,-97.5621,4,1.44,,,
+T5_wind,gulf_coast,LXY,Mexia Limestone,31.6412,-96.5145,1,16.22,Limestone Wind Project,299.2,25.8
+T5_pv,gulf_coast,TME,Houston Exec,29.805,-95.8979,1,13.55,Parliament Solar,480.0,19.8
+T14,pacific_nw,SMP,Stampede Pass,47.2767,-121.3372,1,0.08,,,
+T14,pacific_nw,SFF,SPOKANE/FELTS FIELD,47.6828,-117.3226,2,0.67,,,
+T14,pacific_nw,TTD,Portland - Troutdale,45.551,-122.4098,3,0.88,,,
+T14,pacific_nw,BFI,SEATTLE/BOEING FLD,47.53,-122.3,4,1.17,,,
+T5_wind,pacific_nw,ELN,ELLENSBURG/BOWERS,47.033,-120.5307,1,9.67,Wild Horse,272.6,24.6

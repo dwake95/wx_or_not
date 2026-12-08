@@ -1,0 +1,41 @@
+{
+  "t14_eligible": [
+    "GEFS_MEAN",
+    "GFS",
+    "HRRR"
+  ],
+  "t14_coverage": {
+    "AIFS": 0.485,
+    "GEFS_MEAN": 1.0,
+    "GFS": 1.0,
+    "HRRR": 1.0,
+    "IFS_ENS_CTRL": 0.066
+  },
+  "t14_selectors": {
+    "a": "GFS",
+    "a_scores": {
+      "GEFS_MEAN": 0.2825,
+      "GFS": 0.2967
+    },
+    "b": {
+      "1-24h": "HRRR",
+      "25-48h": "GFS",
+      "49-72h": "GFS"
+    },
+    "n_fallback": {
+      "a": 0,
+      "b": 0,
+      "c": 647082
+    }
+  },
+  "t14_marginal_sigma_threshold_4d": 0.18931361516933035,
+  "options": {
+    "bias_correction": false,
+    "obs_wind_floor": true,
+    "only": "t14",
+    "sens_tag": "nolocal",
+    "wind_scale": 1.0,
+    "wind_angle": null,
+    "no_local_obs": true
+  }
+}
