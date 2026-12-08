@@ -1,0 +1,195 @@
+{
+ "candidates": [
+  {
+   "id": "USM00072201",
+   "lat": 24.5531,
+   "lon": -81.7886,
+   "name": "KEY WEST/INT.; FL",
+   "coast_km": 0.5,
+   "region": "gulf",
+   "n2025": 722
+  },
+  {
+   "id": "USM00072202",
+   "lat": 25.75,
+   "lon": -80.3833,
+   "name": "MIAMI; FL (72202-0)",
+   "coast_km": 13.5,
+   "region": "atlantic",
+   "n2025": 509
+  },
+  {
+   "id": "USM00072206",
+   "lat": 30.4839,
+   "lon": -81.7011,
+   "name": "JACKSONVILLE/INTNL.; FL.",
+   "coast_km": 20.6,
+   "region": "gulf",
+   "n2025": 725
+  },
+  {
+   "id": "USM00072208",
+   "lat": 32.895,
+   "lon": -80.0275,
+   "name": "CHARLESTON/MUN.; SC.",
+   "coast_km": 9.2,
+   "region": "atlantic",
+   "n2025": 725
+  },
+  {
+   "id": "USM00072210",
+   "lat": 27.7053,
+   "lon": -82.4006,
+   "name": "TAMPA BAY AREA; FL.",
+   "coast_km": 6.5,
+   "region": "gulf",
+   "n2025": 721
+  },
+  {
+   "id": "USM00072221",
+   "lat": 30.4833,
+   "lon": -86.5167,
+   "name": "VALPARAISO/EGLIN AFB; FL.",
+   "coast_km": 2.0,
+   "region": "gulf",
+   "n2025": 13
+  },
+  {
+   "id": "USM00072233",
+   "lat": 30.3369,
+   "lon": -89.825,
+   "name": "SLIDELL/MUN. LA",
+   "coast_km": 9.5,
+   "region": "gulf",
+   "n2025": 728
+  },
+  {
+   "id": "USM00072250",
+   "lat": 25.9167,
+   "lon": -97.4192,
+   "name": "BROWNSVILLE/INT.; TX",
+   "coast_km": 18.7,
+   "region": "gulf",
+   "n2025": 727
+  },
+  {
+   "id": "USM00072251",
+   "lat": 27.7789,
+   "lon": -97.5055,
+   "name": "CORPUS CHRISTI/INT.; TX.",
+   "coast_km": 6.5,
+   "region": "gulf",
+   "n2025": 528
+  },
+  {
+   "id": "USM00072293",
+   "lat": 32.8333,
+   "lon": -117.1166,
+   "name": "SAN DIEGO/MIRAMAR; NAS; CA.",
+   "coast_km": 13.0,
+   "region": "nkx",
+   "n2025": 711
+  },
+  {
+   "id": "USM00072305",
+   "lat": 34.7761,
+   "lon": -76.8767,
+   "name": "NEWPORT; NC.",
+   "coast_km": 4.5,
+   "region": "atlantic",
+   "n2025": 730
+  },
+  {
+   "id": "USM00072393",
+   "lat": 34.75,
+   "lon": -120.5666,
+   "name": "VANDENBERG AFB; CA. (72393-0)",
+   "coast_km": 5.3,
+   "region": "pacific",
+   "n2025": 706
+  },
+  {
+   "id": "USM00072493",
+   "lat": 37.7444,
+   "lon": -122.2236,
+   "name": "OAKLAND/METROP. OAKLAND INT.;",
+   "coast_km": 1.0,
+   "region": "pacific",
+   "n2025": 714
+  },
+  {
+   "id": "USM00072501",
+   "lat": 40.865,
+   "lon": -72.8628,
+   "name": "UPTON; NY.",
+   "coast_km": 8.9,
+   "region": "atlantic",
+   "n2025": 726
+  },
+  {
+   "id": "USM00072797",
+   "lat": 47.9339,
+   "lon": -124.5602,
+   "name": "QUILLAYUTE; WA.",
+   "coast_km": 6.5,
+   "region": "pacific",
+   "n2025": 552
+  },
+  {
+   "id": "USM00074389",
+   "lat": 43.8925,
+   "lon": -70.2572,
+   "name": "GRAY; ME.",
+   "coast_km": 15.2,
+   "region": "atlantic",
+   "n2025": 578
+  },
+  {
+   "id": "USM00074794",
+   "lat": 28.4667,
+   "lon": -80.55,
+   "name": "CAPE KENNEDY",
+   "coast_km": 1.9,
+   "region": "atlantic",
+   "n2025": 703
+  }
+ ],
+ "selected": {
+  "nkx": {
+   "id": "USM00072293",
+   "lat": 32.8333,
+   "lon": -117.1166,
+   "name": "SAN DIEGO/MIRAMAR; NAS; CA.",
+   "coast_km": 13.0,
+   "region": "nkx",
+   "n2025": 711
+  },
+  "pacific": {
+   "id": "USM00072493",
+   "lat": 37.7444,
+   "lon": -122.2236,
+   "name": "OAKLAND/METROP. OAKLAND INT.;",
+   "coast_km": 1.0,
+   "region": "pacific",
+   "n2025": 714
+  },
+  "gulf": {
+   "id": "USM00072233",
+   "lat": 30.3369,
+   "lon": -89.825,
+   "name": "SLIDELL/MUN. LA",
+   "coast_km": 9.5,
+   "region": "gulf",
+   "n2025": 728
+  },
+  "atlantic": {
+   "id": "USM00072305",
+   "lat": 34.7761,
+   "lon": -76.8767,
+   "name": "NEWPORT; NC.",
+   "coast_km": 4.5,
+   "region": "atlantic",
+   "n2025": 730
+  }
+ }
+}
