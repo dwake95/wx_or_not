@@ -56,3 +56,4 @@ htmlcov/
 # scripts/train_selector.py, and binary. The provenance that matters (holdout,
 # objective, train_on, results) is pickled inside each file and logged.
 models/*.pkl
+models/pre-ablation/

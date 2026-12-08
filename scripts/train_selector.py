@@ -58,13 +58,33 @@ VARIABLES = ['temperature_2m', 'dewpoint_2m', 'relative_humidity_2m',
 # wider than the longest lead for that reason.
 HOLDOUT_GAP_DAYS = 16
 
+# Training loads scan tens of millions of rows; the server default is tuned for
+# collectors. Set per-session in load(), never globally.
+LOAD_STATEMENT_TIMEOUT = '45min'
+
 FEATURES = [
     'lead_time_hours', 'lead_bucket', 'month', 'hour_sin', 'hour_cos',
     'doy_sin', 'doy_cos', 'lat', 'lon', 'n_models',
     'fcst_sd', 'fcst_range', 'dev_from_mean', 'z_in_case',
     'mae_7d', 'mae_30d', 'bias_7d', 'n_7d', 'rank_7d',
-    'model_id',
 ]
+# model_id was here and is deliberately gone -- but NOT because removing it
+# scores better. Ablated with --drop-feature model_id, population gain moved:
+#
+#   wind_gust_10m    +23.10% -> +23.14%   (better by 0.04pp)
+#   temperature_2m   +20.04% -> +19.97%   (worse  by 0.07pp)
+#
+# Both are noise. The feature is not load-bearing in either direction, and its
+# 0.107 importance on gust was capacity spent on identity that dev_from_mean,
+# z_in_case and the rolling-skill columns already carry.
+#
+# The reason to drop it is generalisation, paid for at ~0.07pp. The live feed
+# serves 19 models and training saw 8, so an identity feature hands all 11
+# unseen members the same meaningless id -- and the sparsest live feeds are
+# exactly the ones training knows best (GFS 768 future rows, HRRR 400, against
+# ~6,700 each for JMA_GSM, CMC_GDPS, DWD_ICON_GLOBAL and UKMO_GLOBAL). Scoring
+# on conditions and recent skill alone extends to a member that did not exist
+# at training time, which is the point of scoring one candidate at a time.
 
 
 def load(variable: str, limit: int | None, since: str | None,
@@ -87,7 +107,9 @@ def load(variable: str, limit: int | None, since: str | None,
                 WHERE x.model_name = d.canonical_model
                   AND (x.canon_variable IS NULL OR x.canon_variable = c.canon_variable))
           AND (%s::timestamptz IS NULL OR c.valid_time >= %s::timestamptz)
-        ORDER BY c.valid_time
+        -- No ORDER BY on purpose. Sorting 20M rows server-side cost minutes and
+        -- bought nothing: the split filters on valid_time, and every consumer
+        -- (train/test, pick_and_score, the ranker's qid) sorts explicitly.
     """
     # The resolution gate protects is_best, which only the 'rank' objective
     # consumes. Error regression trains on abs_error, where quantising the
@@ -99,6 +121,12 @@ def load(variable: str, limit: int | None, since: str | None,
     if limit:
         sql += f" LIMIT {int(limit)}"
     with get_db_connection() as conn:
+        # The server default statement_timeout is 5 min, right for a collector
+        # and wrong for a 20M-row training load -- which is what killed the
+        # first six-variable retrain. Raised for this session only.
+        with conn.cursor() as cur:
+            cur.execute("SET statement_timeout = %s", (LOAD_STATEMENT_TIMEOUT,))
+            cur.execute("SET work_mem = '256MB'")
         df = pd.read_sql(sql, conn, params=(variable, since, since))
     logger.info(f"[{variable}] {len(df):,} candidate rows over {df.case_id.nunique():,} cases "
                 f"(train_on={train_on})")
@@ -146,7 +174,7 @@ def pick_and_score(test: pd.DataFrame, score_col: str, ascending: bool) -> dict:
 
 
 def population_report(variable: str, holdout: str, clf, model_ids: dict,
-                      objective: str) -> dict:
+                      objective: str, feats: list | None = None) -> dict:
     """Re-score the fitted selector on EVERY test case, resolved or not.
 
     Why this exists. The headline comparison is computed on cases whose label
@@ -170,7 +198,8 @@ def population_report(variable: str, holdout: str, clf, model_ids: dict,
     # A model absent from training gets -1 rather than NaN: it must still be
     # scoreable, just without a learned identity.
     pop['model_id'] = pop.canonical_model.map(model_ids).fillna(-1).astype(int)
-    pred = clf.predict(pop[FEATURES])
+    feats = feats or FEATURES
+    pred = clf.predict(pop[feats])
     pop['p_best'] = -pred if objective == 'error' else pred
 
     n_cases = pop.case_id.nunique()
@@ -207,7 +236,8 @@ def population_report(variable: str, holdout: str, clf, model_ids: dict,
 
 def train_variable(variable: str, holdout: str, limit: int | None,
                    since: str | None = None, objective: str = 'error',
-                   train_on: str = 'resolved') -> dict:
+                   train_on: str = 'resolved',
+                   drop: tuple[str, ...] = ()) -> dict:
     import xgboost as xgb
 
     if train_on == 'all' and objective == 'rank':
@@ -232,6 +262,17 @@ def train_variable(variable: str, holdout: str, limit: int | None,
     train = train.sort_values('case_id')
     test = test.sort_values('case_id').copy()
 
+    # Ablation support: fit on FEATURES minus whatever was dropped, so a
+    # feature whose importance looks suspicious can be removed and the cost
+    # measured in delivered MAE rather than argued about.
+    feats = [f for f in FEATURES if f not in drop]
+    if drop:
+        missing = [d for d in drop if d not in FEATURES]
+        if missing:
+            logger.warning(f"    --drop-feature named unknown column(s): {missing}")
+        logger.info(f"    ablation: dropped {sorted(set(drop) & set(FEATURES))}; "
+                    f"{len(feats)} features remain")
+
     if objective == 'error':
         # Predict the error each candidate will deliver, then take the argmin.
         #
@@ -250,11 +291,11 @@ def train_variable(variable: str, holdout: str, limit: int | None,
             subsample=0.8, colsample_bytree=0.8,
             min_child_weight=20, random_state=42, n_jobs=-1, verbosity=0,
         )
-        clf.fit(train[FEATURES], train.abs_error,
-                eval_set=[(test[FEATURES], test.abs_error)], verbose=False)
+        clf.fit(train[feats], train.abs_error,
+                eval_set=[(test[feats], test.abs_error)], verbose=False)
         # Lower predicted error is better, so the pick column is negated to
         # keep one "higher is better" convention for pick_and_score.
-        test['p_best'] = -clf.predict(test[FEATURES])
+        test['p_best'] = -clf.predict(test[feats])
     else:
         # A ranking objective, not a binary one. Scored as independent binary
         # events, P(is_best) is about 1/n_models, so a classifier spends much
@@ -267,11 +308,11 @@ def train_variable(variable: str, holdout: str, limit: int | None,
             subsample=0.8, colsample_bytree=0.8,
             min_child_weight=20, random_state=42, n_jobs=-1, verbosity=0,
         )
-        clf.fit(train[FEATURES], train.is_best.astype(int),
+        clf.fit(train[feats], train.is_best.astype(int),
                 qid=train.case_id.values,
-                eval_set=[(test[FEATURES], test.is_best.astype(int))],
+                eval_set=[(test[feats], test.is_best.astype(int))],
                 eval_qid=[test.case_id.values], verbose=False)
-        test['p_best'] = clf.predict(test[FEATURES])
+        test['p_best'] = clf.predict(test[feats])
 
     # climatology: each model's win rate in TRAINING only, by lead bucket.
     clim = (train.groupby(['lead_bucket', 'canonical_model']).is_best.mean()
@@ -335,11 +376,11 @@ def train_variable(variable: str, holdout: str, limit: int | None,
     logger.info(f"    => vs 'pick whoever was best last week': "
                 f"{vs_recent:+.4f} MAE")
 
-    imp = sorted(zip(FEATURES, clf.feature_importances_), key=lambda x: -x[1])[:8]
+    imp = sorted(zip(feats, clf.feature_importances_), key=lambda x: -x[1])[:8]
     logger.info("    top features: " + ", ".join(f"{k} {v:.3f}" for k, v in imp))
 
     # The honest headline: same model, scored on every test case.
-    pop = population_report(variable, holdout, clf, model_ids, objective)
+    pop = population_report(variable, holdout, clf, model_ids, objective, feats)
     if pop:
         results['population'] = pop
 
@@ -347,9 +388,11 @@ def train_variable(variable: str, holdout: str, limit: int | None,
     # train_on is in the filename so an A/B run cannot silently overwrite the
     # other arm's model and leave two different things under one name.
     tag = '' if train_on == 'resolved' else f'_{train_on}'
+    if drop:
+        tag += '_no-' + '-'.join(sorted(set(drop) & set(FEATURES)))
     out = MODEL_DIR / f'selector_{variable}_{objective}{tag}.pkl'
     with open(out, 'wb') as f:
-        pickle.dump({'model': clf, 'features': FEATURES, 'model_ids': model_ids,
+        pickle.dump({'model': clf, 'features': feats, 'model_ids': model_ids,
                      'variable': variable, 'holdout': holdout,
                      'objective': objective, 'train_on': train_on,
                      'n_train_cases': int(train.case_id.nunique()),
@@ -366,6 +409,10 @@ def main() -> int:
     ap.add_argument('--limit', type=int, default=None)
     ap.add_argument('--since', default=None,
                     help='only cases valid on/after this date (faster iteration)')
+    ap.add_argument('--drop-feature', action='append', default=[],
+                    metavar='COL',
+                    help='ablate a feature: fit without it and report the cost '
+                         'in delivered MAE. Repeatable.')
     ap.add_argument('--rescore', action='store_true',
                     help='do not train; load saved models and report delivered '
                          'MAE over every test case, not just resolved labels')
@@ -397,7 +444,8 @@ def main() -> int:
                 saved = pickle.load(f)
             pop = population_report(v, saved.get('holdout', args.holdout),
                                     saved['model'], saved['model_ids'],
-                                    saved.get('objective', args.objective))
+                                    saved.get('objective', args.objective),
+                                    saved.get('features'))
             cond = saved.get('results', {})
             if pop:
                 summary.append((v, cond, pop))
@@ -415,7 +463,7 @@ def main() -> int:
 
     for v in targets:
         train_variable(v, args.holdout, args.limit, args.since, args.objective,
-                       args.train_on)
+                       args.train_on, tuple(args.drop_feature))
     return 0
 
 
