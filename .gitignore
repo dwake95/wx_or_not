@@ -51,3 +51,8 @@ logs/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Trained selector artifacts: regenerable from the feature store via
+# scripts/train_selector.py, and binary. The provenance that matters (holdout,
+# objective, train_on, results) is pickled inside each file and logged.
+models/*.pkl

@@ -1,5 +1,22 @@
 #!/usr/bin/env python3
 """
+SUPERSEDED 2026-12-07 by scripts/build_feature_store.py. Not in cron; no
+callers. Kept for reference only -- do not wire it back up without fixing the
+three reasons it was replaced.
+
+1. Its label comes from verification_scores, where models are compared
+   whenever each happens to have data, so a model is credited for being
+   available rather than for being accurate. The lattice compares only cases
+   where every member is present.
+2. Its rolling-skill features read the model_performance snapshot, which is
+   computed over all history including time after the forecast was issued.
+   Training on it teaches the selector to use scores it will not have.
+3. It loops in Python and issues roughly ten queries per sample. Against
+   37.8 M lattice cases that is ~380 M round trips, which is why it was only
+   ever run over a few hours of data.
+
+Original docstring follows.
+
 Feature Engineering Pipeline
 
 Builds training samples from verification scores by joining with:

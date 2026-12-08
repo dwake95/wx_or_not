@@ -1,5 +1,25 @@
 #!/usr/bin/env python3
 """
+SUPERSEDED 2026-12-07 by scripts/train_selector.py for training. The inference
+path (recommend()) is still the only one there is, but it is reading a model
+trained three ways that do not survive contact with held-out time:
+
+1. train_test_split(random_state=42, stratify=...) splits randomly. Rows an
+   hour apart at one station are near-duplicates, so the test set contains
+   copies of the training set and the reported accuracy is inflated by
+   construction. The replacement splits on a date, with a gap wider than the
+   longest forecast lead.
+2. The feature matrix never includes model_mae_7d, model_mae_30d or rank_7d --
+   the upstream pipeline computes them into JSONB and this trainer drops them.
+   So the model has no per-model skill input at all and can only learn a static
+   "in winter at lead 24, pick HRRR" lookup. It cannot react to a member
+   degrading, which is the one thing a selector is for.
+3. The target encoder is fitted on whichever models appear in the training
+   window, so the roster is frozen at training time: a new member cannot be
+   scored and a member that goes quiet cannot be dropped without a retrain.
+
+Original docstring follows.
+
 XGBoost Model Recommendation Engine with SHAP Explanations
 
 Trains an XGBoost classifier on historical verification scores to recommend
