@@ -27,3 +27,10 @@ Fixed before any GFS-vs-sounding error was computed.
   - "Fails broadly" means fewer than half the cells pass. In that case tell Dean.
 - **Limits stated beside the numbers:** radiosondes are point profiles over land near the coast (NKX is 13 km inland); GFS levels are about 25–50 hPa apart, so it cannot resolve thin inversions; the sonde is not "truth" (instrument and representativeness error).
 - **Export:** `exports/input_error/input_error_stats_upperair_v1.{json,csv}` and a README, copied to `eoir-tda/data/input_error/`.
+
+## 2026-12-08 N-23-min result
+- Fetch: 657 GFS files, 0 failures. Matched values: 48,117.
+- Parser bug fixed before reporting: IGRA's −8888 (removed by QC) code was let through by `< -8888`. Now `<= -8888`.
+- **Hold-out: 80/83 cells pass.** The 3 failures are all at the surface level (T 25–48 h 0.797, N 25–48 h 0.748, Td 49–72 h 0.771). Not broad.
+- **Inversions:** GFS misses 31–37% of sonde inversions. When both have one, the base is 99–202 m low (std 516–630 m) and the strength 0.4–1.6 K weak.
+- Details in `RESULTS.md`.
