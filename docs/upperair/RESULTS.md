@@ -47,7 +47,7 @@ N_opt is optical refractivity at 10 µm, (n − 1) × 10⁶.
 | 49–72 h | 324 | 194 | 13 | 40 | −111 m / 516 m | −1.55 K / 3.11 K |
 | 73–120 h | 278 | 194 | 24 | 75 | −202 m / 630 m | −0.37 K / 2.90 K |
 
-- **GFS misses roughly a third of the inversions the sondes show** (sonde only: 31–37% of soundings).
+- **GFS misses 33–41% of the inversions the sondes show**, by lead bin (sonde-only ÷ (sonde-only + both); 38%, 33%, 38%, 38% and 41% for the five bins). Measured against all soundings, 30–34% have an inversion in the sonde that GFS lacks.
 - **Where both have one, GFS's is lower and weaker.**
 - This is the main upper-air finding for airborne EO/IR paths: the layer that bends and traps rays is the one the model gets least right.
 

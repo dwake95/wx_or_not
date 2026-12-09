@@ -34,3 +34,10 @@ Fixed before any GFS-vs-sounding error was computed.
 - **Hold-out: 80/83 cells pass.** The 3 failures are all at the surface level (T 25–48 h 0.797, N 25–48 h 0.748, Td 49–72 h 0.771). Not broad.
 - **Inversions:** GFS misses 31–37% of sonde inversions. When both have one, the base is 99–202 m low (std 516–630 m) and the strength 0.4–1.6 K weak.
 - Details in `RESULTS.md`.
+
+## 2026-12-08 Correction: inversion-miss percentage
+- The result entry above and `RESULTS.md` said "GFS misses 31–37% of sonde inversions". That range matches neither denominator.
+- **Correct values, from `meta.inversion_cases` in the export** (no data or code changed):
+  - share of sonde-detected inversions that GFS misses, sonde-only ÷ (sonde-only + both): **33–41%** by lead bin;
+  - share of all soundings with a sonde-only inversion: 30–34%.
+- `RESULTS.md` is corrected.
