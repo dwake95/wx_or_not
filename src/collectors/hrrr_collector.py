@@ -78,6 +78,13 @@ HRRR_VARIABLES = {
     'DPT': {'level': '2_m_above_ground', 'name': 'dewpoint_2m'},
     'APCP': {'level': 'surface', 'name': 'total_precipitation'},
     'VIS': {'level': 'surface', 'name': 'visibility'},
+    # Added 2026-12-08. Level strings verified against a live .idx, and the
+    # resulting download probed with pygrib: exactly three messages come back
+    # (gust/surface, 2r/heightAboveGround:2, tcc/atmosphere) with no
+    # cross-product pollution from the shared lev_ selections.
+    'GUST': {'level': 'surface', 'name': 'wind_gust_10m'},
+    'RH': {'level': '2_m_above_ground', 'name': 'relative_humidity_2m'},
+    'TCDC': {'level': 'entire_atmosphere', 'name': 'cloud_cover'},
 }
 
 # 850mb variables (separate because they use a different level)
@@ -238,13 +245,46 @@ def process_hrrr_grib(grib_path: Path, region_name: str) -> List[Dict]:
             ('t', 850): 'temperature_850mb',
         }
 
+        # Variables that must match a specific level, keyed by
+        # (shortName, typeOfLevel, level). RH and TCDC both appear at several
+        # levels in the HRRR surface file -- RH at the 0C isotherm and the
+        # highest tropospheric freezing level, TCDC at the boundary layer --
+        # and the lev_ selections in the download URL are shared across every
+        # requested variable, so an exact level match is the only safe filter.
+        # Mapping these by shortName alone would silently store a freezing
+        # level humidity as a 2 m observation-comparable value.
+        strict_level_map = {
+            ('gust', 'surface', 0): 'wind_gust_10m',
+            ('2r', 'heightAboveGround', 2): 'relative_humidity_2m',
+            ('r', 'heightAboveGround', 2): 'relative_humidity_2m',
+            ('tcc', 'atmosphere', 0): 'cloud_cover',
+        }
+
+        # The shortNames owned by strict_level_map. A message with one of these
+        # names at any other level is dropped rather than stored.
+        strict_names = {k[0] for k in strict_level_map}
+
+        # GRIB percent -> our canonical 0-1 fraction, matching the METAR
+        # sky-cover mapping on the truth side.
+        SCALE = {'cloud_cover': 0.01}
+
         # Process each GRIB message (variable)
         for grb in grbs:
             short_name = grb.shortName
 
-            # Check pressure-level variables first
+            # Check the strict level map first, then pressure levels
+            strict_key = (short_name, grb.typeOfLevel, grb.level)
             pressure_key = (short_name, grb.level)
-            if pressure_key in pressure_var_map:
+            if strict_key in strict_level_map:
+                var_name = strict_level_map[strict_key]
+            elif short_name in strict_names:
+                # Right variable, wrong level. Dropping it is correct: storing
+                # it would corrupt the canonical series silently.
+                logger.debug(
+                    f"Skipping {short_name} at {grb.typeOfLevel}:{grb.level} "
+                    f"-- not the level this variable is canonically defined at")
+                continue
+            elif pressure_key in pressure_var_map:
                 var_name = pressure_var_map[pressure_key]
             elif short_name in var_map:
                 var_name = var_map[short_name]
@@ -277,6 +317,9 @@ def process_hrrr_grib(grib_path: Path, region_name: str) -> List[Dict]:
 
             # Get units
             units = grb.units
+            scale = SCALE.get(var_name, 1.0)
+            if scale != 1.0:
+                units = 'fraction'
 
             # Create records
             point_count = 0
@@ -291,7 +334,7 @@ def process_hrrr_grib(grib_path: Path, region_name: str) -> List[Dict]:
                     'location_lat': float(lat),
                     'location_lon': float(lon),
                     'variable': var_name,
-                    'value': float(val),
+                    'value': float(val) * scale,
                     'units': units
                 })
                 point_count += 1

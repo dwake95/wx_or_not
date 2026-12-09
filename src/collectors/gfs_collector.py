@@ -83,6 +83,30 @@ GFS_VARIABLES = {
         'db_variable': 'visibility',
         'units': 'm'
     },
+    # Added 2026-12-08. Level strings verified against a live .idx rather than
+    # assumed: GUST:surface, RH:2 m above ground, TCDC:entire atmosphere.
+    'wind_gust_10m': {
+        'filter_params': {'lev_surface': 'on', 'var_GUST': 'on'},
+        'grib_name': 'gust',
+        'db_variable': 'wind_gust_10m',
+        'units': 'm/s'
+    },
+    'relative_humidity_2m': {
+        'filter_params': {'lev_2_m_above_ground': 'on', 'var_RH': 'on'},
+        'grib_name': 'r2',
+        'db_variable': 'relative_humidity_2m',
+        'units': 'percent'
+    },
+    'cloud_cover': {
+        'filter_params': {'lev_entire_atmosphere': 'on', 'var_TCDC': 'on'},
+        'grib_name': 'tcc',
+        'db_variable': 'cloud_cover',
+        # GRIB carries this as a percentage; lattice_variables registers
+        # cloud_cover as a 0-1 fraction. insert_forecast_data applies scale.
+        'units': 'fraction',
+        'scale': 0.01,
+        'backend_filter': {'stepType': 'instant'},
+    },
 }
 
 # Forecast hours to download
@@ -196,10 +220,19 @@ def extract_variable_data(grib_file: Path, variable_info: Dict) -> List[Dict]:
     """
     try:
         # Open GRIB file with cfgrib
+        # A variable may carry a backend_filter when its level holds more than
+        # one GRIB message. GFS ships TCDC at 'entire atmosphere' twice -- once
+        # instantaneous, once as an 18-24 hour average -- and cfgrib refuses to
+        # build a dataset with two values for stepType, so without the filter
+        # the whole download is lost rather than degraded.
+        backend_kwargs = {'indexpath': ''}
+        if variable_info.get('backend_filter'):
+            backend_kwargs['filter_by_keys'] = variable_info['backend_filter']
+
         ds = xr.open_dataset(
             grib_file,
             engine='cfgrib',
-            backend_kwargs={'indexpath': ''}
+            backend_kwargs=backend_kwargs
         )
 
         data_points = []
@@ -258,12 +291,17 @@ def extract_variable_data(grib_file: Path, variable_info: Dict) -> List[Dict]:
         valid_lons = lon_grid[mask]
         valid_values = values[mask]
 
+        # A unit scale factor, where the GRIB unit and our canonical unit differ
+        # by a constant. Cloud cover is the only user so far: GRIB percent ->
+        # 0-1 fraction, matching the METAR sky-cover mapping on the truth side.
+        scale = variable_info.get('scale', 1.0)
+
         for lat, lon, value in zip(valid_lats, valid_lons, valid_values):
             if not np.isnan(value):
                 data_points.append({
                     'lat': float(lat),
                     'lon': float(lon),
-                    'value': float(value),
+                    'value': float(value) * scale,
                     'variable': variable_info['db_variable'],
                     'units': variable_info['units']
                 })

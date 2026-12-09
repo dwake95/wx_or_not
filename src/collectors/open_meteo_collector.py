@@ -60,6 +60,14 @@ HOURLY_VARIABLES = [
     'surface_pressure',
     'precipitation',
     'dew_point_2m',
+    # Added 2026-12-08. Three of the six trained selectors cover these, and
+    # none of them could be served because this list never asked for them --
+    # the data was always in the response Open-Meteo would have returned.
+    # Every model in OPEN_METEO_MODELS carries all three; only jma_gsm has no
+    # gust diagnostic, and it returns nulls there rather than failing.
+    'relative_humidity_2m',
+    'cloud_cover',
+    'wind_gusts_10m',
 ]
 
 # Variable name mapping: open-meteo -> our standard names
@@ -80,6 +88,18 @@ VARIABLE_MAP = {
                          'convert': lambda v: v * 100.0},
     'precipitation': {'variable': 'total_precipitation', 'units': 'mm',
                       'convert': None},    # kg/m2 == mm, matches GRIB
+    'relative_humidity_2m': {'variable': 'relative_humidity_2m',
+                             'units': 'percent', 'convert': None},
+    # Open-Meteo serves cloud cover as a percentage; lattice_variables
+    # registers cloud_cover as a 0-1 fraction, which is also what the METAR
+    # sky-cover mapping produces. Convert here or every case is 100x off.
+    'cloud_cover': {'variable': 'cloud_cover', 'units': 'fraction',
+                    'convert': lambda v: v / 100.0},
+    # Gusts honour wind_speed_unit='ms' with the rest of the wind fields, so
+    # this arrives in m/s already. Note the name differs on each side:
+    # Open-Meteo pluralises it, our canon does not.
+    'wind_gusts_10m': {'variable': 'wind_gust_10m', 'units': 'm/s',
+                       'convert': None},
 }
 
 # Rate limiting

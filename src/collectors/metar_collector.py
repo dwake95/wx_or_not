@@ -12,6 +12,8 @@ import argparse
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from psycopg2.extras import execute_values
+
 from src.utils.database import get_db_connection
 from src.config import settings
 from src.config.regions import get_region_stations, get_all_regions
@@ -112,6 +114,52 @@ def fetch_metar_data(station_id: str, start_time: datetime, end_time: datetime) 
         return []
 
 
+# METAR sky cover is a category, not a number. The fractions below are the
+# midpoints of each category's octa range, which is the standard way to verify
+# a continuous cloud-cover forecast against a human/ASOS sky report:
+#
+#   SKC/CLR/NCD/NSC  0/8          -> 0.0
+#   FEW              1-2/8        -> 0.1875  (1.5/8)
+#   SCT              3-4/8        -> 0.4375  (3.5/8)
+#   BKN              5-7/8        -> 0.75    (6/8)
+#   OVC              8/8          -> 1.0
+#   VV               obscured     -> 1.0
+#
+# This is the quantisation that makes cloud_cover the weakest of the six
+# selectors: five distinct truth values across the whole 0-1 range, so the
+# within-case spread between models is only ~1.5 quantisation steps wide. It is
+# the best truth an ASOS gives; GOES ABI is the upgrade path, not a tweak here.
+SKY_COVER_FRACTION = {
+    'SKC': 0.0, 'CLR': 0.0, 'NCD': 0.0, 'NSC': 0.0,
+    'FEW': 0.1875,
+    'SCT': 0.4375,
+    'BKN': 0.75,
+    'OVC': 1.0,
+    'VV': 1.0, 'VV000': 1.0,
+}
+
+
+def parse_sky_cover(obs: Dict) -> Optional[float]:
+    """
+    Reduce the skyc1..skyc4 layer reports to a single total-cloud fraction.
+
+    METAR reports each layer's coverage as the sky covered at and below that
+    layer, so the layers are cumulative and the largest value is the total.
+    Taking the max is equivalent to reading the highest reported layer and is
+    robust to a station that reports layers out of order.
+
+    Returns None when no layer is reported at all, which is a missing
+    observation and not a clear sky -- storing it as 0.0 would invent truth.
+    """
+    fractions = [
+        SKY_COVER_FRACTION[code]
+        for key in ('skyc1', 'skyc2', 'skyc3', 'skyc4')
+        for code in [str(obs.get(key, '')).strip().upper()]
+        if code in SKY_COVER_FRACTION
+    ]
+    return max(fractions) if fractions else None
+
+
 def parse_and_store_observations(observations: List[Dict], station_id: str) -> int:
     """
     Parse METAR observations and store in database.
@@ -159,6 +207,13 @@ def parse_and_store_observations(observations: List[Dict], station_id: str) -> i
                 'altimeter': ('alti', 'inHg'),  # Altimeter setting
                 'visibility': ('vsby', 'miles'),  # Visibility in miles
                 'precipitation_1hr': ('p01i', 'inches'),  # 1-hour precipitation
+                # IEM returns these on every `data=all` request and the parser
+                # used to drop them, which is the only reason `observations` had
+                # no humidity or cloud truth while the selector trained on NAS
+                # hindcast pairs for both. METAR reports no RH field itself --
+                # relh is IEM's own derivation from tmpf/dwpf, which is exactly
+                # how we would have had to compute it.
+                'relative_humidity_2m': ('relh', 'percent'),
             }
 
             for var_name, (field, units) in variables.items():
@@ -194,6 +249,10 @@ def parse_and_store_observations(observations: List[Dict], station_id: str) -> i
                         # Convert inches to mm
                         value = value * 25.4
                         units = 'mm'
+                    elif units == 'percent':
+                        # Already 0-100, which is what lattice_variables
+                        # registers for relative_humidity_2m. No conversion.
+                        pass
 
                     records.append((
                         station_id,
@@ -209,6 +268,16 @@ def parse_and_store_observations(observations: List[Dict], station_id: str) -> i
                 except (ValueError, TypeError):
                     continue
 
+            # Cloud cover is handled apart from the loop above because the
+            # source fields are categories across four layer columns, not a
+            # single float that a unit conversion can take.
+            cloud = parse_sky_cover(obs)
+            if cloud is not None:
+                records.append((
+                    station_id, obs_time, lat, lon,
+                    'cloud_cover', cloud, 'fraction', 'METAR'
+                ))
+
         except Exception as e:
             logger.debug(f"Failed to parse observation: {e}")
             continue
@@ -218,15 +287,28 @@ def parse_and_store_observations(observations: List[Dict], station_id: str) -> i
         try:
             with get_db_connection() as conn:
                 cur = conn.cursor()
-                insert_query = """
-                    INSERT INTO observations
-                    (station_id, obs_time, location_lat, location_lon,
-                     variable, value, units, obs_type)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT DO NOTHING
-                """
-                cur.executemany(insert_query, records)
-                inserted = cur.rowcount
+                # execute_values, not executemany: a historical backfill of
+                # 26 stations over nine months is ~1.5 M rows, and executemany
+                # issues one round trip per row. ON CONFLICT DO NOTHING keeps
+                # it idempotent, which is what makes re-running a backfill over
+                # dates we already hold cheap -- it inserts only the variables
+                # that were missing.
+                # Paged explicitly, and the per-page rowcounts summed.
+                # execute_values with its own page_size issues one statement
+                # per page and leaves cur.rowcount holding only the last one,
+                # so letting it page internally under-reports the insert --
+                # which on a backfill is the only signal that anything landed.
+                PAGE = 1000
+                inserted = 0
+                for i in range(0, len(records), PAGE):
+                    execute_values(cur, """
+                        INSERT INTO observations
+                        (station_id, obs_time, location_lat, location_lon,
+                         variable, value, units, obs_type)
+                        VALUES %s
+                        ON CONFLICT DO NOTHING
+                    """, records[i:i + PAGE], page_size=PAGE)
+                    inserted += cur.rowcount
                 cur.close()
 
                 logger.success(f"Inserted {inserted} observation records for {station_id}")
