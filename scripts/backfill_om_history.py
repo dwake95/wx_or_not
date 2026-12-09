@@ -160,6 +160,14 @@ def fetch_station_model(lat, lon, om_model, end_date):
     return None
 
 
+# The first full run lost 4 of 130 requests to sustained HTTP 429s: the backoff
+# above tops out around 2 minutes, and Open-Meteo's quota block outlasted it.
+# Rather than lengthen every retry and make a clean run slower, the fetch phase
+# records what it failed to get so those few can be re-requested later, which
+# is what --resume does. 126/130 landing is fine; silently not knowing which 4
+# were missing is not.
+
+
 def rows_from_response(data, station_id, model_name):
     """
     Flatten one response into lattice-ready rows.
@@ -371,16 +379,36 @@ def phase_plan(cur, end_date):
     return stations
 
 
-def phase_fetch(conn, cur, end_date, limit=None):
+def staged_pairs(cur):
+    """(station_id, model_name) combinations already present in staging."""
+    cur.execute(f"SELECT DISTINCT station_id, model_name FROM {STAGING}")
+    return {(r[0], r[1]) for r in cur.fetchall()}
+
+
+def phase_fetch(conn, cur, end_date, limit=None, resume=False):
     stations = target_stations(cur)
     if limit:
         stations = stations[:limit]
-    ensure_staging(cur)
-    conn.commit()
+
+    if resume:
+        # Keep what landed. ensure_staging() drops the table, so calling it on a
+        # resume would throw away the 21.5 M rows we are trying to complete.
+        cur.execute("SELECT to_regclass(%s)", (STAGING,))
+        if cur.fetchone()[0] is None:
+            logger.error(f"--resume but {STAGING} does not exist; run --fetch")
+            return 0
+        done = staged_pairs(cur)
+        logger.info(f"resume: {len(done)} station/model pairs already staged")
+    else:
+        ensure_staging(cur)
+        conn.commit()
+        done = set()
 
     total = 0
     for i, (sid, lat, lon) in enumerate(stations, 1):
         for om_model, model_name in MODELS.items():
+            if (sid, model_name) in done:
+                continue
             data = fetch_station_model(lat, lon, om_model, end_date)
             if data is None:
                 logger.error(f"[{sid}/{model_name}] gave up after retries")
@@ -395,7 +423,7 @@ def phase_fetch(conn, cur, end_date, limit=None):
             conn.commit()
             time.sleep(REQUEST_DELAY_SECONDS)
 
-    cur.execute(f"CREATE INDEX ON {STAGING} "
+    cur.execute(f"CREATE INDEX IF NOT EXISTS {STAGING}_lookup ON {STAGING} "
                 "(station_id, canon_variable, valid_time, lead_time_hours)")
     cur.execute(f"ANALYZE {STAGING}")
     conn.commit()
@@ -499,6 +527,9 @@ def main():
     p.add_argument('--build', action='store_true', help='staging -> lattice')
     p.add_argument('--report', action='store_true', help='coverage + lead sanity')
     p.add_argument('--limit', type=int, help='fetch only the first N stations')
+    p.add_argument('--resume', action='store_true',
+                   help='keep the staging table and fetch only the station/model '
+                        'pairs missing from it, for filling rate-limit gaps')
     p.add_argument('--end-date', default=None,
                    help='archive end date, default yesterday')
     args = p.parse_args()
@@ -518,7 +549,7 @@ def main():
             if args.plan:
                 phase_plan(cur, end_date)
             if args.fetch:
-                phase_fetch(conn, cur, end_date, args.limit)
+                phase_fetch(conn, cur, end_date, args.limit, args.resume)
             if args.build:
                 phase_build(conn, cur)
             if args.report:
