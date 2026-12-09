@@ -30,6 +30,11 @@ from loguru import logger
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src.utils.database import get_db_connection  # noqa: E402
 
+# A catch-up window scans far more of the firehose than the hourly cron
+# window does. Set per session in main(), never globally: the collectors
+# want the short default.
+LIFT_STATEMENT_TIMEOUT = '60min'
+
 # A grid cell further than this from the protected point is not a usable
 # stand-in for it. The coarsest grid we keep is GFS at 0.25 deg, whose worst
 # case against our station list is 32.1 km, so 35 admits every legitimate
@@ -73,12 +78,36 @@ def window_start(cur, since, do_all):
     return high - OVERLAP
 
 
-# Joining on exact float equality is correct here and not luck:
+# This join used exact float equality, on the reasoning that
 # station_grid_points.location_lat/lon were themselves selected from
-# model_forecasts, so the bit patterns match by construction. Any drift means
-# the mapping is stale and must be refreshed by
-# sql/refresh_retention_points.sql, which is the behaviour we want -- a silent
-# near-match would retain the wrong cell.
+# model_forecasts so the bit patterns match by construction, and that drift
+# should therefore fail loudly rather than near-match the wrong cell.
+#
+# The first half held for the GRIB models and not for Open-Meteo, whose
+# coordinates are station coordinates routed through Python rather than read
+# off a fixed grid. That path changed on 2026-12-07 and all six Open-Meteo
+# models stopped retaining their METAR station points at the same instant,
+# while still agreeing with the mapping to eleven decimal places:
+#
+#   station_grid_points : 25.922000000016286 / -89.63799999997514
+#   model_forecasts     : 25.922000000016310 / -89.63799999997707
+#
+# The second half did not hold at all. Nothing failed loudly; buoy points kept
+# matching, so per-model row counts still looked healthy and the loss went
+# unnoticed for a day.
+#
+# So: match within 1e-6 degrees, which is ~0.11 m. That is not the near-match
+# the original comment warned about -- it is finer than any grid we ingest (the
+# finest is ~1 km), so it cannot reach a neighbouring cell, and far coarser
+# than the 1e-12 noise that caused this.
+#
+# A BETWEEN on the raw doubles, not round(...::numeric, 6): rounding to numeric
+# read correctly but cast 20 M rows per window and timed out on the first one.
+# The range form is a plain index scan on the existing
+# station_grid_points (model_name, location_lat, location_lon) btree.
+#
+# The loudness the old design assumed now actually exists, as the
+# retention_alarm view in sql/fix_retention_detector.sql.
 LIFT = """
 INSERT INTO forecast_station_points
     (model_name, point_id, variable, init_time, valid_time,
@@ -87,9 +116,9 @@ SELECT f.model_name, g.point_id, f.variable, f.init_time, f.valid_time,
        f.lead_time_hours, f.value, f.units, g.distance_km
 FROM model_forecasts f
 JOIN station_grid_points g
-  ON  g.model_name   = f.model_name
-  AND g.location_lat = f.location_lat
-  AND g.location_lon = f.location_lon
+  ON  g.model_name = f.model_name
+  AND g.location_lat BETWEEN f.location_lat - 1e-6 AND f.location_lat + 1e-6
+  AND g.location_lon BETWEEN f.location_lon - 1e-6 AND f.location_lon + 1e-6
 WHERE f.created_at >= %s
   AND f.created_at <  %s
   AND g.distance_km <= %s
@@ -102,9 +131,9 @@ COUNT = """
 SELECT count(*)
 FROM model_forecasts f
 JOIN station_grid_points g
-  ON  g.model_name   = f.model_name
-  AND g.location_lat = f.location_lat
-  AND g.location_lon = f.location_lon
+  ON  g.model_name = f.model_name
+  AND g.location_lat BETWEEN f.location_lat - 1e-6 AND f.location_lat + 1e-6
+  AND g.location_lon BETWEEN f.location_lon - 1e-6 AND f.location_lon + 1e-6
 WHERE f.created_at >= %s
   AND f.created_at <  %s
   AND g.distance_km <= %s
@@ -271,6 +300,13 @@ def main():
     with get_db_connection() as conn:
         conn.autocommit = False
         with conn.cursor() as cur:
+            # The server default is 5 minutes, which is right for the hourly
+            # cron window and wrong for a catch-up. A 40-hour re-run after the
+            # 2026-12-07 coordinate drift scans a window of the firehose per
+            # step and was killed on its first one. Raised per session only,
+            # exactly as train_selector.py does for the same reason.
+            cur.execute("SET statement_timeout = %s", (LIFT_STATEMENT_TIMEOUT,))
+            cur.execute("SET work_mem = '256MB'")
             return _run(conn, cur, args)
 
 

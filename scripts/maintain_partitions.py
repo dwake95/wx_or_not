@@ -56,13 +56,23 @@ def existing(cur):
 # are bounded on the partition key, so a backfill can put an old key in a new
 # window and any timestamp-based inference would be wrong in the unsafe
 # direction.
+# The coordinate match is a 1e-6 degree (~0.11 m) range, not equality, and here
+# that is safety-critical rather than merely correct. This query is the guard
+# that authorises dropping a 74 GB partition: it counts rows at a protected
+# point that have NOT yet been copied to forecast_station_points. An exact
+# float match made the un-copied Open-Meteo METAR rows invisible to it after
+# their coordinates drifted in the last two decimal places on 2026-12-07, so it
+# would have returned zero unretained and approved the drop -- deleting the
+# only copy of forecasts that had never been lifted. A tolerance that cannot
+# reach a neighbouring grid cell is strictly safer here than an equality that
+# can silently match nothing. See the comment in retain_station_forecasts.py.
 UNRETAINED = """
 SELECT count(*)
 FROM {part} f
 JOIN station_grid_points g
-  ON  g.model_name   = f.model_name
-  AND g.location_lat = f.location_lat
-  AND g.location_lon = f.location_lon
+  ON  g.model_name = f.model_name
+  AND g.location_lat BETWEEN f.location_lat - 1e-6 AND f.location_lat + 1e-6
+  AND g.location_lon BETWEEN f.location_lon - 1e-6 AND f.location_lon + 1e-6
 LEFT JOIN forecast_station_points r
   ON  r.model_name = f.model_name
   AND r.point_id   = g.point_id
