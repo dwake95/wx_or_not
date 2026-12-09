@@ -21,8 +21,10 @@ What this does NOT fix
 ----------------------
   * Only the Open-Meteo-sourced models are reachable this way. CMC_HRDPS,
     MF_ARPEGE_*, the seamless blends and NBM/NAM/RAP need their own archives.
-  * JMA_GSM has no gust diagnostic at all. That is the model, not the feed;
-    the series comes back all-null and is dropped.
+  * JMA_GSM and OM_ECMWF_IFS have no gust diagnostic in the archive. That is
+    the model, not the feed; the series comes back all-null and is dropped, so
+    those two stage zero wind_gust_10m rows while the other three stage ~800k.
+    Verified after the first full run, not assumed.
   * Lead attribution is approximate -- see LEAD ATTRIBUTION below. Rows land
     tagged source='om_backfill' so they can be excluded wholesale if that
     approximation ever proves to matter.
