@@ -319,8 +319,30 @@ DO UPDATE SET forecast_value = EXCLUDED.forecast_value,
 # batch. A hindcast case that just gained 5 Open-Meteo members has a different
 # winner and a different margin than it did before, and the resolution gate the
 # selector trains behind reads margin.
-RECOMPUTE_SQL = """
-CREATE TEMP TABLE tmp_om_touched AS
+#
+# This runs in batches with a commit per batch, and the list of what to fix is
+# a real table rather than a temp one. Both of those are because of how the
+# first attempt failed: the recompute ran 92 minutes as a single statement
+# inside the same transaction as the inserts, hit statement_timeout, and took
+# 4.1M committed-but-for-the-rollback cases down with it -- 24 minutes of
+# insert work discarded for want of an intermediate commit. Worse, if the
+# inserts HAD been committed separately, an interrupted recompute would leave
+# margin and rank_in_case stale on the cases it never reached, and nothing
+# would record which ones those were. The done flag is that record.
+TOUCHED_TABLE = 'om_backfill_touched'
+
+# Each batch is one index scan on lattice_scores (case_id) per statement. Too
+# small and the per-statement overhead dominates; too large and a single batch
+# can outlive a timeout again, which is the failure being fixed.
+RECOMPUTE_BATCH = 20000
+
+TOUCHED_SQL = f"""
+DROP TABLE IF EXISTS {TOUCHED_TABLE};
+CREATE TABLE {TOUCHED_TABLE} (
+    case_id bigint PRIMARY KEY,
+    done    boolean NOT NULL DEFAULT false
+);
+INSERT INTO {TOUCHED_TABLE} (case_id)
 SELECT DISTINCT c.case_id
 FROM tmp_om_paired p
 JOIN lattice_cases c
@@ -328,21 +350,29 @@ JOIN lattice_cases c
  AND c.canon_variable = p.canon_variable
  AND c.valid_time = p.valid_time
  AND c.lead_time_hours = p.lead_time_hours;
+CREATE INDEX {TOUCHED_TABLE}_pending ON {TOUCHED_TABLE} (case_id) WHERE NOT done;
+ANALYZE {TOUCHED_TABLE};
+"""
 
-CREATE INDEX ON tmp_om_touched (case_id);
-ANALYZE tmp_om_touched;
+NEXT_BATCH_SQL = f"""
+SELECT case_id FROM {TOUCHED_TABLE}
+WHERE NOT done ORDER BY case_id LIMIT %(n)s
+"""
 
+RANK_BATCH_SQL = """
 UPDATE lattice_scores s
 SET rank_in_case = r.rnk
 FROM (
     SELECT s2.case_id, s2.model_name,
            rank() OVER (PARTITION BY s2.case_id ORDER BY s2.absolute_error) AS rnk
     FROM lattice_scores s2
-    JOIN tmp_om_touched t ON t.case_id = s2.case_id
+    WHERE s2.case_id = ANY(%(ids)s)
 ) r
 WHERE s.case_id = r.case_id AND s.model_name = r.model_name
-  AND s.rank_in_case IS DISTINCT FROM r.rnk;
+  AND s.rank_in_case IS DISTINCT FROM r.rnk
+"""
 
+CASE_BATCH_SQL = """
 UPDATE lattice_cases c
 SET n_models = agg.n,
     best_model = agg.best,
@@ -356,10 +386,10 @@ FROM (
                    - (array_agg(s.absolute_error ORDER BY s.absolute_error))[1]
            END AS margin
     FROM lattice_scores s
-    JOIN tmp_om_touched t ON t.case_id = s.case_id
+    WHERE s.case_id = ANY(%(ids)s)
     GROUP BY s.case_id
 ) agg
-WHERE c.case_id = agg.case_id;
+WHERE c.case_id = agg.case_id
 """
 
 
@@ -462,11 +492,63 @@ def phase_build(conn, cur):
     cur.execute(INSERT_SCORES_SQL)
     logger.info(f"scores written: {cur.rowcount:,}")
 
-    logger.info("recomputing n_models / rank / best_model / margin...")
-    cur.execute(RECOMPUTE_SQL)
-    cur.execute("SELECT count(*) FROM tmp_om_touched")
-    logger.success(f"cases touched: {cur.fetchone()[0]:,}")
+    # Commit here, before the recompute. The recompute is the slow half and
+    # the half that can be redone from TOUCHED_TABLE; the inserts are neither.
+    cur.execute(TOUCHED_SQL)
+    cur.execute(f"SELECT count(*) FROM {TOUCHED_TABLE}")
+    touched = cur.fetchone()[0]
     conn.commit()
+    logger.success(f"cases touched: {touched:,} (committed)")
+
+    phase_recompute(conn, cur)
+
+
+def phase_recompute(conn, cur):
+    """Recompute rank/n_models/best_model/margin for every touched case.
+
+    Safe to run again after an interruption: it reads the pending rows from
+    TOUCHED_TABLE, so a half-finished pass resumes where it stopped rather
+    than restarting or, worse, leaving stale margins behind unrecorded.
+    """
+    cur.execute(f"SELECT to_regclass('{TOUCHED_TABLE}') IS NOT NULL")
+    if not cur.fetchone()[0]:
+        logger.error(f"{TOUCHED_TABLE} does not exist -- run --build first")
+        return
+
+    cur.execute("SET statement_timeout = '30min'")
+    cur.execute("SET work_mem = '256MB'")
+
+    cur.execute(f"SELECT count(*) FROM {TOUCHED_TABLE} WHERE NOT done")
+    pending = cur.fetchone()[0]
+    if pending == 0:
+        logger.info("recompute already complete -- nothing pending")
+        return
+    logger.info(f"recomputing {pending:,} cases in batches of {RECOMPUTE_BATCH:,}")
+
+    done = 0
+    ranks = 0
+    t0 = time.time()
+    while True:
+        cur.execute(NEXT_BATCH_SQL, {'n': RECOMPUTE_BATCH})
+        ids = [r[0] for r in cur.fetchall()]
+        if not ids:
+            break
+        cur.execute(RANK_BATCH_SQL, {'ids': ids})
+        ranks += cur.rowcount
+        cur.execute(CASE_BATCH_SQL, {'ids': ids})
+        cur.execute(
+            f"UPDATE {TOUCHED_TABLE} SET done = true WHERE case_id = ANY(%(ids)s)",
+            {'ids': ids})
+        conn.commit()
+        done += len(ids)
+        if done % (RECOMPUTE_BATCH * 25) == 0 or len(ids) < RECOMPUTE_BATCH:
+            rate = done / max(time.time() - t0, 1e-9)
+            eta = (pending - done) / rate if rate > 0 else 0
+            logger.info(f"  {done:,}/{pending:,} cases "
+                        f"({rate:.0f}/s, eta {eta / 60:.0f} min)")
+
+    logger.success(f"recompute complete: {done:,} cases, "
+                   f"{ranks:,} ranks changed, {(time.time() - t0) / 60:.1f} min")
 
 
 def phase_report(cur):
@@ -525,6 +607,8 @@ def main():
     p.add_argument('--plan', action='store_true', help='show what would be fetched')
     p.add_argument('--fetch', action='store_true', help='archive -> staging table')
     p.add_argument('--build', action='store_true', help='staging -> lattice')
+    p.add_argument('--recompute', action='store_true',
+                   help='finish an interrupted --build recompute pass')
     p.add_argument('--report', action='store_true', help='coverage + lead sanity')
     p.add_argument('--limit', type=int, help='fetch only the first N stations')
     p.add_argument('--resume', action='store_true',
@@ -534,8 +618,8 @@ def main():
                    help='archive end date, default yesterday')
     args = p.parse_args()
 
-    if not any((args.plan, args.fetch, args.build, args.report)):
-        p.error('pick at least one of --plan --fetch --build --report')
+    if not any((args.plan, args.fetch, args.build, args.recompute, args.report)):
+        p.error('pick at least one of --plan --fetch --build --recompute --report')
 
     # The archive trails real time by a few days and the trailing edge is the
     # part most likely to be partially populated, so default to a date that is
@@ -552,6 +636,8 @@ def main():
                 phase_fetch(conn, cur, end_date, args.limit, args.resume)
             if args.build:
                 phase_build(conn, cur)
+            if args.recompute:
+                phase_recompute(conn, cur)
             if args.report:
                 phase_report(cur)
 
