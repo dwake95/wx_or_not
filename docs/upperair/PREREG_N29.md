@@ -21,8 +21,8 @@ real run and lead structure for Jul–Dec 2025:
 |---|---|---|---|
 | GFS 0.25° | NOAA AWS `noaa-gfs-bdp-pds` | 00 UTC | 12, 24, 48, 72 |
 | GEFS mean 0.5° | NOAA AWS `noaa-gefs-pds` (`geavg`) | 00 UTC | 12, 24, 48, 72 |
-| ECMWF IFS 0.25° | ECMWF open data, AWS `ecmwf-forecasts` | 00 UTC | 12, 24, 48, 72 |
-| ECMWF AIFS single 0.25° | ECMWF open data, AWS `ecmwf-forecasts` | 00 UTC | 12, 24, 48, 72 |
+| ECMWF IFS 0.25° | ECMWF open data (Google Cloud mirror `ecmwf-open-data`) | 00 UTC | 12, 24, 48, 72 |
+| ECMWF AIFS single 0.25° | ECMWF open data (Google Cloud mirror `ecmwf-open-data`) | 00 UTC | 12, 24, 48, 72 |
 | NAM 12 km | NOAA AWS `noaa-nam-pds` (`awphys`) | 00 UTC | 12, 24, 48, 72 |
 | RAP 13 km | NOAA AWS `noaa-rap-pds` (`awp130pgrb`) | 21 UTC the day before (the latest extended run) | 15, 27, 51 (valid as 12, 24, 48) |
 | HRRR 3 km | NOAA AWS `noaa-hrrr-bdp-pds` (`wrfprs`) | 00 UTC | 12, 24, 48 |
@@ -94,4 +94,4 @@ The sets are point masses at the members' atmospheres, with no added residual no
 
 ## Changes after this point
 
-(none yet)
+- **2026-12-09, before the fetch (only one test file per member had been fetched; nothing scored):** IFS and AIFS are read from ECMWF's Google Cloud mirror of the same open-data files, because the AWS copy throttled to 1–4 minutes per file. The data are identical, and nothing else changed.
