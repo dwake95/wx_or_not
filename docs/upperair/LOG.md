@@ -47,7 +47,7 @@ Fixed before any GFS-vs-sounding error was computed.
 - **Best single member** on training (method a): IFS at 12 and 24 h, AIFS at 48 and 72 h.
 - **(b) weighted minus (a) best member:** the CRPS is lower for all 8 variables, with every 95% bootstrap CI (by run date) below 0. For example: N gradient sfc–925 −0.89 [−0.97, −0.80]; inversion base −33 m [−44, −21]; Td850 −0.91 K [−1.10, −0.74].
 - **(b) weighted minus (c) equal weights:** smaller differences.
-  - Better on 6 variables.
+  - Better on 5 variables (N gradient, pwat, T925, Td925, T850).
   - Not distinguishable on inversion base and Td850 (the CI includes 0).
   - **Worse on inversion strength:** +0.023 K [+0.014, +0.032].
 - **Caveat on (b) vs (a):** a point-mass set scored by CRPS can beat a single forecast scored by absolute error just by spreading. So (b − c) is the fairer test of the weighting itself; it is reported alongside.
