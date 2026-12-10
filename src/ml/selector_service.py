@@ -143,6 +143,180 @@ WHERE canon_variable = %(variable)s
 
 STATION_SQL = "SELECT lat, lon FROM lattice_stations WHERE station_id = %s"
 
+# --------------------------------------------------- verified error stats ----
+# The Dec 2026 blind hindcast (docs/hindcast/SCORECARD.md on branch
+# feature/hindcast-sbir) found that choosing a model per situation is NOT where
+# the value is: HD1 and HD2 both failed, and selection contributed +0.3 pp of a
+# 12.7% capacity gain. What passed was HD1b and HD3 -- a value corrected by each
+# model's verified local error, a band at a chosen risk level, and a Marginal
+# flag when the error spread is unusually wide. Everything above this line
+# implements the component that failed; this section adds the three that worked.
+#
+# Note that bias_7d already existed as a FEATURE above: a pooled 7-day bias fed
+# to the selector to help it pick. It was never used to correct the value it
+# served. The information was present and discarded at the last step.
+#
+# Addressed by the candidate's own as_of (its init date), the same instant the
+# rolling-skill features are addressed by, so this file keeps one point-in-time
+# convention. Takes the latest row at or before that date rather than requiring
+# an exact match, because the stats job runs nightly and a forecast issued
+# early in the day would otherwise find nothing.
+MIN_N_ROLL = 20          # hindcast: minimum n for a bias or a sigma
+Q_MIN_N = 50             # hindcast: minimum n for a quantile
+POOLED_STATION = '*'     # the pooled-over-sites fallback row
+STATS_MAX_STALE_DAYS = 7  # refuse a stat older than this rather than trust it
+
+ERROR_STATS_SQL = """
+SELECT DISTINCT ON (canonical_model, lead_bucket, station_id)
+       canonical_model, lead_bucket, station_id, as_of_date,
+       n_bias, bias, n_sigma, sigma, n_q, q05, q10, q50, q90, q95, q99
+FROM lattice_model_error_stats
+WHERE canon_variable  = %(variable)s
+  AND station_id      IN (%(station)s, %(pooled)s)
+  AND canonical_model = ANY(%(models)s)
+  AND lead_bucket     = ANY(%(buckets)s)
+  AND as_of_date     <= %(as_of)s
+  AND as_of_date     >= %(stale_floor)s
+ORDER BY canonical_model, lead_bucket, station_id, as_of_date DESC
+"""
+
+MARGINAL_THRESHOLD_SQL = """
+SELECT lead_bucket, sigma_threshold
+FROM marginal_thresholds
+WHERE canon_variable = %(variable)s
+"""
+
+# The hindcast clipped every bias-corrected value to the variable's physical
+# range -- `(f - bias).clip(lo, hi)` in bias_correct(). Without it a correction
+# walks a value outside what the quantity can be: an uncorrected cloud_cover of
+# 1.0 with a -0.035 bias becomes 1.035 cloud cover, and its q05 band edge 1.62.
+# Reuses lattice_variable_bounds, the same table the canonical views enforce, so
+# serving and ingestion cannot disagree about what is physical.
+BOUNDS_SQL = """
+SELECT plausible_min, plausible_max
+FROM lattice_variable_bounds
+WHERE variable = %(variable)s
+"""
+
+
+def attach_error_stats(cand: pd.DataFrame, variable: str, station_id: str,
+                       cur) -> pd.DataFrame:
+    """
+    Bias-correct each candidate's value and attach its verified-error band and
+    Marginal flag.
+
+    Resolution order per candidate, mirroring the hindcast's qs/qp pair in
+    hd1b_ratings(): the site's own stat if it clears the minimum n, else the
+    pooled-over-sites stat if that clears it, else nothing. A stat that clears
+    neither leaves corrected_value equal to forecast_value and the band NULL --
+    never a silent zero, because "no measured bias" and "a measured bias of
+    zero" are different claims and only one of them is earned.
+
+    Adds: bias_applied, bias_scope, corrected_value, sigma_verified,
+    band_low/band_high (q05/q95 around the corrected value), marginal.
+    """
+    out = cand.copy()
+    for col in ('bias_applied', 'corrected_value', 'sigma_verified',
+                'band_low', 'band_high', 'stats_as_of'):
+        out[col] = None
+    out['bias_scope'] = 'none'
+    out['marginal'] = None
+    out['corrected_value'] = out.forecast_value
+
+    if out.empty:
+        return out
+
+    # One query covers every candidate. as_of varies per candidate (each model
+    # has its own init), so take the newest date present and let the per-row
+    # merge pick the right row; the DISTINCT ON already collapses to the latest
+    # at or before it.
+    as_of = max(out['as_of'])
+    stats = _fetch(cur, ERROR_STATS_SQL, {
+        'variable': variable,
+        'station': station_id,
+        'pooled': POOLED_STATION,
+        'models': out.model_name.tolist(),
+        'buckets': [int(b) for b in out.lead_bucket.unique()],
+        'as_of': as_of,
+        'stale_floor': as_of - timedelta(days=STATS_MAX_STALE_DAYS),
+    })
+    if stats.empty:
+        return out
+
+    local = stats[stats.station_id != POOLED_STATION].set_index(
+        ['canonical_model', 'lead_bucket'])
+    pooled = stats[stats.station_id == POOLED_STATION].set_index(
+        ['canonical_model', 'lead_bucket'])
+
+    thr = _fetch(cur, MARGINAL_THRESHOLD_SQL, {'variable': variable})
+    thresholds = dict(zip(thr.lead_bucket, thr.sigma_threshold)) if not thr.empty else {}
+
+    bnd = _fetch(cur, BOUNDS_SQL, {'variable': variable})
+    if bnd.empty:
+        # No bounds registered is a reason to refuse to clip, not to invent a
+        # range. An unclipped value is at least traceable to its inputs.
+        lo = hi = None
+        logger.warning(f"no plausibility bounds for {variable}; serving unclipped")
+    else:
+        lo, hi = float(bnd.plausible_min.iloc[0]), float(bnd.plausible_max.iloc[0])
+
+    def _clip(v):
+        if v is None or pd.isna(v) or lo is None:
+            return v
+        return min(max(float(v), lo), hi)
+
+    for i, r in out.iterrows():
+        key = (r.model_name, int(r.lead_bucket))
+        row, scope = None, 'none'
+        for frame, name in ((local, 'local'), (pooled, 'pooled')):
+            if key in frame.index:
+                c = frame.loc[key]
+                if pd.notna(c.bias) and c.n_bias is not None and c.n_bias >= MIN_N_ROLL:
+                    row, scope = c, name
+                    break
+        if row is None:
+            # No bias earned. Still take a sigma and band from whichever scope
+            # has one, so an uncorrected value can still carry honest spread.
+            for frame, name in ((local, 'local'), (pooled, 'pooled')):
+                if key in frame.index:
+                    row, scope = frame.loc[key], f'{name}_no_bias'
+                    break
+        if row is None:
+            continue
+
+        out.at[i, 'stats_as_of'] = str(row.as_of_date)
+        out.at[i, 'bias_scope'] = scope
+
+        if not scope.endswith('_no_bias') and pd.notna(row.bias):
+            out.at[i, 'bias_applied'] = float(row.bias)
+            out.at[i, 'corrected_value'] = _clip(
+                float(r.forecast_value) - float(row.bias))
+
+        if pd.notna(row.sigma) and row.n_sigma and row.n_sigma >= MIN_N_ROLL:
+            out.at[i, 'sigma_verified'] = float(row.sigma)
+            t = thresholds.get(int(r.lead_bucket))
+            if t is not None:
+                out.at[i, 'marginal'] = bool(float(row.sigma) > float(t))
+
+        # The band comes off the RAW forecast, not the corrected value.
+        #
+        # error e = forecast - obs, so obs = forecast - e, and the interval on
+        # obs is [forecast - q95, forecast - q05]. The stored quantiles are of
+        # raw error, so they already carry the central tendency that `bias`
+        # measures. Hanging them on the corrected value would subtract the bias
+        # a second time and shift every band by -bias -- a silent error that
+        # would look like a plausible interval. Deriving the band from the raw
+        # value is also identical to centring de-biased quantiles on the
+        # corrected one, so nothing is lost by taking the simpler route.
+        #
+        # Signed, so the band is asymmetric when the error distribution is --
+        # which is the whole reason the quantiles are stored signed.
+        if row.n_q and row.n_q >= Q_MIN_N and pd.notna(row.q05) and pd.notna(row.q95):
+            out.at[i, 'band_low'] = _clip(float(r.forecast_value) - float(row.q95))
+            out.at[i, 'band_high'] = _clip(float(r.forecast_value) - float(row.q05))
+
+    return out
+
 
 def _fetch(cur, sql, params):
     cur.execute(sql, params)
@@ -245,6 +419,13 @@ def build_features(variable: str, station_id: str, valid_time: datetime,
     return cand
 
 
+def _f(v) -> Optional[float]:
+    """float() that survives None and NaN. Every error-stat column is
+    legitimately absent when a model has not earned the statistic, and an
+    absent stat must serialise as null, not as 0.0."""
+    return None if v is None or pd.isna(v) else float(v)
+
+
 def select(variable: str, station_id: str, valid_time: datetime) -> Dict[str, Any]:
     """
     Pick the model to trust for one station, variable and valid time.
@@ -261,6 +442,12 @@ def select(variable: str, station_id: str, valid_time: datetime) -> Dict[str, An
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cand = build_features(variable, station_id, valid_time, cur)
+            # Attached before prediction only because the cursor is open here.
+            # The selector still predicts on the raw features it was trained on
+            # -- the extra columns are not in bundle['features'], so they
+            # cannot leak into X.
+            if cand is not None:
+                cand = attach_error_stats(cand, variable, station_id, cur)
 
     if cand is None:
         return {'status': 'no_case', 'variable': variable,
@@ -291,6 +478,18 @@ def select(variable: str, station_id: str, valid_time: datetime) -> Dict[str, An
         'recommended_model': best.model_name,
         'forecast_value': float(best.forecast_value),
         'predicted_abs_error': float(best.predicted_abs_error),
+
+        # The three mechanisms the blind hindcast credited. corrected_value is
+        # what a consumer should use; forecast_value is kept beside it so the
+        # correction is always auditable rather than baked in invisibly.
+        'corrected_value': _f(best.corrected_value),
+        'bias_applied': _f(best.bias_applied),
+        'bias_scope': best.bias_scope,
+        'sigma_verified': _f(best.sigma_verified),
+        'band_low': _f(best.band_low),
+        'band_high': _f(best.band_high),
+        'marginal': bool(best.marginal) if pd.notna(best.marginal) else None,
+        'stats_as_of': best.stats_as_of,
         # Normalised to UTC. Postgres hands back the session timezone, and an
         # init_time rendered with a local offset in a forecast payload invites
         # exactly the off-by-hours mistakes this project already fought once.
@@ -305,6 +504,12 @@ def select(variable: str, station_id: str, valid_time: datetime) -> Dict[str, An
         'ranking': [
             {'model': r.model_name,
              'forecast_value': float(r.forecast_value),
+             'corrected_value': _f(r.corrected_value),
+             'bias_applied': _f(r.bias_applied),
+             'bias_scope': r.bias_scope,
+             'band_low': _f(r.band_low),
+             'band_high': _f(r.band_high),
+             'marginal': bool(r.marginal) if pd.notna(r.marginal) else None,
              'predicted_abs_error': float(r.predicted_abs_error),
              'mae_7d': float(r.mae_7d) if pd.notna(r.mae_7d) else None,
              'lead_time_hours': int(r.lead_time_hours)}
