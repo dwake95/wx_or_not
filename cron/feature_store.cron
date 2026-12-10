@@ -1,0 +1,18 @@
+# --- Wx_or_0 stage 7: feature store rebuild ---
+# Added 2026-12-09.
+#
+# Serving reads lattice_model_rolling by as_of_date = the candidate forecast's
+# init date. build_rolling's spine ends at max(obs_date)+1, so one rebuild
+# covers today and tomorrow -- but only until tomorrow. Without this cron the
+# rolling lookup finds no row for every new init and every mae_7d / mae_30d /
+# bias_7d / rank_7d feature arrives NaN. That failure is silent: the selector
+# still returns a pick, just one resting entirely on conditions and spread.
+# n_with_skill_history in the response is how a caller sees it happened.
+#
+# Daily is sufficient, not a compromise: the rolling windows end OBS_LAG_DAYS
+# before the as-of date, so nothing about today's row changes during today.
+#
+# 08:45 avoids GFS (04,10,16,22), GEFS (05,11,17,23), NBM (:30 of those),
+# ECMWF (07,19), AI models (07:30,19:30) and the Monday 05:20 partition run.
+# The job takes ~25 min; timeout 5400 bounds it at 90.
+45 8 * * * nice -n 10 flock -n /tmp/wx-feature_store.lock timeout 5400 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/build_feature_store.py --daily --rolling >> /home/dwake/projects/weather-model-selector/logs/feature_store_cron.log 2>&1
