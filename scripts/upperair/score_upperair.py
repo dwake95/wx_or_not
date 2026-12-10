@@ -95,7 +95,7 @@ def inversion(z_agl, T):
 
 
 # ------------------------------------------------------------------ soundings
-def read_igra(sid: str, elev_m: float) -> dict:
+def read_igra(sid: str, elev_m: float, years=(2025,)) -> dict:
     out = {}
     with zipfile.ZipFile(RAW / f"{sid}-data.txt.zip") as z:
         cur = None
@@ -103,7 +103,7 @@ def read_igra(sid: str, elev_m: float) -> dict:
             if line[0] == "#":
                 y, mo, d, hr = int(line[13:17]), int(line[18:20]), int(line[21:23]), int(line[24:26])
                 cur = None
-                if y == 2025 and hr in (0, 12):
+                if y in years and hr in (0, 12):
                     cur = []
                     out[datetime(y, mo, d, hr, tzinfo=timezone.utc)] = cur
                 continue

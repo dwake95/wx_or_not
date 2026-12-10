@@ -41,3 +41,15 @@ Fixed before any GFS-vs-sounding error was computed.
   - share of sonde-detected inversions that GFS misses, sonde-only ÷ (sonde-only + both): **33–41%** by lead bin;
   - share of all soundings with a sonde-only inversion: 30–34%.
 - `RESULTS.md` is corrected.
+
+## 2026-12-09 N-29 sounding-level results (hold-out Oct–Dec 2025)
+- **Fetch:** 7 members × 92 run days, 0 failures. GFS, GEFS mean, IFS, AIFS and NAM have 368 files each; RAP and HRRR (no 72 h) have 276 each. In total 9,464 member-cases against 1,096 soundings.
+- **Best single member** on training (method a): IFS at 12 and 24 h, AIFS at 48 and 72 h.
+- **(b) weighted minus (a) best member:** the CRPS is lower for all 8 variables, with every 95% bootstrap CI (by run date) below 0. For example: N gradient sfc–925 −0.89 [−0.97, −0.80]; inversion base −33 m [−44, −21]; Td850 −0.91 K [−1.10, −0.74].
+- **(b) weighted minus (c) equal weights:** smaller differences.
+  - Better on 6 variables.
+  - Not distinguishable on inversion base and Td850 (the CI includes 0).
+  - **Worse on inversion strength:** +0.023 K [+0.014, +0.032].
+- **Caveat on (b) vs (a):** a point-mass set scored by CRPS can beat a single forecast scored by absolute error just by spreading. So (b − c) is the fairer test of the weighting itself; it is reported alongside.
+- **The pre-registered pass criterion** is on the outcome O1 (slant τ), not on these variables. It is computed next in eoir-tda (`run_n29_outcomes.py`).
+- Member details: `MEMBERS.md`. Exports: `exports/upperair/n29_v1/`.
