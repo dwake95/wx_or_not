@@ -367,11 +367,22 @@ def train_variable(variable: str, holdout: str, limit: int | None,
         extra = f"  ({r['name']})" if 'name' in r else ''
         logger.info(f"    {name:<18} picks best {hit}   delivered MAE {r['mae']:.4f}{extra}")
 
-    gain = (results['best_single_model']['mae'] - results['selector']['mae'])
-    pct = 100 * gain / results['best_single_model']['mae']
-    verdict = "beats" if gain > 0 else "does NOT beat"
-    logger.info(f"    => selector {verdict} the best single model by "
-                f"{gain:+.4f} ({pct:+.2f}%)")
+    # best_single_model is only set when some member covered >=90% of the test
+    # cases. That was true until the Open-Meteo backfill, which added millions
+    # of cases at station-hours the NOMADS models never ran -- GFS was present
+    # in 100% of cloud_cover test cases on 2026-12-07 and under 90% after.
+    # Reading it unconditionally cost five fitted-and-scored models: the crash
+    # landed between the comparison above and the pickle.dump below.
+    if 'best_single_model' in results:
+        base = results['best_single_model']['mae']
+        gain = base - results['selector']['mae']
+        verdict = "beats" if gain > 0 else "does NOT beat"
+        logger.info(f"    => selector {verdict} the best single model by "
+                    f"{gain:+.4f} ({100 * gain / base:+.2f}%)")
+    else:
+        logger.info("    => no fixed-model baseline: no member covers >=90% of "
+                    "the test cases, so a fixed-model MAE would be measured on "
+                    "a different population. Use recent_best below.")
     vs_recent = results['recent_best']['mae'] - results['selector']['mae']
     logger.info(f"    => vs 'pick whoever was best last week': "
                 f"{vs_recent:+.4f} MAE")
