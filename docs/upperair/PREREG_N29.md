@@ -95,3 +95,4 @@ The sets are point masses at the members' atmospheres, with no added residual no
 ## Changes after this point
 
 - **2026-12-09, before the fetch (only one test file per member had been fetched; nothing scored):** IFS and AIFS are read from ECMWF's Google Cloud mirror of the same open-data files, because the AWS copy throttled to 1–4 minutes per file. The data are identical, and nothing else changed.
+- **2026-12-09, before the outcome run (found in a two-case smoke test):** the O2 horizon search ran only to 60 km, so every profile returned the search limit. The search now runs to 300 km (geometric horizon from 1,500 m is about 160 km). O1, O3, O4 and the pass criterion are unchanged. The full record is in the eoir-tda `docs/LOG.md`.
