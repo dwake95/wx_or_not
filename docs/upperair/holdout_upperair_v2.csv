@@ -1,0 +1,321 @@
+source,variant,band,lead_bin,variable,n_train,n_test,coverage,result,bias_train,bias_test,std_train,std_test
+gnss_ro,no_duct_screen,1000-925hPa,0-6h,temperature,222,94,0.894,pass,-0.142,-0.034,1.387,1.173
+gnss_ro,no_duct_screen,1000-925hPa,0-6h,dewpoint,222,94,0.745,FAIL,1.06,1.481,2.31,4.06
+gnss_ro,no_duct_screen,1000-925hPa,0-6h,refractivity_optical,222,94,0.915,pass,0.095,-0.017,1.188,0.997
+gnss_ro,no_duct_screen,1000-925hPa,0-6h,refractivity_radio,222,94,0.851,pass,3.073,4.469,6.782,11.615
+gnss_ro,no_duct_screen,1000-925hPa,25-48h,temperature,479,142,0.923,pass,-0.583,-0.762,1.558,1.441
+gnss_ro,no_duct_screen,1000-925hPa,25-48h,dewpoint,479,142,0.944,pass,0.873,0.656,2.902,3.917
+gnss_ro,no_duct_screen,1000-925hPa,25-48h,refractivity_optical,479,142,0.901,pass,0.506,0.674,1.384,1.277
+gnss_ro,no_duct_screen,1000-925hPa,25-48h,refractivity_radio,479,142,0.951,pass,2.476,2.15,8.299,6.845
+gnss_ro,no_duct_screen,1000-925hPa,49-72h,temperature,448,127,0.89,pass,-0.548,-0.141,1.722,1.693
+gnss_ro,no_duct_screen,1000-925hPa,49-72h,dewpoint,448,127,0.898,pass,0.916,1.342,3.604,3.596
+gnss_ro,no_duct_screen,1000-925hPa,49-72h,refractivity_optical,448,127,0.882,pass,0.475,0.079,1.527,1.531
+gnss_ro,no_duct_screen,1000-925hPa,49-72h,refractivity_radio,448,127,0.913,pass,3.135,3.796,9.489,8.706
+gnss_ro,no_duct_screen,1000-925hPa,7-24h,temperature,518,104,0.827,pass,-0.418,-0.838,2.232,1.624
+gnss_ro,no_duct_screen,1000-925hPa,7-24h,dewpoint,518,104,0.817,pass,1.256,1.098,2.774,4.037
+gnss_ro,no_duct_screen,1000-925hPa,7-24h,refractivity_optical,518,104,0.808,pass,0.336,0.732,2.059,1.481
+gnss_ro,no_duct_screen,1000-925hPa,7-24h,refractivity_radio,518,104,0.904,pass,3.929,2.929,7.338,6.609
+gnss_ro,no_duct_screen,1000-925hPa,73-120h,temperature,469,187,0.754,FAIL,-0.348,0.847,2.326,3.354
+gnss_ro,no_duct_screen,1000-925hPa,73-120h,dewpoint,469,187,0.84,pass,0.535,2.608,4.062,5.171
+gnss_ro,no_duct_screen,1000-925hPa,73-120h,refractivity_optical,469,187,0.717,FAIL,0.317,-0.851,2.087,3.078
+gnss_ro,no_duct_screen,1000-925hPa,73-120h,refractivity_radio,469,187,0.872,pass,0.722,5.652,10.627,12.032
+gnss_ro,no_duct_screen,450-300hPa,0-6h,temperature,700,252,0.806,pass,-0.176,-0.174,0.67,0.875
+gnss_ro,no_duct_screen,450-300hPa,0-6h,dewpoint,700,252,0.933,pass,3.243,3.829,6.282,5.878
+gnss_ro,no_duct_screen,450-300hPa,0-6h,refractivity_optical,700,252,0.806,pass,0.08,0.078,0.329,0.418
+gnss_ro,no_duct_screen,450-300hPa,0-6h,refractivity_radio,700,252,0.909,pass,0.502,0.507,0.914,0.804
+gnss_ro,no_duct_screen,450-300hPa,25-48h,temperature,1348,392,0.913,pass,-0.118,-0.259,1.13,1.041
+gnss_ro,no_duct_screen,450-300hPa,25-48h,dewpoint,1348,392,0.885,pass,3.449,4.331,7.798,8.142
+gnss_ro,no_duct_screen,450-300hPa,25-48h,refractivity_optical,1348,392,0.923,pass,0.051,0.117,0.562,0.506
+gnss_ro,no_duct_screen,450-300hPa,25-48h,refractivity_radio,1348,392,0.918,pass,0.466,0.587,1.269,0.975
+gnss_ro,no_duct_screen,450-300hPa,49-72h,temperature,1400,352,0.901,pass,0.003,0.06,1.181,1.382
+gnss_ro,no_duct_screen,450-300hPa,49-72h,dewpoint,1400,352,0.866,pass,3.691,3.964,7.87,8.999
+gnss_ro,no_duct_screen,450-300hPa,49-72h,refractivity_optical,1400,352,0.884,pass,-0.011,-0.032,0.575,0.685
+gnss_ro,no_duct_screen,450-300hPa,49-72h,refractivity_radio,1400,352,0.909,pass,0.434,0.38,1.388,1.254
+gnss_ro,no_duct_screen,450-300hPa,7-24h,temperature,1516,328,0.881,pass,-0.132,0.016,0.842,1.013
+gnss_ro,no_duct_screen,450-300hPa,7-24h,dewpoint,1516,328,0.924,pass,3.142,3.553,6.661,5.931
+gnss_ro,no_duct_screen,450-300hPa,7-24h,refractivity_optical,1516,328,0.893,pass,0.061,-0.009,0.416,0.482
+gnss_ro,no_duct_screen,450-300hPa,7-24h,refractivity_radio,1516,328,0.927,pass,0.463,0.36,1.033,0.797
+gnss_ro,no_duct_screen,450-300hPa,73-120h,temperature,1431,483,0.859,pass,0.002,0.183,1.541,1.539
+gnss_ro,no_duct_screen,450-300hPa,73-120h,dewpoint,1431,483,0.928,pass,2.779,4.692,9.664,8.55
+gnss_ro,no_duct_screen,450-300hPa,73-120h,refractivity_optical,1431,483,0.861,pass,-0.004,-0.1,0.764,0.751
+gnss_ro,no_duct_screen,450-300hPa,73-120h,refractivity_radio,1431,483,0.925,pass,0.309,0.54,1.808,1.482
+gnss_ro,no_duct_screen,650-500hPa,0-6h,temperature,697,249,0.908,pass,-0.179,-0.169,0.764,0.795
+gnss_ro,no_duct_screen,650-500hPa,0-6h,dewpoint,697,249,0.88,pass,0.615,1.254,5.691,6.237
+gnss_ro,no_duct_screen,650-500hPa,0-6h,refractivity_optical,697,249,0.916,pass,0.109,0.102,0.479,0.498
+gnss_ro,no_duct_screen,650-500hPa,0-6h,refractivity_radio,697,249,0.94,pass,0.201,0.47,2.562,1.91
+gnss_ro,no_duct_screen,650-500hPa,25-48h,temperature,1345,392,0.89,pass,-0.082,-0.136,1.043,1.081
+gnss_ro,no_duct_screen,650-500hPa,25-48h,dewpoint,1345,392,0.929,pass,0.776,0.947,7.978,6.755
+gnss_ro,no_duct_screen,650-500hPa,25-48h,refractivity_optical,1345,392,0.88,pass,0.049,0.085,0.645,0.671
+gnss_ro,no_duct_screen,650-500hPa,25-48h,refractivity_radio,1345,392,0.952,pass,0.316,0.467,3.732,3.025
+gnss_ro,no_duct_screen,650-500hPa,49-72h,temperature,1383,352,0.878,pass,0.136,0.024,1.148,1.3
+gnss_ro,no_duct_screen,650-500hPa,49-72h,dewpoint,1383,352,0.886,pass,1.69,0.994,8.764,7.777
+gnss_ro,no_duct_screen,650-500hPa,49-72h,refractivity_optical,1383,352,0.869,pass,-0.09,-0.012,0.72,0.808
+gnss_ro,no_duct_screen,650-500hPa,49-72h,refractivity_radio,1383,352,0.909,pass,0.457,0.412,3.958,3.817
+gnss_ro,no_duct_screen,650-500hPa,7-24h,temperature,1509,328,0.866,pass,-0.158,-0.09,0.92,0.94
+gnss_ro,no_duct_screen,650-500hPa,7-24h,dewpoint,1509,328,0.963,pass,1.002,0.87,6.843,5.077
+gnss_ro,no_duct_screen,650-500hPa,7-24h,refractivity_optical,1509,328,0.86,pass,0.093,0.053,0.597,0.589
+gnss_ro,no_duct_screen,650-500hPa,7-24h,refractivity_radio,1509,328,0.97,pass,0.494,0.594,3.088,2.403
+gnss_ro,no_duct_screen,650-500hPa,73-120h,temperature,1424,475,0.901,pass,-0.011,0.257,1.534,1.545
+gnss_ro,no_duct_screen,650-500hPa,73-120h,dewpoint,1424,475,0.895,pass,0.881,1.658,9.824,10.258
+gnss_ro,no_duct_screen,650-500hPa,73-120h,refractivity_optical,1424,475,0.899,pass,0.013,-0.166,0.976,0.984
+gnss_ro,no_duct_screen,650-500hPa,73-120h,refractivity_radio,1424,475,0.918,pass,0.196,0.376,5.414,4.696
+gnss_ro,no_duct_screen,900-700hPa,0-6h,temperature,732,271,0.863,pass,-0.296,-0.088,0.832,0.819
+gnss_ro,no_duct_screen,900-700hPa,0-6h,dewpoint,732,271,0.815,pass,0.57,0.686,4.227,5.353
+gnss_ro,no_duct_screen,900-700hPa,0-6h,refractivity_optical,732,271,0.852,pass,0.214,0.052,0.638,0.649
+gnss_ro,no_duct_screen,900-700hPa,0-6h,refractivity_radio,732,271,0.9,pass,1.431,1.509,5.784,7.332
+gnss_ro,no_duct_screen,900-700hPa,25-48h,temperature,1433,404,0.926,pass,-0.274,-0.398,1.181,1.041
+gnss_ro,no_duct_screen,900-700hPa,25-48h,dewpoint,1433,404,0.931,pass,0.08,0.236,6.114,5.113
+gnss_ro,no_duct_screen,900-700hPa,25-48h,refractivity_optical,1433,404,0.938,pass,0.217,0.312,0.924,0.806
+gnss_ro,no_duct_screen,900-700hPa,25-48h,refractivity_radio,1433,404,0.901,pass,0.594,0.857,7.247,7.013
+gnss_ro,no_duct_screen,900-700hPa,49-72h,temperature,1400,382,0.869,pass,-0.108,-0.471,1.274,1.297
+gnss_ro,no_duct_screen,900-700hPa,49-72h,dewpoint,1400,382,0.877,pass,0.491,0.58,6.865,8.746
+gnss_ro,no_duct_screen,900-700hPa,49-72h,refractivity_optical,1400,382,0.88,pass,0.078,0.358,0.988,1.024
+gnss_ro,no_duct_screen,900-700hPa,49-72h,refractivity_radio,1400,382,0.866,pass,1.064,1.532,8.363,9.316
+gnss_ro,no_duct_screen,900-700hPa,7-24h,temperature,1578,343,0.872,pass,-0.222,-0.339,1.247,1.031
+gnss_ro,no_duct_screen,900-700hPa,7-24h,dewpoint,1578,343,0.907,pass,0.815,0.793,5.338,5.346
+gnss_ro,no_duct_screen,900-700hPa,7-24h,refractivity_optical,1578,343,0.869,pass,0.162,0.254,0.997,0.823
+gnss_ro,no_duct_screen,900-700hPa,7-24h,refractivity_radio,1578,343,0.91,pass,1.397,1.84,5.968,6.385
+gnss_ro,no_duct_screen,900-700hPa,73-120h,temperature,1495,516,0.886,pass,-0.378,-0.057,1.717,1.736
+gnss_ro,no_duct_screen,900-700hPa,73-120h,dewpoint,1495,516,0.864,pass,0.158,2.206,7.878,9.148
+gnss_ro,no_duct_screen,900-700hPa,73-120h,refractivity_optical,1495,516,0.876,pass,0.302,0.004,1.358,1.39
+gnss_ro,no_duct_screen,900-700hPa,73-120h,refractivity_radio,1495,516,0.917,pass,0.755,2.787,9.806,10.084
+gnss_ro,no_duct_screen,inversion,0-6h,inversion_base_height,31,13,,too few,,,,
+gnss_ro,no_duct_screen,inversion,0-6h,inversion_strength,31,13,,too few,,,,
+gnss_ro,no_duct_screen,inversion,25-48h,inversion_base_height,67,22,,too few,,,,
+gnss_ro,no_duct_screen,inversion,25-48h,inversion_strength,67,22,,too few,,,,
+gnss_ro,no_duct_screen,inversion,49-72h,inversion_base_height,59,29,,too few,,,,
+gnss_ro,no_duct_screen,inversion,49-72h,inversion_strength,59,29,,too few,,,,
+gnss_ro,no_duct_screen,inversion,7-24h,inversion_base_height,95,17,,too few,,,,
+gnss_ro,no_duct_screen,inversion,7-24h,inversion_strength,95,17,,too few,,,,
+gnss_ro,no_duct_screen,inversion,73-120h,inversion_base_height,57,24,,too few,,,,
+gnss_ro,no_duct_screen,inversion,73-120h,inversion_strength,57,24,,too few,,,,
+gnss_ro,primary,1000-925hPa,0-6h,temperature,199,85,,too few,,,,
+gnss_ro,primary,1000-925hPa,0-6h,dewpoint,199,85,,too few,,,,
+gnss_ro,primary,1000-925hPa,0-6h,refractivity_optical,199,85,,too few,,,,
+gnss_ro,primary,1000-925hPa,0-6h,refractivity_radio,199,85,,too few,,,,
+gnss_ro,primary,1000-925hPa,25-48h,temperature,459,131,0.924,pass,-0.551,-0.73,1.575,1.362
+gnss_ro,primary,1000-925hPa,25-48h,dewpoint,459,131,0.954,pass,0.885,0.281,2.902,2.647
+gnss_ro,primary,1000-925hPa,25-48h,refractivity_optical,459,131,0.901,pass,0.476,0.651,1.399,1.213
+gnss_ro,primary,1000-925hPa,25-48h,refractivity_radio,459,131,0.962,pass,2.46,1.75,8.304,6.577
+gnss_ro,primary,1000-925hPa,49-72h,temperature,430,117,0.889,pass,-0.551,-0.064,1.739,1.699
+gnss_ro,primary,1000-925hPa,49-72h,dewpoint,430,117,0.897,pass,0.943,1.487,3.627,3.648
+gnss_ro,primary,1000-925hPa,49-72h,refractivity_optical,430,117,0.88,pass,0.478,0.006,1.542,1.538
+gnss_ro,primary,1000-925hPa,49-72h,refractivity_radio,430,117,0.906,pass,3.125,4.067,9.447,8.942
+gnss_ro,primary,1000-925hPa,7-24h,temperature,485,100,0.81,pass,-0.383,-0.802,2.283,1.643
+gnss_ro,primary,1000-925hPa,7-24h,dewpoint,485,100,0.82,pass,1.29,1.143,2.822,4.093
+gnss_ro,primary,1000-925hPa,7-24h,refractivity_optical,485,100,0.81,pass,0.306,0.696,2.109,1.496
+gnss_ro,primary,1000-925hPa,7-24h,refractivity_radio,485,100,0.91,pass,3.882,2.95,7.344,6.649
+gnss_ro,primary,1000-925hPa,73-120h,temperature,435,175,0.76,FAIL,-0.344,0.943,2.364,3.365
+gnss_ro,primary,1000-925hPa,73-120h,dewpoint,435,175,0.834,pass,0.634,2.648,4.092,5.205
+gnss_ro,primary,1000-925hPa,73-120h,refractivity_optical,435,175,0.731,FAIL,0.31,-0.938,2.121,3.087
+gnss_ro,primary,1000-925hPa,73-120h,refractivity_radio,435,175,0.869,pass,0.851,5.776,10.757,12.052
+gnss_ro,primary,450-300hPa,0-6h,temperature,700,252,0.806,pass,-0.176,-0.174,0.67,0.875
+gnss_ro,primary,450-300hPa,0-6h,dewpoint,700,252,0.933,pass,3.243,3.829,6.282,5.878
+gnss_ro,primary,450-300hPa,0-6h,refractivity_optical,700,252,0.806,pass,0.08,0.078,0.329,0.418
+gnss_ro,primary,450-300hPa,0-6h,refractivity_radio,700,252,0.909,pass,0.502,0.507,0.914,0.804
+gnss_ro,primary,450-300hPa,25-48h,temperature,1348,392,0.913,pass,-0.118,-0.259,1.13,1.041
+gnss_ro,primary,450-300hPa,25-48h,dewpoint,1348,392,0.885,pass,3.449,4.331,7.798,8.142
+gnss_ro,primary,450-300hPa,25-48h,refractivity_optical,1348,392,0.923,pass,0.051,0.117,0.562,0.506
+gnss_ro,primary,450-300hPa,25-48h,refractivity_radio,1348,392,0.918,pass,0.466,0.587,1.269,0.975
+gnss_ro,primary,450-300hPa,49-72h,temperature,1400,352,0.901,pass,0.003,0.06,1.181,1.382
+gnss_ro,primary,450-300hPa,49-72h,dewpoint,1400,352,0.866,pass,3.691,3.964,7.87,8.999
+gnss_ro,primary,450-300hPa,49-72h,refractivity_optical,1400,352,0.884,pass,-0.011,-0.032,0.575,0.685
+gnss_ro,primary,450-300hPa,49-72h,refractivity_radio,1400,352,0.909,pass,0.434,0.38,1.388,1.254
+gnss_ro,primary,450-300hPa,7-24h,temperature,1516,328,0.881,pass,-0.132,0.016,0.842,1.013
+gnss_ro,primary,450-300hPa,7-24h,dewpoint,1516,328,0.924,pass,3.142,3.553,6.661,5.931
+gnss_ro,primary,450-300hPa,7-24h,refractivity_optical,1516,328,0.893,pass,0.061,-0.009,0.416,0.482
+gnss_ro,primary,450-300hPa,7-24h,refractivity_radio,1516,328,0.927,pass,0.463,0.36,1.033,0.797
+gnss_ro,primary,450-300hPa,73-120h,temperature,1431,483,0.859,pass,0.002,0.183,1.541,1.539
+gnss_ro,primary,450-300hPa,73-120h,dewpoint,1431,483,0.928,pass,2.779,4.692,9.664,8.55
+gnss_ro,primary,450-300hPa,73-120h,refractivity_optical,1431,483,0.861,pass,-0.004,-0.1,0.764,0.751
+gnss_ro,primary,450-300hPa,73-120h,refractivity_radio,1431,483,0.925,pass,0.309,0.54,1.808,1.482
+gnss_ro,primary,650-500hPa,0-6h,temperature,697,249,0.908,pass,-0.179,-0.169,0.764,0.795
+gnss_ro,primary,650-500hPa,0-6h,dewpoint,697,249,0.88,pass,0.615,1.254,5.691,6.237
+gnss_ro,primary,650-500hPa,0-6h,refractivity_optical,697,249,0.916,pass,0.109,0.102,0.479,0.498
+gnss_ro,primary,650-500hPa,0-6h,refractivity_radio,697,249,0.94,pass,0.201,0.47,2.562,1.91
+gnss_ro,primary,650-500hPa,25-48h,temperature,1345,392,0.89,pass,-0.082,-0.136,1.043,1.081
+gnss_ro,primary,650-500hPa,25-48h,dewpoint,1345,392,0.929,pass,0.776,0.947,7.978,6.755
+gnss_ro,primary,650-500hPa,25-48h,refractivity_optical,1345,392,0.88,pass,0.049,0.085,0.645,0.671
+gnss_ro,primary,650-500hPa,25-48h,refractivity_radio,1345,392,0.952,pass,0.316,0.467,3.732,3.025
+gnss_ro,primary,650-500hPa,49-72h,temperature,1383,352,0.878,pass,0.136,0.024,1.148,1.3
+gnss_ro,primary,650-500hPa,49-72h,dewpoint,1383,352,0.886,pass,1.69,0.994,8.764,7.777
+gnss_ro,primary,650-500hPa,49-72h,refractivity_optical,1383,352,0.869,pass,-0.09,-0.012,0.72,0.808
+gnss_ro,primary,650-500hPa,49-72h,refractivity_radio,1383,352,0.909,pass,0.457,0.412,3.958,3.817
+gnss_ro,primary,650-500hPa,7-24h,temperature,1509,328,0.866,pass,-0.158,-0.09,0.92,0.94
+gnss_ro,primary,650-500hPa,7-24h,dewpoint,1509,328,0.963,pass,1.002,0.87,6.843,5.077
+gnss_ro,primary,650-500hPa,7-24h,refractivity_optical,1509,328,0.86,pass,0.093,0.053,0.597,0.589
+gnss_ro,primary,650-500hPa,7-24h,refractivity_radio,1509,328,0.97,pass,0.494,0.594,3.088,2.403
+gnss_ro,primary,650-500hPa,73-120h,temperature,1424,475,0.901,pass,-0.011,0.257,1.534,1.545
+gnss_ro,primary,650-500hPa,73-120h,dewpoint,1424,475,0.895,pass,0.881,1.658,9.824,10.258
+gnss_ro,primary,650-500hPa,73-120h,refractivity_optical,1424,475,0.899,pass,0.013,-0.166,0.976,0.984
+gnss_ro,primary,650-500hPa,73-120h,refractivity_radio,1424,475,0.918,pass,0.196,0.376,5.414,4.696
+gnss_ro,primary,900-700hPa,0-6h,temperature,725,269,0.866,pass,-0.287,-0.083,0.818,0.815
+gnss_ro,primary,900-700hPa,0-6h,dewpoint,725,269,0.818,pass,0.545,0.678,4.231,5.367
+gnss_ro,primary,900-700hPa,0-6h,refractivity_optical,725,269,0.855,pass,0.206,0.049,0.625,0.647
+gnss_ro,primary,900-700hPa,0-6h,refractivity_radio,725,269,0.9,pass,1.361,1.463,5.706,7.256
+gnss_ro,primary,900-700hPa,25-48h,temperature,1417,396,0.929,pass,-0.274,-0.4,1.181,1.042
+gnss_ro,primary,900-700hPa,25-48h,dewpoint,1417,396,0.929,pass,0.076,0.223,6.111,5.144
+gnss_ro,primary,900-700hPa,25-48h,refractivity_optical,1417,396,0.934,pass,0.217,0.313,0.924,0.807
+gnss_ro,primary,900-700hPa,25-48h,refractivity_radio,1417,396,0.907,pass,0.608,0.82,7.236,6.962
+gnss_ro,primary,900-700hPa,49-72h,temperature,1393,378,0.87,pass,-0.108,-0.468,1.274,1.297
+gnss_ro,primary,900-700hPa,49-72h,dewpoint,1393,378,0.881,pass,0.5,0.638,6.875,8.706
+gnss_ro,primary,900-700hPa,49-72h,refractivity_optical,1393,378,0.881,pass,0.077,0.354,0.988,1.022
+gnss_ro,primary,900-700hPa,49-72h,refractivity_radio,1393,378,0.87,pass,1.082,1.561,8.331,9.271
+gnss_ro,primary,900-700hPa,7-24h,temperature,1570,341,0.871,pass,-0.218,-0.336,1.248,1.033
+gnss_ro,primary,900-700hPa,7-24h,dewpoint,1570,341,0.909,pass,0.808,0.75,5.349,5.325
+gnss_ro,primary,900-700hPa,7-24h,refractivity_optical,1570,341,0.868,pass,0.159,0.252,0.998,0.824
+gnss_ro,primary,900-700hPa,7-24h,refractivity_radio,1570,341,0.915,pass,1.378,1.764,5.971,6.325
+gnss_ro,primary,900-700hPa,73-120h,temperature,1485,511,0.885,pass,-0.38,-0.05,1.717,1.734
+gnss_ro,primary,900-700hPa,73-120h,dewpoint,1485,511,0.863,pass,0.183,2.246,7.876,9.171
+gnss_ro,primary,900-700hPa,73-120h,refractivity_optical,1485,511,0.877,pass,0.303,-0.003,1.358,1.387
+gnss_ro,primary,900-700hPa,73-120h,refractivity_radio,1485,511,0.918,pass,0.789,2.818,9.799,10.074
+gnss_ro,primary,inversion,0-6h,inversion_base_height,27,12,,too few,,,,
+gnss_ro,primary,inversion,0-6h,inversion_strength,27,12,,too few,,,,
+gnss_ro,primary,inversion,25-48h,inversion_base_height,58,19,,too few,,,,
+gnss_ro,primary,inversion,25-48h,inversion_strength,58,19,,too few,,,,
+gnss_ro,primary,inversion,49-72h,inversion_base_height,54,29,,too few,,,,
+gnss_ro,primary,inversion,49-72h,inversion_strength,54,29,,too few,,,,
+gnss_ro,primary,inversion,7-24h,inversion_base_height,90,15,,too few,,,,
+gnss_ro,primary,inversion,7-24h,inversion_strength,90,15,,too few,,,,
+gnss_ro,primary,inversion,73-120h,inversion_base_height,51,24,,too few,,,,
+gnss_ro,primary,inversion,73-120h,inversion_strength,51,24,,too few,,,,
+nucaps,all_fors,1000-925hPa,0-6h,temperature,3610,1023,0.799,FAIL,-0.33,-1.095,1.559,1.754
+nucaps,all_fors,1000-925hPa,0-6h,dewpoint,3610,1023,0.817,pass,-0.131,0.146,2.494,3.021
+nucaps,all_fors,1000-925hPa,0-6h,refractivity_optical,3610,1023,0.784,FAIL,0.291,0.986,1.348,1.605
+nucaps,all_fors,1000-925hPa,25-48h,temperature,33699,10587,0.894,pass,-1.094,-1.386,2.182,2.176
+nucaps,all_fors,1000-925hPa,25-48h,dewpoint,33699,10587,0.898,pass,-2.173,-2.24,4.035,4.048
+nucaps,all_fors,1000-925hPa,25-48h,refractivity_optical,33699,10587,0.879,pass,1.013,1.296,1.871,1.991
+nucaps,all_fors,1000-925hPa,49-72h,temperature,35590,10893,0.875,pass,-1.115,-1.531,2.237,2.248
+nucaps,all_fors,1000-925hPa,49-72h,dewpoint,35590,10893,0.912,pass,-2.126,-1.668,4.085,3.804
+nucaps,all_fors,1000-925hPa,49-72h,refractivity_optical,35590,10893,0.853,pass,1.028,1.423,1.916,2.082
+nucaps,all_fors,1000-925hPa,7-24h,temperature,30045,12068,0.893,pass,-1.153,-1.735,2.128,2.12
+nucaps,all_fors,1000-925hPa,7-24h,dewpoint,30045,12068,0.872,pass,-2.083,-2.167,3.865,4.113
+nucaps,all_fors,1000-925hPa,7-24h,refractivity_optical,30045,12068,0.865,pass,1.056,1.619,1.825,1.956
+nucaps,all_fors,1000-925hPa,73-120h,temperature,67891,20214,0.894,pass,-1.158,-1.543,2.463,2.353
+nucaps,all_fors,1000-925hPa,73-120h,dewpoint,67891,20214,0.843,pass,-2.017,-1.038,4.359,4.759
+nucaps,all_fors,1000-925hPa,73-120h,refractivity_optical,67891,20214,0.87,pass,1.065,1.409,2.119,2.182
+nucaps,all_fors,450-300hPa,0-6h,temperature,3644,1032,0.815,pass,-0.085,-0.243,0.802,0.936
+nucaps,all_fors,450-300hPa,0-6h,dewpoint,3644,1032,0.893,pass,1.542,1.711,4.65,4.503
+nucaps,all_fors,450-300hPa,0-6h,refractivity_optical,3644,1032,0.797,FAIL,0.025,0.105,0.364,0.442
+nucaps,all_fors,450-300hPa,25-48h,temperature,43068,13680,0.903,pass,-0.221,-0.192,0.975,0.967
+nucaps,all_fors,450-300hPa,25-48h,dewpoint,43068,13680,0.895,pass,2.813,3.187,4.975,5.164
+nucaps,all_fors,450-300hPa,25-48h,refractivity_optical,43068,13680,0.892,pass,0.091,0.093,0.454,0.471
+nucaps,all_fors,450-300hPa,49-72h,temperature,44448,13308,0.814,pass,-0.13,-0.301,1.09,1.423
+nucaps,all_fors,450-300hPa,49-72h,dewpoint,44448,13308,0.873,pass,3.036,3.044,5.878,6.583
+nucaps,all_fors,450-300hPa,49-72h,refractivity_optical,44448,13308,0.797,FAIL,0.049,0.15,0.506,0.715
+nucaps,all_fors,450-300hPa,7-24h,temperature,38516,15916,0.872,pass,-0.273,-0.145,0.87,0.938
+nucaps,all_fors,450-300hPa,7-24h,dewpoint,38516,15916,0.887,pass,2.269,1.938,4.324,4.515
+nucaps,all_fors,450-300hPa,7-24h,refractivity_optical,38516,15916,0.861,pass,0.114,0.069,0.402,0.454
+nucaps,all_fors,450-300hPa,73-120h,temperature,86156,25724,0.914,pass,0.028,0.273,1.595,1.556
+nucaps,all_fors,450-300hPa,73-120h,dewpoint,86156,25724,0.887,pass,3.092,4.263,7.624,8.066
+nucaps,all_fors,450-300hPa,73-120h,refractivity_optical,86156,25724,0.909,pass,-0.029,-0.139,0.754,0.773
+nucaps,all_fors,650-500hPa,0-6h,temperature,3644,1032,0.918,pass,0.046,-0.047,0.895,0.875
+nucaps,all_fors,650-500hPa,0-6h,dewpoint,3644,1032,0.872,pass,1.027,2.523,6.78,6.877
+nucaps,all_fors,650-500hPa,0-6h,refractivity_optical,3644,1032,0.908,pass,-0.036,0.024,0.531,0.558
+nucaps,all_fors,650-500hPa,25-48h,temperature,43068,13680,0.912,pass,0.106,0.073,1.0,0.949
+nucaps,all_fors,650-500hPa,25-48h,dewpoint,43068,13680,0.904,pass,1.935,3.347,6.614,6.206
+nucaps,all_fors,650-500hPa,25-48h,refractivity_optical,43068,13680,0.904,pass,-0.069,-0.058,0.606,0.599
+nucaps,all_fors,650-500hPa,49-72h,temperature,44448,13308,0.87,pass,0.109,0.105,1.22,1.325
+nucaps,all_fors,650-500hPa,49-72h,dewpoint,44448,13308,0.852,pass,2.515,4.116,7.389,8.777
+nucaps,all_fors,650-500hPa,49-72h,refractivity_optical,44448,13308,0.856,pass,-0.073,-0.082,0.745,0.844
+nucaps,all_fors,650-500hPa,7-24h,temperature,38516,15916,0.871,pass,0.144,0.136,0.886,1.019
+nucaps,all_fors,650-500hPa,7-24h,dewpoint,38516,15916,0.902,pass,2.036,2.473,5.995,6.042
+nucaps,all_fors,650-500hPa,7-24h,refractivity_optical,38516,15916,0.859,pass,-0.093,-0.089,0.539,0.655
+nucaps,all_fors,650-500hPa,73-120h,temperature,86156,25724,0.895,pass,0.174,0.318,1.74,1.654
+nucaps,all_fors,650-500hPa,73-120h,dewpoint,86156,25724,0.891,pass,2.488,4.216,9.154,9.864
+nucaps,all_fors,650-500hPa,73-120h,refractivity_optical,86156,25724,0.884,pass,-0.113,-0.212,1.074,1.057
+nucaps,all_fors,900-700hPa,0-6h,temperature,4555,1290,0.851,pass,0.362,0.455,1.161,1.387
+nucaps,all_fors,900-700hPa,0-6h,dewpoint,4555,1290,0.812,pass,0.73,1.14,6.248,8.807
+nucaps,all_fors,900-700hPa,0-6h,refractivity_optical,4555,1290,0.827,pass,-0.297,-0.38,0.877,1.121
+nucaps,all_fors,900-700hPa,25-48h,temperature,52362,16675,0.903,pass,0.109,0.0,1.553,1.507
+nucaps,all_fors,900-700hPa,25-48h,dewpoint,52362,16675,0.882,pass,-0.148,0.22,6.514,6.842
+nucaps,all_fors,900-700hPa,25-48h,refractivity_optical,52362,16675,0.891,pass,-0.076,0.012,1.187,1.212
+nucaps,all_fors,900-700hPa,49-72h,temperature,54148,16204,0.895,pass,0.004,0.086,1.612,1.656
+nucaps,all_fors,900-700hPa,49-72h,dewpoint,54148,16204,0.833,pass,0.238,1.069,7.091,8.726
+nucaps,all_fors,900-700hPa,49-72h,refractivity_optical,54148,16204,0.874,pass,0.001,-0.066,1.234,1.35
+nucaps,all_fors,900-700hPa,7-24h,temperature,46872,19233,0.904,pass,0.156,0.118,1.489,1.476
+nucaps,all_fors,900-700hPa,7-24h,dewpoint,46872,19233,0.877,pass,0.357,-0.142,6.237,6.803
+nucaps,all_fors,900-700hPa,7-24h,refractivity_optical,46872,19233,0.888,pass,-0.114,-0.079,1.14,1.196
+nucaps,all_fors,900-700hPa,73-120h,temperature,104903,31303,0.887,pass,0.052,0.071,2.053,2.09
+nucaps,all_fors,900-700hPa,73-120h,dewpoint,104903,31303,0.839,pass,0.93,1.179,7.853,9.635
+nucaps,all_fors,900-700hPa,73-120h,refractivity_optical,104903,31303,0.868,pass,-0.046,-0.069,1.561,1.704
+nucaps,all_fors,inversion,0-6h,inversion_base_height,166,86,,too few,,,,
+nucaps,all_fors,inversion,0-6h,inversion_strength,166,86,,too few,,,,
+nucaps,all_fors,inversion,25-48h,inversion_base_height,2097,586,0.834,pass,140.514,122.867,435.793,447.168
+nucaps,all_fors,inversion,25-48h,inversion_strength,2097,586,0.887,pass,0.963,-0.322,2.504,2.109
+nucaps,all_fors,inversion,49-72h,inversion_base_height,2159,510,0.882,pass,150.706,305.403,461.987,547.085
+nucaps,all_fors,inversion,49-72h,inversion_strength,2159,510,0.892,pass,0.932,0.091,2.451,2.317
+nucaps,all_fors,inversion,7-24h,inversion_base_height,2018,538,0.846,pass,131.005,137.951,428.922,467.867
+nucaps,all_fors,inversion,7-24h,inversion_strength,2018,538,0.887,pass,0.95,-0.071,2.542,1.95
+nucaps,all_fors,inversion,73-120h,inversion_base_height,4311,902,0.803,pass,120.717,115.658,413.197,489.622
+nucaps,all_fors,inversion,73-120h,inversion_strength,4311,902,0.896,pass,0.82,-0.161,2.564,2.031
+nucaps,primary,1000-925hPa,0-6h,temperature,112,40,,too few,,,,
+nucaps,primary,1000-925hPa,0-6h,dewpoint,112,40,,too few,,,,
+nucaps,primary,1000-925hPa,0-6h,refractivity_optical,112,40,,too few,,,,
+nucaps,primary,1000-925hPa,25-48h,temperature,993,415,0.935,pass,-1.057,-0.95,2.135,1.867
+nucaps,primary,1000-925hPa,25-48h,dewpoint,993,415,0.858,pass,-1.88,-1.567,3.525,4.089
+nucaps,primary,1000-925hPa,25-48h,refractivity_optical,993,415,0.916,pass,0.972,0.894,1.817,1.713
+nucaps,primary,1000-925hPa,49-72h,temperature,977,334,0.907,pass,-1.05,-1.377,2.068,1.982
+nucaps,primary,1000-925hPa,49-72h,dewpoint,977,334,0.904,pass,-2.243,-1.449,4.212,3.735
+nucaps,primary,1000-925hPa,49-72h,refractivity_optical,977,334,0.874,pass,0.966,1.286,1.755,1.842
+nucaps,primary,1000-925hPa,7-24h,temperature,878,436,0.904,pass,-1.127,-1.108,2.176,2.079
+nucaps,primary,1000-925hPa,7-24h,dewpoint,878,436,0.849,pass,-2.148,-1.415,3.71,3.91
+nucaps,primary,1000-925hPa,7-24h,refractivity_optical,878,436,0.869,pass,1.026,1.022,1.843,1.896
+nucaps,primary,1000-925hPa,73-120h,temperature,2023,760,0.893,pass,-0.97,-1.19,2.312,2.189
+nucaps,primary,1000-925hPa,73-120h,dewpoint,2023,760,0.843,pass,-2.243,-0.549,4.132,4.369
+nucaps,primary,1000-925hPa,73-120h,refractivity_optical,2023,760,0.882,pass,0.906,1.079,1.965,2.017
+nucaps,primary,450-300hPa,0-6h,temperature,112,40,,too few,,,,
+nucaps,primary,450-300hPa,0-6h,dewpoint,112,40,,too few,,,,
+nucaps,primary,450-300hPa,0-6h,refractivity_optical,112,40,,too few,,,,
+nucaps,primary,450-300hPa,25-48h,temperature,1120,444,0.905,pass,-0.252,-0.238,1.029,1.028
+nucaps,primary,450-300hPa,25-48h,dewpoint,1120,444,0.82,pass,2.719,3.289,4.981,6.3
+nucaps,primary,450-300hPa,25-48h,refractivity_optical,1120,444,0.901,pass,0.106,0.116,0.477,0.497
+nucaps,primary,450-300hPa,49-72h,temperature,1096,360,0.858,pass,-0.117,-0.21,1.159,1.284
+nucaps,primary,450-300hPa,49-72h,dewpoint,1096,360,0.825,pass,2.986,3.083,5.841,7.501
+nucaps,primary,450-300hPa,49-72h,refractivity_optical,1096,360,0.831,pass,0.042,0.105,0.541,0.629
+nucaps,primary,450-300hPa,7-24h,temperature,1000,496,0.859,pass,-0.299,-0.119,0.883,0.979
+nucaps,primary,450-300hPa,7-24h,dewpoint,1000,496,0.879,pass,2.18,2.11,4.348,4.494
+nucaps,primary,450-300hPa,7-24h,refractivity_optical,1000,496,0.863,pass,0.125,0.052,0.41,0.474
+nucaps,primary,450-300hPa,73-120h,temperature,2260,832,0.925,pass,0.036,0.099,1.521,1.468
+nucaps,primary,450-300hPa,73-120h,dewpoint,2260,832,0.85,pass,2.263,3.872,7.551,8.373
+nucaps,primary,450-300hPa,73-120h,refractivity_optical,2260,832,0.924,pass,-0.03,-0.058,0.719,0.731
+nucaps,primary,650-500hPa,0-6h,temperature,112,40,,too few,,,,
+nucaps,primary,650-500hPa,0-6h,dewpoint,112,40,,too few,,,,
+nucaps,primary,650-500hPa,0-6h,refractivity_optical,112,40,,too few,,,,
+nucaps,primary,650-500hPa,25-48h,temperature,1120,444,0.883,pass,0.011,-0.057,0.972,1.016
+nucaps,primary,650-500hPa,25-48h,dewpoint,1120,444,0.894,pass,2.063,3.263,6.756,6.462
+nucaps,primary,650-500hPa,25-48h,refractivity_optical,1120,444,0.869,pass,-0.007,0.023,0.589,0.638
+nucaps,primary,650-500hPa,49-72h,temperature,1096,360,0.917,pass,0.067,0.012,1.246,1.156
+nucaps,primary,650-500hPa,49-72h,dewpoint,1096,360,0.847,pass,1.961,4.823,7.773,10.111
+nucaps,primary,650-500hPa,49-72h,refractivity_optical,1096,360,0.886,pass,-0.041,-0.025,0.751,0.745
+nucaps,primary,650-500hPa,7-24h,temperature,1000,496,0.869,pass,0.059,-0.058,0.906,1.059
+nucaps,primary,650-500hPa,7-24h,dewpoint,1000,496,0.921,pass,1.881,2.694,6.176,5.822
+nucaps,primary,650-500hPa,7-24h,refractivity_optical,1000,496,0.851,pass,-0.039,0.037,0.552,0.681
+nucaps,primary,650-500hPa,73-120h,temperature,2260,832,0.881,pass,0.072,0.159,1.748,1.677
+nucaps,primary,650-500hPa,73-120h,dewpoint,2260,832,0.897,pass,2.492,4.063,8.712,9.632
+nucaps,primary,650-500hPa,73-120h,refractivity_optical,2260,832,0.869,pass,-0.047,-0.111,1.081,1.063
+nucaps,primary,900-700hPa,0-6h,temperature,140,50,,too few,,,,
+nucaps,primary,900-700hPa,0-6h,dewpoint,140,50,,too few,,,,
+nucaps,primary,900-700hPa,0-6h,refractivity_optical,140,50,,too few,,,,
+nucaps,primary,900-700hPa,25-48h,temperature,1397,555,0.895,pass,0.021,-0.296,1.554,1.499
+nucaps,primary,900-700hPa,25-48h,dewpoint,1397,555,0.892,pass,-0.235,0.764,6.672,6.957
+nucaps,primary,900-700hPa,25-48h,refractivity_optical,1397,555,0.886,pass,-0.013,0.222,1.185,1.207
+nucaps,primary,900-700hPa,49-72h,temperature,1367,449,0.895,pass,-0.045,-0.228,1.596,1.566
+nucaps,primary,900-700hPa,49-72h,dewpoint,1367,449,0.835,pass,0.137,2.716,7.351,9.043
+nucaps,primary,900-700hPa,49-72h,refractivity_optical,1367,449,0.873,pass,0.032,0.164,1.207,1.268
+nucaps,primary,900-700hPa,7-24h,temperature,1247,617,0.937,pass,0.127,-0.108,1.564,1.334
+nucaps,primary,900-700hPa,7-24h,dewpoint,1247,617,0.898,pass,-0.087,0.253,6.451,6.503
+nucaps,primary,900-700hPa,7-24h,refractivity_optical,1247,617,0.922,pass,-0.091,0.083,1.191,1.057
+nucaps,primary,900-700hPa,73-120h,temperature,2819,1037,0.905,pass,0.086,-0.378,2.082,1.872
+nucaps,primary,900-700hPa,73-120h,dewpoint,2819,1037,0.87,pass,0.314,1.387,7.693,8.705
+nucaps,primary,900-700hPa,73-120h,refractivity_optical,2819,1037,0.891,pass,-0.066,0.276,1.57,1.514
+nucaps,primary,inversion,0-6h,inversion_base_height,3,5,,too few,,,,
+nucaps,primary,inversion,0-6h,inversion_strength,3,5,,too few,,,,
+nucaps,primary,inversion,25-48h,inversion_base_height,60,17,,too few,,,,
+nucaps,primary,inversion,25-48h,inversion_strength,60,17,,too few,,,,
+nucaps,primary,inversion,49-72h,inversion_base_height,69,19,,too few,,,,
+nucaps,primary,inversion,49-72h,inversion_strength,69,19,,too few,,,,
+nucaps,primary,inversion,7-24h,inversion_base_height,65,20,,too few,,,,
+nucaps,primary,inversion,7-24h,inversion_strength,65,20,,too few,,,,
+nucaps,primary,inversion,73-120h,inversion_base_height,141,33,,too few,,,,
+nucaps,primary,inversion,73-120h,inversion_strength,141,33,,too few,,,,

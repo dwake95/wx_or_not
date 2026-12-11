@@ -23,3 +23,6 @@ One entry per variable (T, Td, N_opt) × lead bin, pooled:
 - `levels`: surface plus the pressure levels;
 - `matrix`: Pearson correlation of errors between levels, using pairs from the same sounding; null where fewer than 200 pairs;
 - `n`: pair counts.
+
+## v2 (2026-12-11, N-23-full)
+`input_error_stats_upperair_v2.{json,csv}`: the v1 radiosonde rows unchanged, plus GNSS RO (2025; primary = duct-screened, and no_duct_screen) and NUCAPS (Sep 12 – Dec 10 2026; primary = nearest FOR per overpass, and all_fors). A `variant` column distinguishes them. Results and caveats: `docs/upperair/RESULTS_N23full.md`.
