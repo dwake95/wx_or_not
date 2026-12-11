@@ -89,3 +89,7 @@ sources use its definitions unless this file says otherwise:
 - **NUCAPS:** larger SDs than radiosondes below 850 hPa; the hold-out passes aloft more often than near the surface.
 
 Whatever the outcome, it is reported. No QC rule, threshold or pass criterion changes after the results.
+
+## Addendum 2026-12-11 (data count only; no rule changes)
+The RO download finished after §1 was written. 13,129 profiles are present, 1,642 returned 404 (archive gaps) and 1 failed with a network error. The 12,247 in §1 was a mid-download count.
+Smoke test of the code path (2026-12-11, 07:3x PST): RO only, the first 4 runs (148 matched profiles), level means and SDs printed to check the pipeline runs. **No QC rule, threshold, variable or pass criterion was changed after it.** Those 4 runs are part of the full training set.
