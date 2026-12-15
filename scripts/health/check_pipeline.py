@@ -111,6 +111,15 @@ DEWPOINT_INVERSION_MAX_PCT = 0.5
 DEWPOINT_MAX_MEAN_DEPRESSION_K = 15.0
 DEWPOINT_MIN_N = 500
 
+# A scored case whose winner has not been resolved cannot enter the feature
+# store, because build_feature_store filters on `best_model IS NOT NULL`.
+# verify_live resolves this inline over a 2-day window every hour, so anything
+# older than this has been missed. Set because the resolution used to live only
+# in build_lattice.py, the one stage never added to cron: for nine days every
+# freshness check and row count looked healthy while 630,168 cases sat
+# unresolved and training_cases silently could not advance.
+UNRESOLVED_CASE_MAX_AGE_H = 6.0
+
 # A stored forecast point this far from the station it was requested for is a
 # coordinate bug. 0.5 deg of latitude is ~55.6 km. This would have caught the
 # eastern-China GFS requests and the buoys at 33N 118W.
@@ -174,6 +183,38 @@ def check_feature_store_freshness(cur) -> list:
         else:
             out.append(_ok(name, f'{behind} days behind', measured))
     return out
+
+
+def check_resolved_cases(cur) -> list:
+    """Scored cases whose winner was never resolved.
+
+    The gap this closes was invisible to every other check in this file:
+    lattice_cases kept growing, every collector was fresh, every row count rose,
+    and yet nothing could reach the feature store.
+    """
+    cur.execute("""
+        SELECT count(*),
+               max(extract(epoch from now() - valid_time)/3600.0),
+               min(valid_time)::date::text
+        FROM lattice_cases
+        WHERE best_model IS NULL
+          AND valid_time < now() - make_interval(hours => %s::int)
+    """, (int(UNRESOLVED_CASE_MAX_AGE_H),))
+    n, oldest_h, oldest_day = cur.fetchone()
+    n = int(n or 0)
+    measured = {'unresolved': n,
+                'oldest_hours': round(float(oldest_h), 1) if oldest_h else None,
+                'oldest_day': oldest_day,
+                'max_age_h': UNRESOLVED_CASE_MAX_AGE_H}
+    if n:
+        return [_fail(
+            'resolved_cases',
+            f'{n:,} scored cases older than {UNRESOLVED_CASE_MAX_AGE_H:g} h have no '
+            f'best_model, the oldest from {oldest_day}; these cannot enter the '
+            f'feature store at all, however fresh everything upstream looks',
+            measured)]
+    return [_ok('resolved_cases', 'every scored case past its window has a winner',
+                measured)]
 
 
 def check_collector_freshness(cur) -> list:
@@ -453,6 +494,7 @@ def check_duplicates(cur) -> list:
 
 CHECKS = [
     check_feature_store_freshness,
+    check_resolved_cases,
     check_collector_freshness,
     check_observation_freshness,
     check_unit_bounds,

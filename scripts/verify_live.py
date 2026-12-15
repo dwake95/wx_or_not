@@ -306,6 +306,50 @@ def build(conn, cur, start, end, dry_run):
     n_scores = cur.rowcount
     logger.info(f"  {n_scores:,} scores written")
 
+    # Resolve which model won, and by how much.
+    #
+    # This lived only in build_lattice.py, which is the one pipeline stage that
+    # was never put in the crontab. The consequence was invisible for nine days:
+    # verify_live kept writing cases and scores hourly, so every freshness check
+    # and every row count looked healthy, while best_model stayed NULL for
+    # everything after 2026-12-06 -- 630,168 cases. build_feature_store filters
+    # on `best_model IS NOT NULL`, so training_cases could not advance past the
+    # last time somebody ran build_lattice by hand. A full rebuild of
+    # temperature_2m on 2026-12-15 reproduced exactly its previous 7,418,783
+    # rows and stopped at the same date, which is what finally showed it.
+    #
+    # It belongs here because this function has just written the scores the
+    # margin is derived from. A second job that must be remembered is a job that
+    # stops, and nothing downstream of it says so.
+    #
+    # Recomputed over the whole window rather than only where best_model IS
+    # NULL: a late-arriving model adds a score to an existing case and can
+    # change who won, so a once-only resolution would freeze the first answer.
+    #
+    # Scoped to this run's window, which matters. The unscoped form in
+    # build_lattice regroups all 42.6 M cases; cancelled after 30 minutes on
+    # 2026-12-15. Bounded by valid_time, which is indexed, a day takes seconds.
+    cur.execute("""
+        UPDATE lattice_cases c
+           SET best_model = w.best_model, margin = w.margin
+          FROM (
+            SELECT s.case_id,
+                   (array_agg(s.model_name ORDER BY s.absolute_error))[1] AS best_model,
+                   CASE WHEN count(*) > 1
+                        THEN (array_agg(s.absolute_error ORDER BY s.absolute_error))[2]
+                           - (array_agg(s.absolute_error ORDER BY s.absolute_error))[1]
+                   END AS margin
+            FROM lattice_scores s
+            JOIN lattice_cases c2 ON c2.case_id = s.case_id
+            WHERE c2.valid_time >= %s AND c2.valid_time < %s
+            GROUP BY s.case_id
+          ) w
+         WHERE w.case_id = c.case_id
+           AND (c.best_model IS DISTINCT FROM w.best_model
+                OR c.margin  IS DISTINCT FROM w.margin)
+    """, (start, end))
+    logger.info(f"  {cur.rowcount:,} cases resolved (best_model, margin)")
+
     # The point of all this: mark retained rows as consumed so retention can
     # eventually release them. Until this ran, verified_at was never set and
     # nothing could ever be released.
