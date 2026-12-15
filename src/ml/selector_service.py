@@ -119,6 +119,15 @@ WITH direct AS (
     WHERE f.point_id   = %(station)s
       AND f.variable   = %(variable)s
       AND f.valid_time = %(valid_time)s
+      -- as_of_time caps the model runs this decision is allowed to see. NULL
+      -- means "everything available", which is right when serving a future
+      -- target. It is wrong for a backtest: replaying a target that has
+      -- already passed without a cap takes the freshest init, which for a past
+      -- hour sits almost on top of it -- a first replay over the last 72 hours
+      -- produced an average lead of 2.7 hours and told us nothing about the
+      -- 6-240 hour range the system is claimed over.
+      AND (%(as_of_time)s::timestamptz IS NULL
+           OR f.init_time <= %(as_of_time)s::timestamptz)
 ),
 -- Wind speed reconstructed from its components, for the models that publish
 -- u and v and no speed field. Without this the live candidate pool held only
@@ -163,6 +172,8 @@ derived AS (
       AND u.variable     = 'u_wind_10m'
       AND u.point_id     = %(station)s
       AND u.valid_time   = %(valid_time)s
+      AND (%(as_of_time)s::timestamptz IS NULL
+           OR u.init_time <= %(as_of_time)s::timestamptz)
       AND (b.variable IS NULL
            OR sqrt(u.value * u.value + v.value * v.value)
               BETWEEN b.plausible_min AND b.plausible_max)
@@ -397,18 +408,26 @@ def _fetch(cur, sql, params):
 
 
 def build_features(variable: str, station_id: str, valid_time: datetime,
-                   cur) -> Optional[pd.DataFrame]:
+                   cur, as_of_time: Optional[datetime] = None
+                   ) -> Optional[pd.DataFrame]:
     """
     Assemble the candidate table with all 19 features, or None if the case
     cannot be formed.
 
+    as_of_time caps which model runs the decision may use, so a target that has
+    already passed can be replayed at the lead it would really have been asked
+    at. Leaving it None uses every run available, which is correct for serving
+    and wrong for measuring.
+
     Returns a frame with one row per candidate model.
     """
     valid_time = valid_time.astimezone(timezone.utc)
+    if as_of_time is not None:
+        as_of_time = as_of_time.astimezone(timezone.utc)
 
     cand = _fetch(cur, CANDIDATES_SQL,
                   {'station': station_id, 'variable': variable,
-                   'valid_time': valid_time})
+                   'valid_time': valid_time, 'as_of_time': as_of_time})
     if cand.empty:
         logger.warning(f"no candidate forecasts for {station_id}/{variable} "
                        f"at {valid_time:%Y-%m-%d %H:%M}Z")
@@ -499,7 +518,8 @@ def _f(v) -> Optional[float]:
 
 
 def select(variable: str, station_id: str, valid_time: datetime,
-           require_verified: bool = True) -> Dict[str, Any]:
+           require_verified: bool = True,
+           as_of_time: Optional[datetime] = None) -> Dict[str, Any]:
     """
     Pick the model to trust for one station, variable and valid time.
 
@@ -514,7 +534,8 @@ def select(variable: str, station_id: str, valid_time: datetime,
 
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            cand = build_features(variable, station_id, valid_time, cur)
+            cand = build_features(variable, station_id, valid_time, cur,
+                              as_of_time=as_of_time)
             # Attached before prediction only because the cursor is open here.
             # The selector still predicts on the raw features it was trained on
             # -- the extra columns are not in bundle['features'], so they
