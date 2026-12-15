@@ -24,6 +24,7 @@ Usage
 """
 import argparse
 import sys
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -180,9 +181,27 @@ def build_rolling(conn) -> int:
     return n
 
 
-def build_variable(conn, variable: str) -> dict:
-    """Build cases and candidates for one variable, a month at a time."""
-    logger.info(f"[{variable}] building training rows")
+def build_variable(conn, variable: str, since=None) -> dict:
+    """Build cases and candidates for one variable, a month at a time.
+
+    since=None rebuilds the variable's whole history, which is what the initial
+    build needs and what every build did until 2026-12-15. It costs about 2
+    minutes per month of history, so roughly 70 minutes per variable and 7 hours
+    for all six -- far past the 90-minute timeout on the nightly cron, which is
+    why no cron has ever rebuilt training_cases and why five of six variables sat
+    9-11 days stale with nothing reporting it.
+
+    Passing `since` rebuilds only from the month containing that date, deleting
+    just those months' rows. Whole months are always rebuilt, never partial
+    ones, so each month stays internally consistent; the loop starts on a month
+    boundary for that reason.
+
+    A trailing window does assume observations arrive within it. Late METAR for
+    an older valid_time would be missed, so a periodic full rebuild is still
+    needed -- weekly or monthly, not nightly.
+    """
+    logger.info(f"[{variable}] building training rows"
+                + (f" from {since:%Y-%m}" if since else " (full history)"))
 
     with conn.cursor() as cur:
         _batch_session(cur)
@@ -204,10 +223,26 @@ def build_variable(conn, variable: str) -> dict:
             logger.warning(f"[{variable}] no lattice cases")
             return {'cases': 0, 'candidates': 0}
 
-        cur.execute("DELETE FROM training_candidates WHERE case_id IN "
-                    "(SELECT case_id FROM training_cases WHERE canon_variable = %s)",
-                    (variable,))
-        cur.execute("DELETE FROM training_cases WHERE canon_variable = %s", (variable,))
+        if since is not None:
+            cur.execute("SELECT greatest(date_trunc('month', %s::timestamptz), %s)",
+                        (since, lo))
+            lo = cur.fetchone()[0]
+            cur.execute(
+                "DELETE FROM training_candidates WHERE case_id IN "
+                "(SELECT case_id FROM training_cases "
+                " WHERE canon_variable = %s AND valid_time >= %s)",
+                (variable, lo))
+            cur.execute("DELETE FROM training_cases "
+                        "WHERE canon_variable = %s AND valid_time >= %s",
+                        (variable, lo))
+            logger.info(f"[{variable}] cleared from {lo:%Y-%m} forward "
+                        f"({cur.rowcount:,} cases)")
+        else:
+            cur.execute("DELETE FROM training_candidates WHERE case_id IN "
+                        "(SELECT case_id FROM training_cases WHERE canon_variable = %s)",
+                        (variable,))
+            cur.execute("DELETE FROM training_cases WHERE canon_variable = %s",
+                        (variable,))
     conn.commit()
 
     total_cases = total_cand = 0
@@ -369,6 +404,13 @@ def main() -> int:
     ap.add_argument('--rolling', action='store_true')
     ap.add_argument('--build', metavar='VARIABLE')
     ap.add_argument('--report', action='store_true')
+    ap.add_argument('--since', metavar='YYYY-MM-DD',
+                    help='rebuild only from the month containing this date, '
+                         'instead of the whole history. Cheap enough for a '
+                         'nightly cron; use a full rebuild periodically so late '
+                         'observations for older months are not missed.')
+    ap.add_argument('--catch-up', type=int, metavar='MONTHS',
+                    help='shorthand for --since <MONTHS months ago>')
     args = ap.parse_args()
 
     if not any([args.daily, args.rolling, args.build, args.report]):
@@ -382,8 +424,13 @@ def main() -> int:
             build_rolling(conn)
         if args.build:
             targets = VARIABLES if args.build == 'all' else [args.build]
+            since = None
+            if args.since:
+                since = datetime.strptime(args.since, '%Y-%m-%d').date()
+            elif args.catch_up:
+                since = date.today() - timedelta(days=31 * args.catch_up)
             for v in targets:
-                build_variable(conn, v)
+                build_variable(conn, v, since=since)
         if args.report:
             report(conn)
     return 0
