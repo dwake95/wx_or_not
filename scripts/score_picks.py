@@ -49,7 +49,8 @@ DEFAULT_MIN_AGE_HOURS = 1
 SCORE_SQL = """
 WITH due AS (
     SELECT id, canon_variable, station_id, valid_time,
-           corrected_value, forecast_value, baseline_value, band_low, band_high
+           corrected_value, forecast_value, baseline_value, baseline_raw_value,
+           band_low, band_high
     FROM selector_pick_log
     WHERE scored_at IS NULL
       AND valid_time < now() - (%(min_age_hours)s * interval '1 hour')
@@ -83,6 +84,8 @@ UPDATE selector_pick_log p
        raw_abs_error      = abs(d.forecast_value  - o.value),
        baseline_abs_error = CASE WHEN d.baseline_value IS NOT NULL
                                  THEN abs(d.baseline_value - o.value) END,
+       baseline_raw_abs_error = CASE WHEN d.baseline_raw_value IS NOT NULL
+                                     THEN abs(d.baseline_raw_value - o.value) END,
        -- NULL, not false, when there was no band to land inside. "the truth
        -- missed the band" and "there was no band" are different findings.
        in_band            = CASE WHEN d.band_low IS NOT NULL
@@ -185,6 +188,82 @@ def report() -> None:
                         f"(a calibrated q05-q95 band should hold ~90%)")
 
 
+DIAGNOSE_SQL = """
+SELECT canon_variable,
+       count(*)                                                   AS n,
+       count(*) FILTER (WHERE recommended_model = baseline_model)  AS n_picked_baseline,
+       round(avg(baseline_predicted_abs_error - predicted_abs_error)::numeric, 4)
+                                                                  AS expected_edge,
+       round(avg(baseline_abs_error - pick_abs_error)::numeric, 4) AS realised_edge,
+       round((100.0 * avg((pick_abs_error < baseline_abs_error)::int))::numeric, 1)
+                                                                  AS pct_pick_won,
+       round(avg(pick_abs_error - predicted_abs_error)::numeric, 4)
+                                                                  AS pick_miscal,
+       round(avg(baseline_abs_error - baseline_predicted_abs_error)::numeric, 4)
+                                                                  AS baseline_miscal,
+       round(avg(baseline_raw_abs_error - baseline_abs_error)::numeric, 4)
+                                                                  AS baseline_correction_gain
+FROM selector_pick_log
+WHERE scored_at IS NOT NULL
+  AND pick_abs_error IS NOT NULL
+  AND baseline_abs_error IS NOT NULL
+  AND baseline_predicted_abs_error IS NOT NULL
+  AND served_by LIKE %(served_by)s
+GROUP BY 1
+"""
+
+
+def diagnose(served_by: str) -> None:
+    """
+    Is the ranking tracking real skill, or is it tracking its own
+    miscalibration?
+
+    The pick's predicted-vs-delivered pair cannot answer this. A model is
+    picked BECAUSE its predicted error was low, so that pair is conditioned on
+    winning, and a ranker that is merely asked hard questions looks identical to
+    one that chooses badly.
+
+    The baseline's pair carries no such condition: GFS's predicted and
+    delivered errors are recorded on every case it covered, won or lost. So:
+
+        expected_edge  = what the ranker thought it was gaining over GFS
+        realised_edge  = what it actually gained
+
+    expected_edge positive and realised_edge negative means the ranker
+    confidently preferred a model that did worse, which is a ranking failure
+    rather than a hard-case artefact. The two miscalibration columns then say
+    whether the error is one-sided: a ranker that under-predicts everything
+    equally still ranks correctly, while one that under-predicts unevenly does
+    not.
+    """
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(DIAGNOSE_SQL, {'served_by': served_by})
+            rows = cur.fetchall()
+
+    if not rows:
+        logger.warning(f"no scored picks matching served_by LIKE {served_by!r} "
+                       f"carry a baseline prediction")
+        return
+
+    for (var, n, n_base, exp, real, pct_won, pick_mis, base_mis, base_corr) in rows:
+        logger.info(f"[{var}]  {n:,} scored picks where the baseline was also a "
+                    f"candidate ({n_base:,} of them picked the baseline itself)")
+        logger.info(f"    ranker expected to beat the baseline by  {exp}")
+        logger.info(f"    it actually beat it by                   {real}")
+        logger.info(f"    the pick won head to head                {pct_won} pct of the time")
+        logger.info(f"    error under-prediction, picked model     {pick_mis}  "
+                    f"(conditioned on winning)")
+        logger.info(f"    error under-prediction, baseline         {base_mis}  "
+                    f"(unconditional)")
+        logger.info(f"    bias correction gain on the baseline     {base_corr}  "
+                    f"(raw minus corrected, so positive means it helped)")
+        if exp is not None and real is not None and float(exp) > 0 > float(real):
+            logger.warning("    => the ranker preferred a model that did worse, "
+                           "on cases the baseline also covered. This is a "
+                           "ranking failure, not a hard-case artefact.")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -195,7 +274,20 @@ def main() -> int:
                     help='mark unscorable after this long with no observation')
     ap.add_argument('--report', action='store_true',
                     help='print prospective skill and exit')
+    ap.add_argument('--diagnose', action='store_true',
+                    help='ask whether the ranking tracks skill or its own '
+                         'miscalibration, and exit')
+    ap.add_argument('--served-by', default='%',
+                    help="restrict to rows whose served_by matches this LIKE "
+                         "pattern, e.g. 'replay_lead24h' or 'api'. The default "
+                         "pools every source, which mixes replayed rows with "
+                         "genuinely prospective ones -- pass one explicitly "
+                         "before quoting a number")
     a = ap.parse_args()
+
+    if a.diagnose:
+        diagnose(a.served_by)
+        return 0
 
     if a.report:
         report()

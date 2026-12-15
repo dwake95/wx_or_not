@@ -36,7 +36,9 @@ INSERT INTO selector_pick_log (
     bias_applied, bias_scope, predicted_abs_error, sigma_verified,
     band_low, band_high, marginal, eligibility_gate, n_candidates,
     n_eligible, stats_as_of, trained_on_cases, training_holdout,
-    baseline_model, baseline_value, runner_up_model, runner_up_value
+    baseline_model, baseline_value, runner_up_model, runner_up_value,
+    baseline_predicted_abs_error, runner_up_predicted_abs_error,
+    baseline_raw_value
 ) VALUES (
     %(served_by)s, %(canon_variable)s, %(station_id)s, %(valid_time)s,
     %(lead_time_hours)s, %(init_time)s, %(recommended_model)s,
@@ -45,7 +47,9 @@ INSERT INTO selector_pick_log (
     %(band_low)s, %(band_high)s, %(marginal)s, %(eligibility_gate)s,
     %(n_candidates)s, %(n_eligible)s, %(stats_as_of)s,
     %(trained_on_cases)s, %(training_holdout)s, %(baseline_model)s,
-    %(baseline_value)s, %(runner_up_model)s, %(runner_up_value)s
+    %(baseline_value)s, %(runner_up_model)s, %(runner_up_value)s,
+    %(baseline_predicted_abs_error)s, %(runner_up_predicted_abs_error)s,
+    %(baseline_raw_value)s
 )
 RETURNING id
 """
@@ -63,13 +67,24 @@ def _baseline_and_runner_up(result: Dict[str, Any]) -> Dict[str, Any]:
     ranking = result.get('ranking') or []
     out: Dict[str, Any] = {
         'baseline_model': None, 'baseline_value': None,
+        'baseline_raw_value': None, 'baseline_predicted_abs_error': None,
         'runner_up_model': None, 'runner_up_value': None,
+        'runner_up_predicted_abs_error': None,
     }
 
     for row in ranking:
         if row.get('model') == BASELINE_MODEL:
             out['baseline_model'] = BASELINE_MODEL
             out['baseline_value'] = row.get('corrected_value')
+            out['baseline_raw_value'] = row.get('forecast_value')
+            # The ranker's prediction for the baseline, kept whether or not the
+            # baseline won. The pick's own predicted-vs-delivered pair is
+            # conditioned on having won -- a model is picked BECAUSE its
+            # predicted error was low -- so it cannot distinguish a ranker that
+            # chooses badly from one that is merely asked hard questions. The
+            # baseline's pair carries no such condition, so the two together
+            # say whether the ranking is tracking real skill.
+            out['baseline_predicted_abs_error'] = row.get('predicted_abs_error')
             break
     # baseline_value stays NULL when the baseline model did not cover this
     # case. That is recorded rather than substituted: the matched population is
@@ -78,6 +93,7 @@ def _baseline_and_runner_up(result: Dict[str, Any]) -> Dict[str, Any]:
     if len(ranking) > 1:
         out['runner_up_model'] = ranking[1].get('model')
         out['runner_up_value'] = ranking[1].get('corrected_value')
+        out['runner_up_predicted_abs_error'] = ranking[1].get('predicted_abs_error')
     return out
 
 
