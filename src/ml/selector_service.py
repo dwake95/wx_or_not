@@ -296,7 +296,14 @@ def attach_error_stats(cand: pd.DataFrame, variable: str, station_id: str,
     zero" are different claims and only one of them is earned.
 
     Adds: bias_applied, bias_scope, corrected_value, sigma_verified,
-    band_low/band_high (q05/q95 around the corrected value), marginal.
+    band_low/band_high, marginal.
+
+    The band is placed around the RAW forecast, not the corrected one, and
+    that is deliberate. The stored quantiles are of the signed error
+    (forecast - obs) with the bias still in them, so obs's 5th percentile is
+    forecast - q95 and its 95th is forecast - q05. Centring them on the
+    corrected value would subtract the bias twice, once through the
+    correction and again through the quantiles that still contain it.
     """
     out = cand.copy()
     for col in ('bias_applied', 'corrected_value', 'sigma_verified',
