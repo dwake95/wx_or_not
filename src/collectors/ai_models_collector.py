@@ -313,6 +313,14 @@ def collect_seamless_blends() -> int:
         lat, lon = station_info['lat'], station_info['lon']
         logger.info(f"Querying seamless blends for {station_id}")
 
+        # Every unit is stated explicitly, because VARIABLE_MAP labels each
+        # stored value with a fixed unit string and the downstream canonical
+        # conversion trusts that label. Open-Meteo's default wind unit is km/h,
+        # so omitting wind_speed_unit stored km/h tagged 'm/s' -- a mislabel the
+        # units column cannot reveal, which reached the served forecast as a
+        # ~3.6x over-forecast and a +12 m/s measured bias at KSEA. Temperature
+        # and precipitation already matched their labels by luck of the default;
+        # they are pinned here so a default change cannot repeat this.
         params = {
             'latitude': lat,
             'longitude': lon,
@@ -320,6 +328,9 @@ def collect_seamless_blends() -> int:
             'models': ','.join(models),
             'forecast_days': 7,
             'timezone': 'UTC',
+            'wind_speed_unit': 'ms',       # default is km/h
+            'temperature_unit': 'celsius',
+            'precipitation_unit': 'mm',
         }
 
         try:
