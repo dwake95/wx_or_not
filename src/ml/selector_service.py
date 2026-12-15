@@ -163,7 +163,11 @@ STATION_SQL = "SELECT lat, lon FROM lattice_stations WHERE station_id = %s"
 # early in the day would otherwise find nothing.
 MIN_N_ROLL = 20          # hindcast: minimum n for a bias or a sigma
 Q_MIN_N = 50             # hindcast: minimum n for a quantile
-POOLED_STATION = '*'     # the pooled-over-sites fallback row
+POOLED_STATION = '*'
+
+# Scopes that carry a verified bias (n_bias >= MIN_N_ROLL). A model resolving to
+# anything else gets no correction and no band, so it is not servable as a pick.
+ELIGIBLE_SCOPES = ('local', 'pooled')     # the pooled-over-sites fallback row
 STATS_MAX_STALE_DAYS = 7  # refuse a stat older than this rather than trust it
 
 ERROR_STATS_SQL = """
@@ -426,7 +430,8 @@ def _f(v) -> Optional[float]:
     return None if v is None or pd.isna(v) else float(v)
 
 
-def select(variable: str, station_id: str, valid_time: datetime) -> Dict[str, Any]:
+def select(variable: str, station_id: str, valid_time: datetime,
+           require_verified: bool = True) -> Dict[str, Any]:
     """
     Pick the model to trust for one station, variable and valid time.
 
@@ -467,7 +472,32 @@ def select(variable: str, station_id: str, valid_time: datetime) -> Dict[str, An
     cand['predicted_abs_error'] = bundle['model'].predict(X)
     cand = cand.sort_values('predicted_abs_error').reset_index(drop=True)
 
-    best = cand.iloc[0]
+    # ---- eligibility gate ------------------------------------------------
+    # A model with no verified error history AT THIS LEAD cannot be bias
+    # corrected and carries no band, so serving it as the pick hands the
+    # consumer the one forecast the system knows least about -- and the
+    # predicted error that won it the top slot is an extrapolation, since the
+    # rolling-skill features behind it were NaN.
+    #
+    # The hindcast's amendment 2 (ELIG_MIN = 0.90) guarded a different hole:
+    # it tested input *delivery* over the train period, to keep the scored
+    # population common. That rule belongs in training, where the baseline
+    # comparison lives. This one tests verified *error* history at the lead
+    # being served, which is the property the correction and the band need.
+    # Both are needed; neither substitutes for the other.
+    cand['eligible'] = cand.bias_scope.isin(ELIGIBLE_SCOPES)
+    n_eligible = int(cand.eligible.sum())
+
+    if require_verified and n_eligible:
+        best, gate = cand[cand.eligible].iloc[0], 'verified_bias'
+    elif require_verified:
+        # Serving nothing is worse than serving an unverified pick, but the
+        # caller is told which happened rather than left to infer it from a
+        # null bias_scope.
+        best, gate = cand.iloc[0], 'no_eligible_candidate'
+    else:
+        best, gate = cand.iloc[0], 'off'
+
     with_history = int(cand.mae_7d.notna().sum())
 
     return {
@@ -496,6 +526,11 @@ def select(variable: str, station_id: str, valid_time: datetime) -> Dict[str, An
         'init_time': best.init_time.astimezone(timezone.utc).isoformat(),
         'lead_time_hours': int(best.lead_time_hours),
         'n_candidates': len(cand),
+        # Which rule chose the pick, and how many candidates could have been
+        # chosen under it. gate == 'no_eligible_candidate' means the served
+        # value is uncorrected and unbanded.
+        'eligibility_gate': gate,
+        'n_eligible': n_eligible,
         # The caller needs this to know how much to trust the pick. With zero,
         # every rolling-skill feature was NaN and the choice rests entirely on
         # conditions and inter-model spread.
@@ -510,6 +545,7 @@ def select(variable: str, station_id: str, valid_time: datetime) -> Dict[str, An
              'band_low': _f(r.band_low),
              'band_high': _f(r.band_high),
              'marginal': bool(r.marginal) if pd.notna(r.marginal) else None,
+             'eligible': bool(r.eligible),
              'predicted_abs_error': float(r.predicted_abs_error),
              'mae_7d': float(r.mae_7d) if pd.notna(r.mae_7d) else None,
              'lead_time_hours': int(r.lead_time_hours)}
