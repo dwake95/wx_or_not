@@ -117,6 +117,15 @@ class DecisionEngine:
         threshold_results = []
         all_variables = []
         unevaluated = []
+        # One selection per variable per evaluation. A customer can configure
+        # the same variable under several operations -- the San Diego site has
+        # wind_speed_10m under both Crane Operations and Exterior Work -- and
+        # the pick for a given variable, station and hour does not depend on
+        # which threshold is being checked against it. Selecting per threshold
+        # ran select() twice for the same answer and logged two identical rows
+        # to selector_pick_log, which left every mean right and every count
+        # wrong.
+        picks: Dict[str, Any] = {}
         worst_decision = "GO"
         worst_confidence = "HIGH"
         recommended_models = {}
@@ -140,20 +149,27 @@ class DecisionEngine:
                                f"threshold not evaluated")
                 continue
 
-            try:
-                pick = selector_service.select(
-                    variable=variable, station_id=station_id,
-                    valid_time=valid_time)
-            except FileNotFoundError:
-                unevaluated.append({"variable": variable,
-                                    "reason": "no trained selector"})
-                continue
-            except Exception as e:
-                # A failure to select is reported, never swallowed into a GO.
-                unevaluated.append({"variable": variable,
-                                    "reason": f"selection failed: {e}"})
-                logger.error(f"{variable}: selection failed: {e}")
-                continue
+            if variable in picks:
+                pick = picks[variable]
+            else:
+                try:
+                    pick = selector_service.select(
+                        variable=variable, station_id=station_id,
+                        valid_time=valid_time)
+                    picks[variable] = pick
+                    if pick.get('status') == 'ok':
+                        # Logged once, here, rather than per threshold.
+                        pick_log.log_pick(pick, served_by='decision_engine')
+                except FileNotFoundError:
+                    unevaluated.append({"variable": variable,
+                                        "reason": "no trained selector"})
+                    continue
+                except Exception as e:
+                    # A failure to select is reported, never swallowed into a GO.
+                    unevaluated.append({"variable": variable,
+                                        "reason": f"selection failed: {e}"})
+                    logger.error(f"{variable}: selection failed: {e}")
+                    continue
 
             if pick.get('status') != 'ok':
                 unevaluated.append({"variable": variable,
@@ -162,11 +178,6 @@ class DecisionEngine:
 
             recommended_model = pick['recommended_model']
             recommended_models[variable] = recommended_model
-
-            # Logged from here too, not only from the API. A pick that reached
-            # a customer as a GO/NO-GO is the one most worth being accountable
-            # for, and the decision engine does not go through the HTTP layer.
-            pick_log.log_pick(pick, served_by='decision_engine')
 
             # The bias-corrected value is what gets compared, not the raw one.
             # The correction is the measured mean error of this model at this

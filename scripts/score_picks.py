@@ -139,9 +139,43 @@ def score(min_age_hours: int, abandon_after_hours: int) -> None:
                 f"with no observation")
 
 
+DUPLICATE_SQL = """
+SELECT served_by, count(*) AS extra_rows
+FROM (
+    SELECT served_by, canon_variable, station_id, valid_time,
+           count(*) - 1 AS dupes
+    FROM selector_pick_log
+    GROUP BY 1,2,3,4
+    HAVING count(*) > 1
+) z
+GROUP BY served_by
+"""
+
+
+def warn_on_duplicates(cur) -> None:
+    """
+    Flag the same target logged more than once under one source.
+
+    Repeat serves are legitimate and deliberately kept -- the pick for a target
+    changes as the lead shortens -- but two IDENTICAL rows under the same
+    served_by tag mean something ran twice. Two concurrent replays once put
+    exactly two rows against every target, which halves nothing and doubles
+    every count: every mean stayed right while every n was wrong, so the
+    population a figure was measured on silently stopped being what it claimed.
+    Caught by hand that time, which is not a control.
+    """
+    cur.execute(DUPLICATE_SQL)
+    for served_by, extra in cur.fetchall():
+        logger.warning(
+            f"served_by={served_by!r} has {extra:,} duplicate (variable, "
+            f"station, valid_time) rows. If two runs overlapped, dedupe or "
+            f"clear that tag before quoting any count from it.")
+
+
 def report() -> None:
     with get_db_connection() as conn:
         with conn.cursor() as cur:
+            warn_on_duplicates(cur)
             cur.execute("""
                 SELECT count(*) FILTER (WHERE scored_at IS NULL),
                        count(*) FILTER (WHERE score_status = 'scored'),

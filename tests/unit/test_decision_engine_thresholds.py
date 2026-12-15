@@ -277,3 +277,45 @@ def test_unknown_is_never_phrased_as_clearance(engine):
     text = engine._generate_basic_explanation(result, 'Crane Operations')
     assert 'cleared' not in text
     assert 'not a clearance to proceed' in text
+
+
+def test_one_selection_per_variable_however_many_thresholds_use_it(
+        engine, monkeypatch):
+    """
+    A customer can configure the same variable under several operations -- the
+    San Diego site has wind_speed_10m under both Crane Operations and Exterior
+    Work. The pick does not depend on which threshold is checked against it, so
+    selecting per threshold both wasted a query and wrote two identical rows to
+    selector_pick_log, leaving every mean right and every count wrong.
+    """
+    two_ops = [
+        {'variable': 'wind_speed_10m', 'units': 'mph', 'caution_max': 25.0,
+         'nogo_max': 35.0, 'caution_min': None, 'nogo_min': None},
+        {'variable': 'wind_speed_10m', 'units': 'mph', 'caution_max': 20.0,
+         'nogo_max': 30.0, 'caution_min': None, 'nogo_min': None},
+    ]
+    _stub(engine, monkeypatch, two_ops,
+          select_result={'status': 'ok', 'recommended_model': 'JMA_GSM',
+                         'forecast_value': 5.6, 'corrected_value': 4.2,
+                         'band_low': 0.0, 'band_high': 9.7,
+                         'bias_scope': 'local', 'marginal': False})
+
+    from src.ml import selector_service, pick_log
+    calls = {'select': 0, 'log': 0}
+    inner = selector_service.select
+
+    def counting_select(**kw):
+        calls['select'] += 1
+        return inner(**kw)
+    monkeypatch.setattr(selector_service, 'select', counting_select)
+    monkeypatch.setattr(pick_log, 'log_pick',
+                        lambda *a, **k: calls.__setitem__('log', calls['log'] + 1))
+
+    r = engine.evaluate_forecast(customer_id=1, location_id=1,
+                                 valid_time=VT, lead_time_hours=24)
+
+    # Both thresholds are still evaluated and both appear in the output...
+    assert len(r['all_variables']) == 2
+    # ...off ONE selection, logged ONCE.
+    assert calls['select'] == 1
+    assert calls['log'] == 1
