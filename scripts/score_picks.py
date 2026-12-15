@@ -50,6 +50,8 @@ SCORE_SQL = """
 WITH due AS (
     SELECT id, canon_variable, station_id, valid_time,
            corrected_value, forecast_value, baseline_value, baseline_raw_value,
+           recent_best_value, recent_best_raw_value,
+           blend_value, blend_raw_value,
            band_low, band_high
     FROM selector_pick_log
     WHERE scored_at IS NULL
@@ -86,6 +88,16 @@ UPDATE selector_pick_log p
                                  THEN abs(d.baseline_value - o.value) END,
        baseline_raw_abs_error = CASE WHEN d.baseline_raw_value IS NOT NULL
                                      THEN abs(d.baseline_raw_value - o.value) END,
+       -- P1-3.2 baselines, each NULL when it had no member to compute from, so
+       -- a missing strategy stays missing instead of scoring as zero error.
+       recent_best_abs_error = CASE WHEN d.recent_best_value IS NOT NULL
+                                    THEN abs(d.recent_best_value - o.value) END,
+       recent_best_raw_abs_error = CASE WHEN d.recent_best_raw_value IS NOT NULL
+                                        THEN abs(d.recent_best_raw_value - o.value) END,
+       blend_abs_error     = CASE WHEN d.blend_value IS NOT NULL
+                                  THEN abs(d.blend_value - o.value) END,
+       blend_raw_abs_error = CASE WHEN d.blend_raw_value IS NOT NULL
+                                  THEN abs(d.blend_raw_value - o.value) END,
        -- NULL, not false, when there was no band to land inside. "the truth
        -- missed the band" and "there was no band" are different findings.
        in_band            = CASE WHEN d.band_low IS NOT NULL

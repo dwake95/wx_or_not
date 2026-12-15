@@ -18,6 +18,7 @@ audit trail: it converts a bookkeeping problem into an outage.
 """
 from __future__ import annotations
 
+import math
 from typing import Any, Dict, Optional
 
 from loguru import logger
@@ -38,7 +39,9 @@ INSERT INTO selector_pick_log (
     n_eligible, stats_as_of, trained_on_cases, training_holdout,
     baseline_model, baseline_value, runner_up_model, runner_up_value,
     baseline_predicted_abs_error, runner_up_predicted_abs_error,
-    baseline_raw_value
+    baseline_raw_value, recent_best_model, recent_best_value,
+    recent_best_raw_value, recent_best_mae_7d, blend_value, blend_raw_value,
+    blend_n_members
 ) VALUES (
     %(served_by)s, %(canon_variable)s, %(station_id)s, %(valid_time)s,
     %(lead_time_hours)s, %(init_time)s, %(recommended_model)s,
@@ -49,7 +52,9 @@ INSERT INTO selector_pick_log (
     %(trained_on_cases)s, %(training_holdout)s, %(baseline_model)s,
     %(baseline_value)s, %(runner_up_model)s, %(runner_up_value)s,
     %(baseline_predicted_abs_error)s, %(runner_up_predicted_abs_error)s,
-    %(baseline_raw_value)s
+    %(baseline_raw_value)s, %(recent_best_model)s, %(recent_best_value)s,
+    %(recent_best_raw_value)s, %(recent_best_mae_7d)s, %(blend_value)s,
+    %(blend_raw_value)s, %(blend_n_members)s
 )
 RETURNING id
 """
@@ -97,6 +102,82 @@ def _baseline_and_runner_up(result: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def _usable_mae(row: Dict[str, Any]) -> Optional[float]:
+    """A candidate's 7-day MAE, or None when it cannot carry a weight.
+
+    NaN appears here routinely: a model with no recent verified history has no
+    mae_7d. Such a candidate is left out of both baselines rather than given a
+    substituted score, because inventing a skill number for a model with no
+    record is exactly the error these baselines exist to measure.
+
+    Zero and negatives are also excluded. A zero MAE would take infinite weight
+    in an inverse-MAE blend and silently turn the blend into that one model.
+    """
+    mae = row.get('mae_7d')
+    if mae is None:
+        return None
+    try:
+        mae = float(mae)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(mae) or mae <= 0:
+        return None
+    return mae
+
+
+def _recent_best_and_blend(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Compute the two P1-3.2 baselines from the ranking already in hand.
+
+    Both are committed at serve time, before the outcome exists, which is the
+    whole point: the DOE hindcast credited model selection with 0.3 of a 12.7
+    point gain, so selector-against-corrected-blend is the comparison that
+    decides whether the ranker earns its place. Reconstructed afterwards it
+    would be worth little.
+
+    Only candidates the selector could itself have chosen are used, so the
+    comparison is between strategies over one population rather than between
+    different populations.
+    """
+    out: Dict[str, Any] = {
+        'recent_best_model': None, 'recent_best_value': None,
+        'recent_best_raw_value': None, 'recent_best_mae_7d': None,
+        'blend_value': None, 'blend_raw_value': None, 'blend_n_members': 0,
+    }
+    ranking = result.get('ranking') or []
+    members = [r for r in ranking
+               if r.get('eligible') is not False and _usable_mae(r) is not None]
+    if not members:
+        return out
+
+    best = min(members, key=_usable_mae)
+    out['recent_best_model'] = best.get('model')
+    out['recent_best_value'] = best.get('corrected_value')
+    out['recent_best_raw_value'] = best.get('forecast_value')
+    out['recent_best_mae_7d'] = _usable_mae(best)
+
+    total_w = 0.0
+    acc_corrected = 0.0
+    acc_raw = 0.0
+    n = 0
+    for row in members:
+        w = 1.0 / _usable_mae(row)
+        corrected = row.get('corrected_value')
+        raw = row.get('forecast_value')
+        if corrected is None or raw is None:
+            continue
+        if not (math.isfinite(float(corrected)) and math.isfinite(float(raw))):
+            continue
+        acc_corrected += w * float(corrected)
+        acc_raw += w * float(raw)
+        total_w += w
+        n += 1
+    if total_w > 0:
+        out['blend_value'] = acc_corrected / total_w
+        out['blend_raw_value'] = acc_raw / total_w
+        out['blend_n_members'] = n
+    return out
+
+
 def log_pick(result: Dict[str, Any], served_by: str) -> Optional[int]:
     """
     Write one served pick. Returns its id, or None if it could not be written.
@@ -132,6 +213,7 @@ def log_pick(result: Dict[str, Any], served_by: str) -> Optional[int]:
         'training_holdout': result.get('training_holdout'),
     }
     params.update(_baseline_and_runner_up(result))
+    params.update(_recent_best_and_blend(result))
 
     try:
         with get_db_connection() as conn:

@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+"""Pipeline health checks that fail loudly (P1-1, essential set).
+
+Writes output/health/YYYY-MM-DD.json and exits non-zero if any check FAILs.
+
+Scope, as scoped by Dean on 2026-12-15: freshness for each collector and each
+feature-store variable, physical bounds on units, coordinate distance, and
+duplicates. The rest of the P1-1 table waits.
+
+On thresholds. Every threshold here is a constant below, fixed before the
+check's first run, so that a failure cannot be dissolved by moving the number
+afterwards. One deliberate exception to "fix the threshold": collector cadence
+is MEASURED from each model's own recent inits rather than hardcoded, because a
+hardcoded cadence that is wrong produces a check that fails every day for a
+reason nobody believes. What is fixed is the multiplier -- how many of a
+model's own cycles may elapse before it counts as stale.
+
+The reason this file is careful about that: on 2026-12-15 the two database
+checks in pipeline_health_alert.py were both found dead, and both had failed in
+the direction that hides a problem. One read a table the lattice rewrite
+retired on 2026-12-07 and had cried "learning has stalled" every 30 minutes for
+199 hours while verification ran fine. The other read reltuples from a
+partitioned parent, which is -1 until analyzed directly, so its comparison
+against 2e9 was false for all time while the table reached 82 pct of that
+limit. A check that cannot fail is worse than no check, because it is read as
+evidence. Each check here therefore reports the number it measured, so a dead
+check looks obviously dead.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(_ROOT))
+
+from loguru import logger  # noqa: E402
+
+from src.utils.database import get_db_connection  # noqa: E402
+
+# ---------------------------------------------------------------- thresholds
+
+# Feature-store variables whose training_cases must track observations.
+FEATURE_STORE_VARIABLES = [
+    'temperature_2m', 'dewpoint_2m', 'relative_humidity_2m',
+    'wind_speed_10m', 'wind_gust_10m', 'cloud_cover',
+]
+# A variable's newest training case may lag the newest observation by this much.
+FEATURE_STORE_MAX_LAG_DAYS = 2
+
+# A collector is stale once this many of its OWN measured cycles have elapsed.
+COLLECTOR_STALE_CYCLES = 2.0
+# ...but never sooner than this, however fast the model's inits are stamped.
+# HRRR, RAP and NBM stamp hourly inits while their collectors run on a 2-hourly
+# cron, so their newest init is routinely 2-4 h old in normal operation. Two
+# cycles of a measured 1 h cadence would flag all three every single run, which
+# is how a check becomes noise and then becomes ignored. This floor is the
+# shortest age worth alarming on given that collection is coarser than the
+# fastest models' init stamping. A genuinely dead feed is still caught: HYCOM
+# sits at 221 h.
+MIN_STALE_LIMIT_H = 6.0
+# Models known to be dead upstream. Reported as known_offline, never as FAIL:
+# an alarm that fires every day for a reason nobody intends to fix trains
+# people to ignore it. Removing a model from this set is how it becomes an
+# alarm again.
+KNOWN_OFFLINE = {
+    'HYCOM': 'endpoint frozen 2024-09-05',
+    'NAM': 'retired upstream 2026-11-03',
+}
+
+# Observation sources: max age of the newest observation, in hours.
+# Keyed by the obs_type actually stored. The buoy network is recorded as
+# NDBC, not BUOY; a check keyed on 'BUOY' reports 'no observations of this
+# type' forever while buoy data arrives on schedule.
+OBS_MAX_AGE_H = {'METAR': 3.0, 'NDBC': 12.0}
+
+# Physical bounds on a model's 7-day mean error against observations. A bias
+# past these is a unit or field-mapping bug, not weather. These would have
+# caught the km/h wind speeds and the 14.3 K HRRR dew point.
+UNIT_BIAS_BOUNDS = {
+    'temperature_2m': 5.0,      # K
+    'dewpoint_2m': 5.0,         # K
+    'wind_speed_10m': 4.0,      # m/s
+    'wind_gust_10m': 4.0,       # m/s
+    'mslp': 1000.0,             # Pa (10 hPa)
+}
+UNIT_BIAS_MIN_N = 200          # ignore thin samples
+
+# A stored forecast point this far from the station it was requested for is a
+# coordinate bug. 0.5 deg of latitude is ~55.6 km. This would have caught the
+# eastern-China GFS requests and the buoys at 33N 118W.
+MAX_POINT_DISTANCE_KM = 55.6
+
+# Duplicate scan window, to keep the check cheap enough to run every cycle.
+DUPLICATE_WINDOW_HOURS = 24
+
+
+def _fail(name, detail, measured):
+    return {'check': name, 'status': 'FAIL', 'detail': detail, 'measured': measured}
+
+
+def _ok(name, detail, measured):
+    return {'check': name, 'status': 'OK', 'detail': detail, 'measured': measured}
+
+
+def _warn(name, detail, measured):
+    return {'check': name, 'status': 'WARN', 'detail': detail, 'measured': measured}
+
+
+# ------------------------------------------------------------------- checks
+
+def check_feature_store_freshness(cur) -> list:
+    """Each feature-store variable's newest training case vs newest observation.
+
+    This is the check that was asked for first, because its absence is why five
+    of six variables sat 9-11 days stale on 2026-12-15 without anything saying
+    so: the nightly cron runs build_feature_store.py --daily --rolling, and
+    NEITHER of those flags touches training_cases. Only --build <variable>
+    does, and it was only ever run by hand.
+    """
+    cur.execute("""
+        WITH obs AS (SELECT max(obs_time)::date AS d FROM observations)
+        SELECT t.canon_variable,
+               max(t.valid_time)::date,
+               (SELECT d FROM obs),
+               ((SELECT d FROM obs) - max(t.valid_time)::date) AS days_behind
+        FROM training_cases t
+        GROUP BY 1
+    """)
+    seen = {r[0]: r for r in cur.fetchall()}
+    out = []
+    for var in FEATURE_STORE_VARIABLES:
+        row = seen.get(var)
+        name = f'feature_store_freshness[{var}]'
+        if row is None:
+            out.append(_fail(name, 'no training cases at all', None))
+            continue
+        _, newest_case, newest_obs, behind = row
+        measured = {'newest_case': str(newest_case),
+                    'newest_observation': str(newest_obs),
+                    'days_behind': int(behind),
+                    'max_days_behind': FEATURE_STORE_MAX_LAG_DAYS}
+        if behind > FEATURE_STORE_MAX_LAG_DAYS:
+            out.append(_fail(
+                name,
+                f'newest case {newest_case} is {behind} days behind the newest '
+                f'observation {newest_obs}; limit is {FEATURE_STORE_MAX_LAG_DAYS}',
+                measured))
+        else:
+            out.append(_ok(name, f'{behind} days behind', measured))
+    return out
+
+
+def check_collector_freshness(cur) -> list:
+    """Newest init per model against that model's own measured cadence."""
+    cur.execute("""
+        WITH inits AS (
+            SELECT model_name, init_time,
+                   lag(init_time) OVER (PARTITION BY model_name ORDER BY init_time) AS prev
+            FROM (SELECT DISTINCT model_name, init_time
+                  FROM forecast_station_points
+                  WHERE init_time > now() - interval '7 days') d
+        )
+        SELECT model_name,
+               max(init_time) AS newest_init,
+               percentile_cont(0.5) WITHIN GROUP (
+                   ORDER BY extract(epoch from init_time - prev)/3600.0) AS median_gap_h,
+               extract(epoch from now() - max(init_time))/3600.0 AS age_h
+        FROM inits GROUP BY 1 ORDER BY 1
+    """)
+    out = []
+    for model, newest, gap_h, age_h in cur.fetchall():
+        name = f'collector_freshness[{model}]'
+        if model in KNOWN_OFFLINE:
+            out.append(_warn(name, f'known offline: {KNOWN_OFFLINE[model]}',
+                             {'newest_init': str(newest), 'age_h': round(age_h, 1)}))
+            continue
+        if gap_h is None or gap_h <= 0:
+            out.append(_warn(name, 'cadence not measurable from 7 days of inits',
+                             {'newest_init': str(newest), 'age_h': round(age_h, 1)}))
+            continue
+        limit_h = max(gap_h * COLLECTOR_STALE_CYCLES, MIN_STALE_LIMIT_H)
+        measured = {'newest_init': str(newest), 'age_h': round(age_h, 1),
+                    'measured_cadence_h': round(gap_h, 1),
+                    'limit_h': round(limit_h, 1)}
+        if age_h > limit_h:
+            out.append(_fail(name,
+                             f'newest init {age_h:.1f} h old; limit is {limit_h:.1f} h '
+                             f'({COLLECTOR_STALE_CYCLES:g} cycles of its measured '
+                             f'{gap_h:.1f} h cadence, floored at {MIN_STALE_LIMIT_H:g} h)',
+                             measured))
+        else:
+            out.append(_ok(name, f'{age_h:.1f} h old (cadence {gap_h:.1f} h)', measured))
+    return out
+
+
+def check_observation_freshness(cur) -> list:
+    cur.execute("""SELECT obs_type, max(obs_time),
+                          extract(epoch from now() - max(obs_time))/3600.0
+                   FROM observations GROUP BY 1""")
+    rows = {r[0]: r for r in cur.fetchall()}
+    out = []
+    for obs_type, limit_h in OBS_MAX_AGE_H.items():
+        match = next((r for k, r in rows.items() if k and obs_type in k.upper()), None)
+        name = f'observation_freshness[{obs_type}]'
+        if match is None:
+            out.append(_fail(name, 'no observations of this type', None))
+            continue
+        _, newest, age_h = match
+        measured = {'newest_observation': str(newest), 'age_h': round(age_h, 1),
+                    'limit_h': limit_h}
+        if age_h > limit_h:
+            out.append(_fail(name, f'newest observation {age_h:.1f} h old, limit {limit_h} h',
+                             measured))
+        else:
+            out.append(_ok(name, f'{age_h:.1f} h old', measured))
+    return out
+
+
+def check_unit_bounds(cur) -> list:
+    """7-day mean error per model and variable against a physical bound."""
+    out = []
+    for var, bound in UNIT_BIAS_BOUNDS.items():
+        cur.execute("""
+            SELECT canonical_model,
+                   sum(sum_error) / NULLIF(sum(n), 0) AS mean_bias,
+                   sum(n) AS n
+            FROM lattice_model_daily
+            WHERE canon_variable = %s AND obs_date > (now() - interval '7 days')::date
+            GROUP BY 1 HAVING sum(n) >= %s
+            ORDER BY abs(sum(sum_error) / NULLIF(sum(n), 0)) DESC
+        """, (var, UNIT_BIAS_MIN_N))
+        rows = cur.fetchall()
+        if not rows:
+            out.append(_warn(f'unit_bounds[{var}]', 'no scored days in the last 7', None))
+            continue
+        bad = [(m, b, n) for m, b, n in rows if b is not None and abs(b) > bound]
+        worst = rows[0]
+        measured = {'bound': bound, 'worst_model': worst[0],
+                    'worst_mean_bias': round(float(worst[1]), 4),
+                    'n': int(worst[2]), 'models_checked': len(rows)}
+        if bad:
+            out.append(_fail(
+                f'unit_bounds[{var}]',
+                'mean 7-day bias past the physical bound: ' + ', '.join(
+                    f'{m} {b:+.3f} (n={n})' for m, b, n in bad),
+                measured))
+        else:
+            out.append(_ok(f'unit_bounds[{var}]',
+                           f'worst |bias| {abs(float(worst[1])):.3f} within {bound}', measured))
+    return out
+
+
+def check_coordinate_distance(cur) -> list:
+    cur.execute("""
+        SELECT count(*), max(distance_km), min(model_name)
+        FROM forecast_station_points
+        WHERE distance_km > %s AND retained_at > now() - interval '%s hours'
+    """ % ('%s', DUPLICATE_WINDOW_HOURS), (MAX_POINT_DISTANCE_KM,))
+    n, worst, example = cur.fetchone()
+    measured = {'points_past_limit': int(n or 0),
+                'worst_distance_km': float(worst) if worst is not None else None,
+                'limit_km': MAX_POINT_DISTANCE_KM}
+    if n:
+        return [_fail('coordinate_distance',
+                      f'{n} points further than {MAX_POINT_DISTANCE_KM} km from the station '
+                      f'requested (worst {worst:.1f} km, e.g. {example})', measured)]
+    return [_ok('coordinate_distance', 'all stored points within limit', measured)]
+
+
+def check_duplicates(cur) -> list:
+    """Natural-key duplicates.
+
+    A duplicate leaves every mean right and every n wrong, so the population a
+    figure was measured on quietly stops being what it claims. This happened
+    for real on 2026-12-14, when two replay processes ran concurrently and
+    wrote exactly two rows per target.
+
+    Two different checks, because the two cases have different costs and
+    different failure modes:
+
+    GUARDED tables already carry a UNIQUE index on their natural key, so a
+    duplicate is impossible while that index exists. Scanning them proves a
+    database invariant: on forecast_station_points that is a 15M-row group-by
+    that ran for over 4 minutes and could not, even in principle, find
+    anything. A check that expensive gets switched off, and then nothing is
+    checked at all. What can really go wrong is the index being dropped or a
+    table being rebuilt without it, so that is what is asserted, in
+    milliseconds.
+
+    UNGUARDED tables have no such index and must actually be counted.
+    selector_pick_log is one: its only unique index is on the surrogate id,
+    which is why the concurrent replay was able to double every row.
+    """
+    out = []
+
+    guarded = {
+        'forecast_station_points':
+            ['model_name', 'point_id', 'variable', 'init_time', 'valid_time'],
+        'observations': ['station_id', 'obs_time', 'variable'],
+    }
+    for table, key in guarded.items():
+        cur.execute("""
+            SELECT indexdef FROM pg_indexes
+            WHERE tablename = %s AND indexdef LIKE 'CREATE UNIQUE INDEX%%'
+        """, (table,))
+        defs = [r[0] for r in cur.fetchall()]
+        covered = any(all(col in d for col in key) for d in defs)
+        name = f'duplicate_guard[{table}]'
+        measured = {'natural_key': key, 'unique_indexes': len(defs),
+                    'guarded': covered}
+        if covered:
+            out.append(_ok(name, 'unique index on the natural key is present', measured))
+        else:
+            # Not merely "no guard": without it, duplicates may already exist.
+            out.append(_fail(
+                name,
+                f'no unique index covers {key}; duplicates are possible and may '
+                f'already be present -- scan this table before trusting any count',
+                measured))
+
+    # selector_pick_log has no unique index on its natural key, so duplicates
+    # are possible here and have happened: on 2026-12-14 two replay processes
+    # ran at once and wrote exactly two rows per target.
+    #
+    # Repeated serving is NOT itself a fault. A client may legitimately ask for
+    # the same station, variable and hour twice, and recording both is what an
+    # audit trail is for; selector_pick_skill aggregates one row per target so
+    # a re-serve cannot skew a mean. A batch source is different: a replay
+    # visits each target once by construction, so a duplicate there means two
+    # writers ran concurrently and every count drawn from that run is wrong.
+    cur.execute("""
+        SELECT served_by, count(*) FROM (
+            SELECT served_by FROM selector_pick_log
+            GROUP BY served_by, canon_variable, station_id, valid_time
+            HAVING count(*) > 1) d
+        GROUP BY 1
+    """)
+    dupes = cur.fetchall()
+    if not dupes:
+        out.append(_ok('duplicates[selector_pick_log]', 'no duplicate keys',
+                       {'duplicate_keys': 0}))
+    for served_by, n in dupes:
+        measured = {'served_by': served_by, 'duplicate_keys': int(n)}
+        batch = (served_by or '').startswith('replay')
+        name = f'duplicates[selector_pick_log/{served_by}]'
+        if batch:
+            out.append(_fail(
+                name,
+                f'{n} targets hold more than one row from a batch source, which '
+                f'visits each target once: two writers ran concurrently and any '
+                f'count from this run is wrong', measured))
+        else:
+            out.append(_warn(
+                name,
+                f'{n} targets served more than once (legitimate for a live '
+                f'caller; selector_pick_skill takes one row per target)', measured))
+    return out
+
+
+CHECKS = [
+    check_feature_store_freshness,
+    check_collector_freshness,
+    check_observation_freshness,
+    check_unit_bounds,
+    check_coordinate_distance,
+    check_duplicates,
+]
+
+
+def run() -> tuple:
+    findings = []
+    with get_db_connection() as conn:
+        cur = conn.cursor()
+        cur.execute("SET statement_timeout = '600s'")
+        for check in CHECKS:
+            try:
+                findings.extend(check(cur))
+            except Exception as exc:  # noqa: BLE001
+                # A check that cannot run is reported as a failure, never
+                # skipped: silence is what made the last two checks useless.
+                findings.append(_fail(check.__name__, f'check raised: {exc}', None))
+        cur.close()
+    fails = [f for f in findings if f['status'] == 'FAIL']
+    return findings, fails
+
+
+def main() -> int:
+    findings, fails = run()
+    warns = [f for f in findings if f['status'] == 'WARN']
+
+    report = {
+        'generated_at': datetime.now(timezone.utc).isoformat(),
+        'n_checks': len(findings),
+        'n_fail': len(fails),
+        'n_warn': len(warns),
+        'findings': findings,
+    }
+    out_dir = _ROOT / 'output' / 'health'
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f'{date.today().isoformat()}.json'
+    def _jsonable(o):
+        # Postgres numeric arrives as Decimal, which json cannot encode. Coerce
+        # rather than str() it, so the report stays numerically comparable.
+        if isinstance(o, Decimal):
+            return float(o)
+        return str(o)
+
+    out_path.write_text(
+        json.dumps(report, indent=2, sort_keys=True, default=_jsonable))
+
+    for f in findings:
+        line = f"{f['status']:4} {f['check']}: {f['detail']}"
+        (logger.error if f['status'] == 'FAIL'
+         else logger.warning if f['status'] == 'WARN' else logger.info)(line)
+    logger.info(f'report written to {out_path}')
+
+    if fails:
+        logger.error(f'{len(fails)} of {len(findings)} checks FAILED')
+        return 1
+    logger.success(f'all {len(findings)} checks passed ({len(warns)} warnings)')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
