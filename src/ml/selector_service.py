@@ -107,22 +107,90 @@ def available_variables() -> List[str]:
 # here would serve a selector values in whatever unit each collector happened
 # to write, which is the bug class those views exist to prevent.
 CANDIDATES_SQL = """
-SELECT DISTINCT ON (COALESCE(mi.canonical_model, f.model_name))
-       COALESCE(mi.canonical_model, f.model_name) AS model_name,
-       f.value        AS forecast_value,
-       f.init_time,
-       f.lead_time_hours,
-       f.distance_km
-FROM forecast_station_points_canon f
-LEFT JOIN model_identity mi ON mi.model_name = f.model_name
-WHERE f.point_id = %(station)s
-  AND f.variable = %(variable)s
-  AND f.valid_time = %(valid_time)s
-  AND NOT EXISTS (
+WITH direct AS (
+    SELECT COALESCE(mi.canonical_model, f.model_name) AS model_name,
+           f.value        AS forecast_value,
+           f.init_time,
+           f.lead_time_hours,
+           f.distance_km,
+           0              AS pref
+    FROM forecast_station_points_canon f
+    LEFT JOIN model_identity mi ON mi.model_name = f.model_name
+    WHERE f.point_id   = %(station)s
+      AND f.variable   = %(variable)s
+      AND f.valid_time = %(valid_time)s
+),
+-- Wind speed reconstructed from its components, for the models that publish
+-- u and v and no speed field. Without this the live candidate pool held only
+-- the models that happen to carry speed directly, while the selector had been
+-- trained on a population that included the component models -- measured on
+-- 2026-12-14 for wind_speed_10m since the 2026-09-01 holdout, the unservable
+-- half was 50.2 pct of the scored training observations (GFS 15.5, GEFS_MEAN
+-- 12.1, IFS_ENS_CTRL 9.6, ECMWF_AIFS 7.2, HRRR 5.3, RAP 0.4, ECMWF_IFS 0.1).
+-- Percent signs are spelled out above because psycopg2 reads that character
+-- as a placeholder even inside a SQL comment, which is the same trap
+-- verify_live.py documents for the modulo operator.
+-- always-GFS, the fixed-model baseline the reported gain is measured against,
+-- was in that half, so the headline comparison could not be reproduced at
+-- serve time at all.
+--
+-- The pairing conditions match verify_live.py's UV_SQL exactly -- same model,
+-- point, init AND valid time -- because a u from one run paired with a v from
+-- another is not a wind vector. Direction is deliberately not derived here:
+-- its error is angular, and its selector is trained on 23,544 cases against
+-- wind speed's 7.3M.
+derived AS (
+    SELECT COALESCE(mi.canonical_model, u.model_name) AS model_name,
+           sqrt(u.value * u.value + v.value * v.value) AS forecast_value,
+           u.init_time,
+           u.lead_time_hours,
+           u.distance_km,
+           1              AS pref
+    FROM forecast_station_points_canon u
+    JOIN forecast_station_points_canon v
+      ON  v.model_name = u.model_name
+      AND v.point_id   = u.point_id
+      AND v.init_time  = u.init_time
+      AND v.valid_time = u.valid_time
+      AND v.variable   = 'v_wind_10m'
+    LEFT JOIN model_identity mi ON mi.model_name = u.model_name
+    -- The canonical view bounds u and v separately at +/-120, which does not
+    -- bound their magnitude: two in-range components can combine to ~170 m/s,
+    -- past the 120 m/s ceiling for speed. The derived value is therefore
+    -- checked against wind_speed_10m's own bound, which the view never saw.
+    LEFT JOIN lattice_variable_bounds b ON b.variable = 'wind_speed_10m'
+    WHERE %(variable)s   = 'wind_speed_10m'
+      AND u.variable     = 'u_wind_10m'
+      AND u.point_id     = %(station)s
+      AND u.valid_time   = %(valid_time)s
+      AND (b.variable IS NULL
+           OR sqrt(u.value * u.value + v.value * v.value)
+              BETWEEN b.plausible_min AND b.plausible_max)
+),
+candidates AS (
+    SELECT * FROM direct
+    UNION ALL
+    SELECT * FROM derived
+)
+-- One row per model, taking the FRESHEST init for that valid time. A model
+-- that has issued several runs covering the same hour is one candidate, not
+-- several, and the newest run is the one a forecaster would be looking at.
+-- pref orders a natively published field ahead of the same quantity derived
+-- from components, so a model carrying both (NBM carries speed; HRRR carries
+-- gust and components) contributes its published field rather than an
+-- arbitrary one of the two.
+SELECT DISTINCT ON (c.model_name)
+       c.model_name,
+       c.forecast_value,
+       c.init_time,
+       c.lead_time_hours,
+       c.distance_km
+FROM candidates c
+WHERE NOT EXISTS (
         SELECT 1 FROM lattice_exclusions x
-        WHERE x.model_name = COALESCE(mi.canonical_model, f.model_name)
+        WHERE x.model_name = c.model_name
           AND (x.canon_variable IS NULL OR x.canon_variable = %(variable)s))
-ORDER BY COALESCE(mi.canonical_model, f.model_name), f.init_time DESC
+ORDER BY c.model_name, c.pref, c.init_time DESC
 """
 
 # Point-in-time rolling skill, addressed by decision date exactly as

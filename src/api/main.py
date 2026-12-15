@@ -19,7 +19,7 @@ from loguru import logger
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.api import dashboard
-from src.ml import selector_service
+from src.ml import pick_log, selector_service
 from src.utils.database import get_db_connection
 
 # Initialize FastAPI app
@@ -137,6 +137,8 @@ async def select_model(
         None, description="Hours from now; used only when valid_time is absent"),
     require_verified: bool = Query(
         True, description="Prefer a candidate that has a verified bias at this lead"),
+    log: bool = Query(
+        True, description="Record this pick in selector_pick_log for later scoring"),
 ):
     """
     Return the recommended model for one station and one target time, with its
@@ -182,6 +184,15 @@ async def select_model(
         # select() reports its own refusals (no candidates, stats too stale) in
         # `status`; pass them through as 404 rather than dressing them as a pick.
         raise HTTPException(status_code=404, detail=result)
+
+    # Recorded before the outcome exists, with the always-GFS counterfactual
+    # alongside it, so the gain can eventually be shown prospectively rather
+    # than only by replaying history the model was fitted on. log_pick never
+    # raises: a bookkeeping failure must not cost the caller its forecast.
+    if log:
+        pick_id = pick_log.log_pick(result, served_by='api')
+        if pick_id is not None:
+            result = {**result, 'pick_id': pick_id}
 
     return result
 

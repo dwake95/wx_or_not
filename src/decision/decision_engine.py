@@ -20,7 +20,7 @@ import anthropic
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.utils.database import get_db_connection
-from src.ml import selector_service
+from src.ml import pick_log, selector_service
 from src.config.settings import settings
 
 # Returned when no configured threshold could be evaluated. It is NOT "GO".
@@ -162,6 +162,11 @@ class DecisionEngine:
 
             recommended_model = pick['recommended_model']
             recommended_models[variable] = recommended_model
+
+            # Logged from here too, not only from the API. A pick that reached
+            # a customer as a GO/NO-GO is the one most worth being accountable
+            # for, and the decision engine does not go through the HTTP layer.
+            pick_log.log_pick(pick, served_by='decision_engine')
 
             # The bias-corrected value is what gets compared, not the raw one.
             # The correction is the measured mean error of this model at this
