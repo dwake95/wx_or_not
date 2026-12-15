@@ -62,16 +62,33 @@ def check_db(findings):
             cur = conn.cursor()
             cur.execute("SET statement_timeout = '30s'")
 
-            cur.execute("""SELECT reltuples::bigint FROM pg_class
-                           WHERE relname = 'model_forecasts'""")
+            # model_forecasts is partitioned, and a partitioned PARENT carries
+            # reltuples = -1 until it is analyzed directly -- which autovacuum
+            # does not do, because the parent holds no rows itself. Reading the
+            # parent therefore returned -1 forever, and "-1 > 2_000_000_000" is
+            # false, so the guard meant to catch retention failing to bound the
+            # table could never fire. Sum the partitions instead.
+            cur.execute("""SELECT COALESCE(sum(c.reltuples), 0)::bigint
+                           FROM pg_class c
+                           JOIN pg_inherits i ON i.inhrelid = c.oid
+                           JOIN pg_class p ON p.oid = i.inhparent
+                           WHERE p.relname = 'model_forecasts'""")
             rows = (cur.fetchone() or [0])[0] or 0
             msg = f"model_forecasts: {rows:,} rows (est)"
             findings.append(
                 ("critical", f"{msg} - retention is not bounding the table")
                 if rows > FORECAST_ROWS_CRITICAL else ("ok", msg))
 
-            cur.execute("""SELECT extract(epoch from now() - max(created_at))/3600
-                           FROM verification_scores""")
+            # lattice_cases is where verify_live.py writes each verified
+            # forecast/observation pair, so its built_at is what "new labels are
+            # still arriving" actually means. This check used to read
+            # verification_scores, which the lattice rewrite retired on
+            # 2026-12-07; it therefore reported "learning has stalled" every 30
+            # minutes for the next 8 days while verification was in fact running
+            # hourly. An alarm that cries wolf is worse than no alarm, because a
+            # real stall now looks exactly like the noise.
+            cur.execute("""SELECT extract(epoch from now() - max(built_at))/3600
+                           FROM lattice_cases""")
             age = (cur.fetchone() or [None])[0]
             if age is None:
                 findings.append(("critical", "verification: no scores at all"))
