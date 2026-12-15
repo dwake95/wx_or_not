@@ -62,6 +62,20 @@ HOLDOUT_GAP_DAYS = 16
 # collectors. Set per-session in load(), never globally.
 LOAD_STATEMENT_TIMEOUT = '45min'
 
+# Minimum share of test cases a model must appear in to serve as the fixed-model
+# baseline. The matched-subset re-scoring below already makes the comparison
+# fair; this threshold is a separate guard on how REPRESENTATIVE the baseline's
+# case set is, and it exists because the first version of that baseline crowned
+# NBM on 7 short-lead rows.
+#
+# 0.90 is inherited from the hindcast, where five dense models shared a case
+# grid. The live roster is sparser and has grown over time -- measured on
+# 2026-12-14, the best-covered member for wind_speed_10m since the 2026-09-01
+# holdout is GFS at 67.9%, so at 0.90 no baseline is computed at all. Lower it
+# deliberately and the reported name carries the coverage, so the number can
+# never be read as an unconditional comparison.
+MIN_COVERAGE = 0.90
+
 FEATURES = [
     'lead_time_hours', 'lead_bucket', 'month', 'hour_sin', 'hour_cos',
     'doy_sin', 'doy_cos', 'lat', 'lon', 'n_models',
@@ -174,7 +188,8 @@ def pick_and_score(test: pd.DataFrame, score_col: str, ascending: bool) -> dict:
 
 
 def population_report(variable: str, holdout: str, clf, model_ids: dict,
-                      objective: str, feats: list | None = None) -> dict:
+                      objective: str, feats: list | None = None,
+                      min_coverage: float = MIN_COVERAGE) -> dict:
     """Re-score the fitted selector on EVERY test case, resolved or not.
 
     Why this exists. The headline comparison is computed on cases whose label
@@ -207,7 +222,7 @@ def population_report(variable: str, holdout: str, clf, model_ids: dict,
     out = {'selector': sel, 'n_cases': n_cases}
 
     coverage = pop.groupby('canonical_model').case_id.nunique() / n_cases
-    eligible = coverage[coverage >= 0.90].index.tolist()
+    eligible = coverage[coverage >= min_coverage].index.tolist()
     if eligible:
         cand = pop[pop.canonical_model.isin(eligible)]
         per_model = cand.groupby('canonical_model').abs_error.mean().sort_values()
@@ -224,17 +239,28 @@ def population_report(variable: str, holdout: str, clf, model_ids: dict,
 
     logger.success(f"[{variable}] POPULATION comparison -- all {n_cases:,} test "
                    f"cases, gate removed from evaluation")
-    logger.info(f"    selector            delivered MAE {sel['mae']:.4f}")
+    logger.info(f"    selector            delivered MAE {sel['mae']:.4f}  "
+                f"(all {n_cases:,} cases)")
     if 'fixed' in out:
+        # The gain is computed on the matched subset, so the matched selector
+        # MAE is printed beside the baseline. Printing only the all-cases
+        # selector MAE next to a matched baseline invites the reader to
+        # subtract two numbers that were measured on different populations --
+        # which gives a different gain from the one on the next line.
+        logger.info(f"    selector (matched)  delivered MAE "
+                    f"{out['selector_matched']['mae']:.4f}  "
+                    f"(the {out['fixed']['n']:,} cases below)")
         logger.info(f"    always-{out['fixed']['name']:<12} delivered MAE "
                     f"{out['fixed']['mae']:.4f}  "
-                    f"(matched on {out['fixed']['n']:,} cases)")
+                    f"(matched on {out['fixed']['n']:,} cases, "
+                    f"{100*out['fixed']['n']/n_cases:.1f}% of population)")
         logger.info(f"    => population gain {out['gain']:+.4f} MAE "
-                    f"({out['gain_pct']:+.2f}%)")
+                    f"({out['gain_pct']:+.2f}%) on the matched cases")
     return out
 
 
 def train_variable(variable: str, holdout: str, limit: int | None,
+                   min_coverage: float = MIN_COVERAGE,
                    since: str | None = None, objective: str = 'error',
                    train_on: str = 'resolved',
                    drop: tuple[str, ...] = ()) -> dict:
@@ -337,8 +363,9 @@ def train_variable(variable: str, holdout: str, limit: int | None,
     # selector is re-scored on the identical case set.
     n_test_cases = test.case_id.nunique()
     coverage = test.groupby('canonical_model').case_id.nunique() / n_test_cases
-    eligible = coverage[coverage >= 0.90].index.tolist()
-    logger.info(f"    fixed-model baseline eligible (>=90% of test cases): "
+    eligible = coverage[coverage >= min_coverage].index.tolist()
+    logger.info(f"    fixed-model baseline eligible "
+                f"(>={min_coverage*100:.0f}% of test cases): "
                 f"{eligible or 'none'}")
     for m, cov in coverage.sort_values(ascending=False).items():
         logger.info(f"      {m:<16} present in {cov*100:5.1f}% of test cases")
@@ -351,14 +378,19 @@ def train_variable(variable: str, holdout: str, limit: int | None,
         shared = set(test.loc[test.canonical_model == winner, 'case_id'])
         matched = test[test.case_id.isin(shared)]
         results['best_single_model'] = {
-            'name': f"{winner}, matched on {len(shared):,} cases",
+            'name': f"{winner}, matched on {len(shared):,} cases "
+                    f"({coverage[winner]*100:.1f}% of test population)",
             'mae': float(per_model.iloc[0]), 'hit_rate': float('nan')}
         results['selector_on_matched'] = {
             'name': 'same cases as above',
             **pick_and_score(matched, 'p_best', ascending=False)}
     else:
-        logger.warning("    no model covers >=90% of test cases; "
-                       "a fixed-model baseline would not be comparable")
+        best_cov = coverage.max() if len(coverage) else 0.0
+        best_name = coverage.idxmax() if len(coverage) else 'n/a'
+        logger.warning(f"    no model covers >={min_coverage*100:.0f}% of test "
+                       f"cases; best is {best_name} at {best_cov*100:.1f}%. "
+                       f"Re-run with --min-coverage {max(0.05, best_cov - 0.01):.2f} "
+                       f"to compute a baseline on that model's matched subset.")
 
     logger.success(f"[{variable}] held-out comparison, objective={objective} "
                    f"({test.case_id.nunique():,} cases)")
@@ -380,9 +412,10 @@ def train_variable(variable: str, holdout: str, limit: int | None,
         logger.info(f"    => selector {verdict} the best single model by "
                     f"{gain:+.4f} ({100 * gain / base:+.2f}%)")
     else:
-        logger.info("    => no fixed-model baseline: no member covers >=90% of "
-                    "the test cases, so a fixed-model MAE would be measured on "
-                    "a different population. Use recent_best below.")
+        logger.info(f"    => no fixed-model baseline: no member covers "
+                    f">={min_coverage*100:.0f}% of the test cases, so a "
+                    f"fixed-model MAE would be measured on a different "
+                    f"population. Use recent_best below, or --min-coverage.")
     vs_recent = results['recent_best']['mae'] - results['selector']['mae']
     logger.info(f"    => vs 'pick whoever was best last week': "
                 f"{vs_recent:+.4f} MAE")
@@ -391,7 +424,8 @@ def train_variable(variable: str, holdout: str, limit: int | None,
     logger.info("    top features: " + ", ".join(f"{k} {v:.3f}" for k, v in imp))
 
     # The honest headline: same model, scored on every test case.
-    pop = population_report(variable, holdout, clf, model_ids, objective, feats)
+    pop = population_report(variable, holdout, clf, model_ids, objective, feats,
+                            min_coverage=min_coverage)
     if pop:
         results['population'] = pop
 
@@ -433,6 +467,11 @@ def main() -> int:
                          "unresolved cases (valid for objective=error, which "
                          "never reads is_best). The test set is resolved-only "
                          "either way.")
+    ap.add_argument('--min-coverage', type=float, default=MIN_COVERAGE,
+                    help='share of test cases a model must appear in to serve '
+                         'as the fixed-model baseline (default %(default)s). '
+                         'The log names the shortfall and the value to use '
+                         'when no member qualifies.')
     ap.add_argument('--objective', choices=['error', 'rank'], default='error',
                     help="'error' regresses each candidate's absolute error and "
                          "takes the argmin (matches the delivered-MAE metric); "
@@ -456,7 +495,8 @@ def main() -> int:
             pop = population_report(v, saved.get('holdout', args.holdout),
                                     saved['model'], saved['model_ids'],
                                     saved.get('objective', args.objective),
-                                    saved.get('features'))
+                                    saved.get('features'),
+                                    min_coverage=args.min_coverage)
             cond = saved.get('results', {})
             if pop:
                 summary.append((v, cond, pop))
@@ -473,8 +513,11 @@ def main() -> int:
         return 0
 
     for v in targets:
-        train_variable(v, args.holdout, args.limit, args.since, args.objective,
-                       args.train_on, tuple(args.drop_feature))
+        train_variable(v, args.holdout, args.limit,
+                       since=args.since, objective=args.objective,
+                       train_on=args.train_on,
+                       drop=tuple(args.drop_feature),
+                       min_coverage=args.min_coverage)
     return 0
 
 
