@@ -503,25 +503,58 @@ Rules:
             return self._generate_basic_explanation(decision_result, operation_name)
 
     def _generate_basic_explanation(self, decision_result: Dict[str, Any], operation_name: str) -> str:
-        """Generate a basic explanation without LLM."""
+        """
+        Generate a basic explanation without LLM.
+
+        The caveat about unchecked limits is part of the sentence rather than
+        an appendix, because this string is what a customer reads and what
+        decision_log stores. An unqualified "conditions are within safe
+        operating parameters" is a claim about every limit they configured, and
+        it was being produced while two of five went unevaluated.
+        """
         decision = decision_result['decision']
-        confidence = decision_result['confidence']
         triggering_vars = decision_result.get('triggering_variables', [])
+        unevaluated = decision_result.get('unevaluated') or []
+
+        checked = len(decision_result.get('all_variables', []))
+        if unevaluated:
+            names = ', '.join(self._humanize_variable_name(u['variable'])
+                              for u in unevaluated)
+            caveat = (f" This covers {checked} of "
+                      f"{checked + len(unevaluated)} configured limits; "
+                      f"{names} could not be checked.")
+        else:
+            caveat = ""
+
+        if decision == UNKNOWN:
+            # Never phrased as clearance. Nothing was checked.
+            names = ', '.join(self._humanize_variable_name(u['variable'])
+                              for u in unevaluated) or 'any configured limit'
+            return (f"No assessment is available for {operation_name}: "
+                    f"{names} could not be checked. This is not a clearance to "
+                    f"proceed.")
 
         if decision == "GO":
-            return f"{operation_name} is cleared to proceed. Weather conditions are within safe operating parameters."
+            return (f"{operation_name} is cleared to proceed. Weather "
+                    f"conditions are within safe operating parameters.{caveat}")
         elif decision == "CAUTION":
             if triggering_vars:
                 var = triggering_vars[0]
                 var_name = self._humanize_variable_name(var['variable'])
-                return f"{operation_name} should proceed with caution. {var_name} is approaching threshold limits ({var['detail']})."
-            return f"{operation_name} should proceed with caution due to marginal weather conditions."
+                return (f"{operation_name} should proceed with caution. "
+                        f"{var_name} is approaching threshold limits "
+                        f"({var['detail']}).{caveat}")
+            return (f"{operation_name} should proceed with caution due to "
+                    f"marginal weather conditions.{caveat}")
         else:  # NO-GO
             if triggering_vars:
                 var = triggering_vars[0]
                 var_name = self._humanize_variable_name(var['variable'])
-                return f"{operation_name} should be postponed. {var_name} exceeds safe operating limits ({var['detail']})."
-            return f"{operation_name} should be postponed due to unsafe weather conditions."
+                return (f"{operation_name} should be postponed. {var_name} "
+                        f"exceeds safe operating limits ({var['detail']})."
+                        f"{caveat}")
+            return (f"{operation_name} should be postponed due to unsafe "
+                    f"weather conditions.{caveat}")
 
     def _humanize_variable_name(self, variable: str) -> str:
         """Convert technical variable name to human-readable."""

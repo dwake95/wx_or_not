@@ -235,3 +235,45 @@ def test_the_corrected_value_is_what_gets_compared(engine, monkeypatch):
     v = r['all_variables'][0]
     assert v['forecast'] == 30.0 and v['raw_forecast'] == 40.0
     assert r['decision'] == "CAUTION"  # 30 and its band clear 35 but pass 25
+
+
+# ------------------------------------------------------- what the customer reads --
+
+def test_a_clearance_names_the_limits_it_did_not_check(engine):
+    """
+    The explanation string is what the customer reads and what decision_log
+    stores. "Weather conditions are within safe operating parameters" is a
+    claim about every limit they configured, and it was being produced while
+    two of five went unevaluated.
+    """
+    result = {
+        'decision': 'GO', 'confidence': 'MEDIUM', 'triggering_variables': [],
+        'all_variables': [{'variable': 'wind_speed_10m'},
+                          {'variable': 'temperature_2m'}],
+        'unevaluated': [{'variable': 'cape', 'reason': 'no trained selector'}],
+    }
+    text = engine._generate_basic_explanation(result, 'Crane Operations')
+    assert 'cleared to proceed' in text
+    assert '2 of 3 configured limits' in text
+    assert 'Lightning risk' in text or 'cape' in text.lower()
+
+
+def test_a_full_clearance_carries_no_caveat(engine):
+    result = {
+        'decision': 'GO', 'confidence': 'HIGH', 'triggering_variables': [],
+        'all_variables': [{'variable': 'wind_speed_10m'}],
+        'unevaluated': [],
+    }
+    text = engine._generate_basic_explanation(result, 'Crane Operations')
+    assert 'could not be checked' not in text
+
+
+def test_unknown_is_never_phrased_as_clearance(engine):
+    result = {
+        'decision': UNKNOWN, 'confidence': 'NONE', 'triggering_variables': [],
+        'all_variables': [],
+        'unevaluated': [{'variable': 'wind_speed_10m', 'reason': 'no_case'}],
+    }
+    text = engine._generate_basic_explanation(result, 'Crane Operations')
+    assert 'cleared' not in text
+    assert 'not a clearance to proceed' in text
