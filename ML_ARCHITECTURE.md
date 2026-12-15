@@ -1,5 +1,28 @@
 # ML Architecture Spec - Situational Model Recommendation
-*Last updated: 2026-03-30*
+*Last updated: 2026-03-30. Status note added 2026-12-14.*
+
+> **Status, 2026-12-14 — this document describes a design, not what runs.**
+>
+> The served path is `src/ml/selector_service.py` behind `GET /api/v1/select`,
+> which ranks candidates per *station* and target hour using verified error
+> statistics from `lattice_model_error_stats`. It is station-keyed, not
+> region-keyed, because that is the grain the statistics are measured at.
+>
+> The pipeline below — `models/recommender.pkl` behind `/api/v1/recommend` —
+> is retired. That model file never existed, so the endpoint returned a
+> hardcoded `GFS_0.25` at confidence 0.5 to every request it ever served;
+> `/api/v1/recommend` now returns 410 naming its replacement.
+>
+> The modules implementing the design in this document —
+> `model_recommender.py`, `feature_pipeline.py`, `regime_detector.py`,
+> `physical_consistency.py`, `ensemble_consensus.py` — are retained but are
+> **not reachable from the serving path**. Nothing imports them. The ideas
+> here that the served path does use are the situational framing and
+> point-in-time rolling skill; the ideas it does not yet use are regime
+> conditioning, analog similarity, and ensemble blending.
+>
+> Treat any capability described below as specified rather than delivered
+> unless it appears in `selector_service.py`.
 
 ## Core Design Principle
 **"Which model is best right now, for this situation?"**
@@ -176,7 +199,7 @@ XGBoost training (weekly)
          ↓
 models/recommender.pkl + SHAP explainer
          ↓
-/api/v1/recommend endpoint
+/api/v1/recommend endpoint        <-- RETIRED, see the status note above
 ```
 
 ---
