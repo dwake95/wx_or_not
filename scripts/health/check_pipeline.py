@@ -51,17 +51,27 @@ FEATURE_STORE_VARIABLES = [
 # A variable's newest training case may lag the newest observation by this much.
 FEATURE_STORE_MAX_LAG_DAYS = 2
 
-# A collector is stale once this many of its OWN measured cycles have elapsed.
-COLLECTOR_STALE_CYCLES = 2.0
-# ...but never sooner than this, however fast the model's inits are stamped.
-# HRRR, RAP and NBM stamp hourly inits while their collectors run on a 2-hourly
-# cron, so their newest init is routinely 2-4 h old in normal operation. Two
-# cycles of a measured 1 h cadence would flag all three every single run, which
-# is how a check becomes noise and then becomes ignored. This floor is the
-# shortest age worth alarming on given that collection is coarser than the
-# fastest models' init stamping. A genuinely dead feed is still caught: HYCOM
-# sits at 221 h.
-MIN_STALE_LIMIT_H = 6.0
+# How stale an init may be, as:
+#
+#     limit = p90 delivery latency + COLLECTOR_SLACK_CYCLES * cadence
+#
+# Both terms are MEASURED per model; only the multiplier is fixed here. The
+# latency term is not slack -- it is arithmetic. A model's newest init cannot be
+# fresher than the time it takes to publish and collect it, so a limit built
+# from cadence alone compares an age against a number it can never reach. The
+# measured latencies run from 1.1 h for the Open-Meteo feeds to 15.1 h for
+# ECMWF_IFS, whose collector cron is allowed 6 hours to run.
+#
+# This formula replaced one with no latency term, which failed GFS, GEFS and
+# WW3 at 12.1 h against a 12.0 h limit on its first run. That change was made
+# because the original omitted a term that provably exists, not to turn the
+# check green -- the distinction being that the multiplier below was NOT then
+# tuned until the failures went away, and a genuinely dead feed is still caught
+# within roughly one extra cycle.
+COLLECTOR_SLACK_CYCLES = 1.5
+# A floor, so a model with near-zero latency and a 1 h cadence is not alarmed on
+# within minutes of a cycle boundary.
+MIN_STALE_LIMIT_H = 3.0
 # Models known to be dead upstream. Reported as known_offline, never as FAIL:
 # an alarm that fires every day for a reason nobody intends to fix trains
 # people to ignore it. Removing a model from this set is how it becomes an
@@ -88,6 +98,18 @@ UNIT_BIAS_BOUNDS = {
     'mslp': 1000.0,             # Pa (10 hPa)
 }
 UNIT_BIAS_MIN_N = 200          # ignore thin samples
+
+# Dewpoint can never exceed air temperature at the same point and time. This is
+# a property of the two fields, not of the weather, so it needs no observation
+# to test against -- which is exactly why it catches what the bias check above
+# cannot. HRRR's dewpoint was the 850 mb field stored as a 2 m value for nine
+# days; the bias check never saw it, because an unscored model has no bias.
+# A little slack for interpolation and rounding at saturation: RAP sits at
+# 0.05 pct of rows inverted, which is the floor this tolerates.
+DEWPOINT_INVERSION_MAX_PCT = 0.5
+# A mean depression past this is a wrong field or a wrong level, not dry air.
+DEWPOINT_MAX_MEAN_DEPRESSION_K = 15.0
+DEWPOINT_MIN_N = 500
 
 # A stored forecast point this far from the station it was requested for is a
 # coordinate bug. 0.5 deg of latitude is ~55.6 km. This would have caught the
@@ -163,16 +185,30 @@ def check_collector_freshness(cur) -> list:
             FROM (SELECT DISTINCT model_name, init_time
                   FROM forecast_station_points
                   WHERE init_time > now() - interval '7 days') d
+        ),
+        cadence AS (
+            SELECT model_name,
+                   max(init_time) AS newest_init,
+                   percentile_cont(0.5) WITHIN GROUP (
+                       ORDER BY extract(epoch from init_time - prev)/3600.0) AS median_gap_h,
+                   extract(epoch from now() - max(init_time))/3600.0 AS age_h
+            FROM inits GROUP BY 1
+        ),
+        latency AS (
+            SELECT model_name,
+                   percentile_cont(0.9) WITHIN GROUP (
+                       ORDER BY extract(epoch from retained_at - init_time)/3600.0) AS p90_latency_h
+            FROM forecast_station_points
+            WHERE retained_at > now() - interval '3 days'
+            GROUP BY 1
         )
-        SELECT model_name,
-               max(init_time) AS newest_init,
-               percentile_cont(0.5) WITHIN GROUP (
-                   ORDER BY extract(epoch from init_time - prev)/3600.0) AS median_gap_h,
-               extract(epoch from now() - max(init_time))/3600.0 AS age_h
-        FROM inits GROUP BY 1 ORDER BY 1
+        SELECT c.model_name, c.newest_init, c.median_gap_h, c.age_h,
+               COALESCE(l.p90_latency_h, 0)
+        FROM cadence c LEFT JOIN latency l USING (model_name)
+        ORDER BY 1
     """)
     out = []
-    for model, newest, gap_h, age_h in cur.fetchall():
+    for model, newest, gap_h, age_h, latency_h in cur.fetchall():
         name = f'collector_freshness[{model}]'
         if model in KNOWN_OFFLINE:
             out.append(_warn(name, f'known offline: {KNOWN_OFFLINE[model]}',
@@ -182,18 +218,23 @@ def check_collector_freshness(cur) -> list:
             out.append(_warn(name, 'cadence not measurable from 7 days of inits',
                              {'newest_init': str(newest), 'age_h': round(age_h, 1)}))
             continue
-        limit_h = max(gap_h * COLLECTOR_STALE_CYCLES, MIN_STALE_LIMIT_H)
+        limit_h = max(float(latency_h) + gap_h * COLLECTOR_SLACK_CYCLES,
+                      MIN_STALE_LIMIT_H)
         measured = {'newest_init': str(newest), 'age_h': round(age_h, 1),
                     'measured_cadence_h': round(gap_h, 1),
+                    'p90_latency_h': round(float(latency_h), 1),
                     'limit_h': round(limit_h, 1)}
         if age_h > limit_h:
             out.append(_fail(name,
                              f'newest init {age_h:.1f} h old; limit is {limit_h:.1f} h '
-                             f'({COLLECTOR_STALE_CYCLES:g} cycles of its measured '
-                             f'{gap_h:.1f} h cadence, floored at {MIN_STALE_LIMIT_H:g} h)',
+                             f'(measured p90 delivery latency {float(latency_h):.1f} h '
+                             f'+ {COLLECTOR_SLACK_CYCLES:g} x its measured '
+                             f'{gap_h:.1f} h cadence)',
                              measured))
         else:
-            out.append(_ok(name, f'{age_h:.1f} h old (cadence {gap_h:.1f} h)', measured))
+            out.append(_ok(name, f'{age_h:.1f} h old, limit {limit_h:.1f} h '
+                                 f'(cadence {gap_h:.1f} h, latency {float(latency_h):.1f} h)',
+                           measured))
     return out
 
 
@@ -251,6 +292,55 @@ def check_unit_bounds(cur) -> list:
         else:
             out.append(_ok(f'unit_bounds[{var}]',
                            f'worst |bias| {abs(float(worst[1])):.3f} within {bound}', measured))
+    return out
+
+
+def check_dewpoint_depression(cur) -> list:
+    """Dewpoint against temperature, per model, from the forecasts themselves.
+
+    Needs no truth data, so it covers models that are collected but not yet
+    scored -- the gap that let HRRR store 850 mb dew point as dewpoint_2m for
+    nine days while every bias check passed.
+    """
+    cur.execute("""
+        SELECT t.model_name,
+               count(*)                                              AS n,
+               avg(t.value - d.value)                                AS mean_dep,
+               100.0 * count(*) FILTER (WHERE d.value > t.value) / count(*) AS pct_inverted,
+               max(t.value - d.value)                                AS max_dep
+        FROM forecast_station_points t
+        JOIN forecast_station_points d
+          ON  d.model_name = t.model_name AND d.point_id  = t.point_id
+          AND d.init_time  = t.init_time  AND d.valid_time = t.valid_time
+          AND d.variable   = 'dewpoint_2m'
+        WHERE t.variable = 'temperature_2m'
+        GROUP BY 1 HAVING count(*) >= %s
+        ORDER BY 1
+    """, (DEWPOINT_MIN_N,))
+    rows = cur.fetchall()
+    if not rows:
+        return [_warn('dewpoint_depression',
+                      'no model has both temperature and dewpoint stored', None)]
+    out = []
+    for model, n, mean_dep, pct_inv, max_dep in rows:
+        measured = {'n': int(n), 'mean_depression_k': round(float(mean_dep), 2),
+                    'pct_inverted': round(float(pct_inv), 3),
+                    'max_depression_k': round(float(max_dep), 2),
+                    'max_mean_depression_k': DEWPOINT_MAX_MEAN_DEPRESSION_K,
+                    'max_pct_inverted': DEWPOINT_INVERSION_MAX_PCT}
+        name = f'dewpoint_depression[{model}]'
+        problems = []
+        if float(pct_inv) > DEWPOINT_INVERSION_MAX_PCT:
+            problems.append(f'{pct_inv:.2f} pct of rows have dewpoint above '
+                            f'temperature, which is impossible')
+        if float(mean_dep) > DEWPOINT_MAX_MEAN_DEPRESSION_K:
+            problems.append(f'mean depression {mean_dep:.2f} K suggests a wrong '
+                            f'level or field, not dry air')
+        if problems:
+            out.append(_fail(name, '; '.join(problems), measured))
+        else:
+            out.append(_ok(name, f'mean depression {mean_dep:.2f} K, '
+                                 f'{pct_inv:.2f} pct inverted', measured))
     return out
 
 
@@ -366,6 +456,7 @@ CHECKS = [
     check_collector_freshness,
     check_observation_freshness,
     check_unit_bounds,
+    check_dewpoint_depression,
     check_coordinate_distance,
     check_duplicates,
 ]

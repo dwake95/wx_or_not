@@ -116,6 +116,87 @@ def get_latest_hrrr_cycle() -> Tuple[datetime, int]:
     return cycle_date, cycle_hour
 
 
+# --------------------------------------------------------------------------
+# GRIB message -> canonical variable
+#
+# The NOMADS filter takes the CROSS PRODUCT of the var_ and lev_ selections, so
+# a download carries every requested variable at every requested level, not
+# just the pairing that was intended. Any mapping done by shortName alone will
+# therefore pick up the wrong altitude sooner or later.
+#
+# This is not hypothetical. DPT was mapped by shortName, and because lev_850_mb
+# is requested for the pressure variables, every download returned BOTH
+# ('2d', heightAboveGround, 2), the 2 m dewpoint that was wanted, AND
+# ('dpt', isobaricInhPa, 850), the 850 mb dew point. Both were stored as
+# dewpoint_2m. Verified against hrrr.t16z.wrfsfcf01 on 2026-12-15: 17 messages
+# returned, those two among them. In the stored series that left a mean
+# dewpoint depression of 19.30 K against HRRR's own 2 m temperature, 3,156 rows
+# (20.5 pct) with a depression over 30 K, and 551 rows where the dewpoint
+# exceeded the temperature, which is impossible. RAP, on the same NCEP
+# pathway but without the 850 mb request, sits at 6.50 K.
+
+# Variables that must match an exact (shortName, typeOfLevel, level). Anything
+# whose shortName appears here but at another level is DROPPED, never stored.
+STRICT_LEVEL_MAP = {
+    ('gust', 'surface', 0): 'wind_gust_10m',
+    ('2r', 'heightAboveGround', 2): 'relative_humidity_2m',
+    ('r', 'heightAboveGround', 2): 'relative_humidity_2m',
+    ('tcc', 'atmosphere', 0): 'cloud_cover',
+    # Dewpoint joined this map on 2026-12-15, for the reason above.
+    ('2d', 'heightAboveGround', 2): 'dewpoint_2m',
+    ('dpt', 'heightAboveGround', 2): 'dewpoint_2m',
+}
+
+# The shortNames owned by STRICT_LEVEL_MAP.
+STRICT_NAMES = {k[0] for k in STRICT_LEVEL_MAP}
+
+# Pressure-level variables, keyed by (shortName, level).
+PRESSURE_VAR_MAP = {
+    ('t', 850): 'temperature_850mb',
+}
+
+# Everything else, keyed by shortName alone. A name belongs here only when it
+# is unambiguous across every level this collector requests.
+VAR_MAP = {
+    '2t': 'temperature_2m',
+    't2m': 'temperature_2m',
+    '10u': 'u_wind_10m',
+    'u10': 'u_wind_10m',
+    '10v': 'v_wind_10m',
+    'v10': 'v_wind_10m',
+    'mslma': 'mslp',
+    'prmsl': 'mslp',
+    'msl': 'mslp',
+    'pwat': 'precipitable_water',
+    'cape': 'cape',
+    'tp': 'total_precipitation',
+    'apcpsfc': 'total_precipitation',
+    'vis': 'visibility',
+}
+
+
+def resolve_variable(short_name: str, type_of_level: str,
+                     level: int) -> Optional[str]:
+    """The canonical variable for one GRIB message, or None to drop it.
+
+    Order matters: the exact-level map is consulted first, and a shortName it
+    owns at any other level is dropped rather than falling through to the
+    by-name map. That fall-through is what stored 850 mb dew point as a 2 m
+    value.
+    """
+    strict = STRICT_LEVEL_MAP.get((short_name, type_of_level, level))
+    if strict is not None:
+        return strict
+    if short_name in STRICT_NAMES:
+        # Right variable, wrong level. Storing it would corrupt the canonical
+        # series silently, which is worse than having no value at all.
+        return None
+    pressure = PRESSURE_VAR_MAP.get((short_name, level))
+    if pressure is not None:
+        return pressure
+    return VAR_MAP.get(short_name)
+
+
 def build_hrrr_url(cycle_date: datetime, cycle_hour: int, forecast_hour: int,
                    region: Dict[str, float]) -> str:
     """
@@ -220,76 +301,17 @@ def process_hrrr_grib(grib_path: Path, region_name: str) -> List[Dict]:
 
         records = []
 
-        # Variable name mapping from GRIB short names to our standard names
-        var_map = {
-            '2t': 'temperature_2m',
-            't2m': 'temperature_2m',
-            '10u': 'u_wind_10m',
-            'u10': 'u_wind_10m',
-            '10v': 'v_wind_10m',
-            'v10': 'v_wind_10m',
-            'mslma': 'mslp',
-            'prmsl': 'mslp',
-            'msl': 'mslp',
-            'pwat': 'precipitable_water',
-            'cape': 'cape',
-            'dpt': 'dewpoint_2m',
-            '2d': 'dewpoint_2m',
-            'tp': 'total_precipitation',
-            'apcpsfc': 'total_precipitation',
-            'vis': 'visibility',
-        }
-
-        # Build a level-aware map for pressure-level variables
-        pressure_var_map = {
-            ('t', 850): 'temperature_850mb',
-        }
-
-        # Variables that must match a specific level, keyed by
-        # (shortName, typeOfLevel, level). RH and TCDC both appear at several
-        # levels in the HRRR surface file -- RH at the 0C isotherm and the
-        # highest tropospheric freezing level, TCDC at the boundary layer --
-        # and the lev_ selections in the download URL are shared across every
-        # requested variable, so an exact level match is the only safe filter.
-        # Mapping these by shortName alone would silently store a freezing
-        # level humidity as a 2 m observation-comparable value.
-        strict_level_map = {
-            ('gust', 'surface', 0): 'wind_gust_10m',
-            ('2r', 'heightAboveGround', 2): 'relative_humidity_2m',
-            ('r', 'heightAboveGround', 2): 'relative_humidity_2m',
-            ('tcc', 'atmosphere', 0): 'cloud_cover',
-        }
-
-        # The shortNames owned by strict_level_map. A message with one of these
-        # names at any other level is dropped rather than stored.
-        strict_names = {k[0] for k in strict_level_map}
-
-        # GRIB percent -> our canonical 0-1 fraction, matching the METAR
-        # sky-cover mapping on the truth side.
         SCALE = {'cloud_cover': 0.01}
 
         # Process each GRIB message (variable)
         for grb in grbs:
             short_name = grb.shortName
 
-            # Check the strict level map first, then pressure levels
-            strict_key = (short_name, grb.typeOfLevel, grb.level)
-            pressure_key = (short_name, grb.level)
-            if strict_key in strict_level_map:
-                var_name = strict_level_map[strict_key]
-            elif short_name in strict_names:
-                # Right variable, wrong level. Dropping it is correct: storing
-                # it would corrupt the canonical series silently.
+            var_name = resolve_variable(short_name, grb.typeOfLevel, grb.level)
+            if var_name is None:
                 logger.debug(
-                    f"Skipping {short_name} at {grb.typeOfLevel}:{grb.level} "
-                    f"-- not the level this variable is canonically defined at")
-                continue
-            elif pressure_key in pressure_var_map:
-                var_name = pressure_var_map[pressure_key]
-            elif short_name in var_map:
-                var_name = var_map[short_name]
-            else:
-                logger.debug(f"Skipping variable {short_name} ({grb.name})")
+                    f"Skipping {short_name} ({grb.name}) at "
+                    f"{grb.typeOfLevel}:{grb.level}")
                 continue
 
             logger.info(f"Processing {grb.name} ({short_name}) at {grb.level} {grb.typeOfLevel}")
