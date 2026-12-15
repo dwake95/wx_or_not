@@ -92,5 +92,10 @@ def blend(df: pd.DataFrame) -> pd.DataFrame:
     out['forecast_value'] = out.wf_sum / out.w_sum
     keep = ['station_id', 'source', 'valid_time', 'lead_time_hours', 'decision_time', 'observed_value']
     out = out.join(g[keep].first())
-    out['weights'] = g.apply(lambda x: dict(zip(x.canonical_model, np.round(x.w / x.w.sum(), 4))))
+    # Built per group, not with groupby.apply: pandas 3 expands a returned dict into columns, and
+    # an empty frame makes apply return a frame (N6 bug, 2026-12-14).
+    out['weights'] = pd.Series({k: dict(zip(x.canonical_model, np.round(x.w / x.w.sum(), 4))) for k, x in g},
+                               dtype=object)
+    if out.empty:
+        out['weights'] = pd.Series(dtype=object)
     return out.reset_index()

@@ -44,7 +44,7 @@ def lead_bin(h):
 
 
 def km(a, b):
-    la1, lo1, la2, lo2 = map(np.radians, (a[0], a[1], b[0], b[1]))
+    la1, lo1, la2, lo2 = map(np.radians, (a['lat'], a['lon'], b['lat'], b['lon']))  # by label (pandas 3)
     h = np.sin((la2 - la1) / 2) ** 2 + np.cos(la1) * np.cos(la2) * np.sin((lo2 - lo1) / 2) ** 2
     return 6371.0 * 2 * np.arcsin(np.sqrt(h))
 
