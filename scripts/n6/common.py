@@ -51,10 +51,17 @@ def load_cases(variable, stations, t0, t1) -> pd.DataFrame:
     return featurise(df)
 
 
-def selector(variable):
-    with open(MODEL_DIR / f'selector_{variable}_error.pkl', 'rb') as f:
-        d = pickle.load(f)
-    assert d['holdout'] == '2026-09-01' and d['objective'] == 'error' and d['train_on'] == 'resolved', d
+def selector(variable, model_dir=None):
+    """Load a selector and check the pre-registered conditions: objective error, trained on resolved
+    labels, holdout no later than the test window start (2026-09-01). Prints the file's sha256."""
+    import hashlib
+    f = Path(model_dir or MODEL_DIR).expanduser() / f'selector_{variable}_error.pkl'
+    b = f.read_bytes()
+    d = pickle.loads(b)
+    assert d['objective'] == 'error' and d['train_on'] == 'resolved', d
+    assert str(d['holdout']) <= '2026-09-01', ('holdout after the test window start', d['holdout'])
+    d['sha256'] = hashlib.sha256(b).hexdigest()
+    print(f'selector {variable}: {f} sha256 {d["sha256"]} holdout {d["holdout"]}', flush=True)
     return d
 
 

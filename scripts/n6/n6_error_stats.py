@@ -62,12 +62,12 @@ def check_stations(stations):
     return dist
 
 
-def arm_errors(arm, v, stations, t0, t1):
+def arm_errors(arm, v, stations, t0, t1, model_dir=None):
     df = load_cases(v, stations, t0, t1)
     if arm == 'gfs':
         x = df[df.canonical_model == 'GFS']
     elif arm == 'selector':
-        x = pick(score(df, selector(v)))
+        x = pick(score(df, selector(v, model_dir)))
     else:
         x = blend(df)
     x = x[['station_id', 'valid_time', 'lead_time_hours', 'forecast_value', 'observed_value']].copy()
@@ -94,11 +94,12 @@ def main() -> int:
     ap.add_argument('--t0', default='2026-09-01')
     ap.add_argument('--t1', default='2026-12-01')
     ap.add_argument('--out', required=True)
+    ap.add_argument('--model-dir', default=None, help='selector directory (arm selector only)')
     a = ap.parse_args()
     stations = a.stations.split(',')
     dist = check_stations(stations)
     key = MODEL_KEY[a.arm]
-    E = {v: arm_errors(a.arm, v, stations, a.t0, a.t1) for v in VARIABLES}
+    E = {v: arm_errors(a.arm, v, stations, a.t0, a.t1, a.model_dir) for v in VARIABLES}
     stats, corrs = [], []
     for v, x in E.items():
         for b in LEAD_BINS:
