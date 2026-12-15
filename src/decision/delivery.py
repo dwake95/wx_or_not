@@ -90,7 +90,8 @@ class DeliveryModule:
         emoji = {
             'GO': '🟢',
             'CAUTION': '🟡',
-            'NO-GO': '🔴'
+            'NO-GO': '🔴',
+            'UNKNOWN': '⚪',
         }.get(decision, '⚪')
 
         return f"{emoji} {decision}: {operation_name} - {lead_hours}hr Forecast"
@@ -134,7 +135,8 @@ class DeliveryModule:
         color_map = {
             'GO': {'bg': '#28a745', 'text': '#ffffff', 'emoji': '🟢'},
             'CAUTION': {'bg': '#ffc107', 'text': '#000000', 'emoji': '🟡'},
-            'NO-GO': {'bg': '#dc3545', 'text': '#ffffff', 'emoji': '🔴'}
+            'NO-GO': {'bg': '#dc3545', 'text': '#ffffff', 'emoji': '🔴'},
+            'UNKNOWN': {'bg': '#6c757d', 'text': '#ffffff', 'emoji': '⚪'},
         }
         colors = color_map.get(decision, {'bg': '#6c757d', 'text': '#ffffff', 'emoji': '⚪'})
 
@@ -144,13 +146,17 @@ class DeliveryModule:
             var_name = self._humanize_variable_name(var['variable'])
             forecast_val = var['forecast']
             units = var['units']
-            status = var.get('status', 'GO')
+            # Defaulted to 'GO' here, which rendered a green badge for a
+            # variable whose status was absent -- the same failure as the
+            # engine's GO-from-nothing, carried into what the customer reads.
+            status = var.get('status') or 'UNKNOWN'
 
             status_badge = {
                 'GO': '<span style="background: #28a745; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px;">GO</span>',
                 'CAUTION': '<span style="background: #ffc107; color: black; padding: 2px 8px; border-radius: 4px; font-size: 11px;">CAUTION</span>',
-                'NO-GO': '<span style="background: #dc3545; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px;">NO-GO</span>'
-            }.get(status, '')
+                'NO-GO': '<span style="background: #dc3545; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px;">NO-GO</span>',
+                'UNKNOWN': '<span style="background: #6c757d; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px;">NOT CHECKED</span>',
+            }.get(status, '<span style="background: #6c757d; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px;">NOT CHECKED</span>')
 
             conditions_rows += f"""
                 <tr>

@@ -20,8 +20,16 @@ import anthropic
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.utils.database import get_db_connection
-from src.ml.model_recommender import recommend
+from src.ml import selector_service
 from src.config.settings import settings
+
+# Returned when no configured threshold could be evaluated. It is NOT "GO".
+# The version this replaced returned {"decision": "GO", "confidence": "HIGH",
+# "all_variables": []} whenever every lookup failed, which it always did,
+# because it asked model_forecasts for a model named GFS_0.25 that the
+# recommender only produced as a fallback. A crane operator cannot tell that
+# GO apart from one earned by checking the wind.
+UNKNOWN = "UNKNOWN"
 
 
 class DecisionEngine:
@@ -82,70 +90,117 @@ class DecisionEngine:
                 "warning": "No operational thresholds configured"
             }
 
-        # Get region from lat/lon
-        region = self._classify_region(location['lat'], location['lon'])
+        # Resolve the customer's site to the nearest verified station. The
+        # selector is station-keyed because lattice_model_error_stats is
+        # measured per station; the region strings the old recommender took
+        # ('southern_ca' and friends) are not a key of any statistic here.
+        station_id, station_km = self._resolve_station(location)
+        if station_id is None:
+            return {
+                "decision": UNKNOWN,
+                "confidence": "NONE",
+                "triggering_variables": [],
+                "all_variables": [],
+                "unevaluated": [{"variable": t["variable"],
+                                 "reason": "no verified station near this location"}
+                                for t in thresholds],
+                "recommended_model": None,
+                "valid_time": valid_time.isoformat(),
+                "lead_time_hours": lead_time_hours,
+                "warning": (
+                    f"No station in lattice_stations within "
+                    f"{self.MAX_STATION_KM} km of "
+                    f"{location['lat']:.4f},{location['lon']:.4f}"),
+            }
 
         # Evaluate each threshold
         threshold_results = []
         all_variables = []
+        unevaluated = []
         worst_decision = "GO"
         worst_confidence = "HIGH"
         recommended_models = {}
 
         for threshold in thresholds:
             variable = threshold['variable']
+            t_units = threshold.get('units')
 
-            # Get model recommendation for this variable
-            recommendation = recommend(
-                region=region,
-                variable=variable,
-                lead_hours=lead_time_hours
-            )
-            recommended_model = recommendation.get('recommended_model', 'GFS_0.25')
-            model_confidence = recommendation.get('confidence', 0.5)
-            recommended_models[variable] = recommended_model
-
-            # Get forecast value from database
-            forecast_value = self._get_forecast_value(
-                model_name=recommended_model,
-                variable=variable,
-                location=location,
-                valid_time=valid_time,
-                lead_time_hours=lead_time_hours
-            )
-
-            if forecast_value is None:
-                logger.warning(f"No forecast value for {variable} from {recommended_model}")
+            # The conversion is resolved BEFORE the forecast is fetched, so a
+            # threshold whose units cannot be reconciled is reported as
+            # unevaluated rather than compared against a number in another
+            # unit. operational_thresholds is stated in the customer's working
+            # units (mph, degF, in/hr); serving returns canonical SI.
+            conv = self._threshold_conversion(variable, t_units)
+            if conv is None:
+                unevaluated.append({
+                    "variable": variable, "units": t_units,
+                    "reason": f"no conversion to {t_units!r} for {variable}",
+                })
+                logger.warning(f"{variable}: no canonical->{t_units} conversion; "
+                               f"threshold not evaluated")
                 continue
 
-            # Get ensemble spread for uncertainty
-            ensemble_spread = self._get_ensemble_spread(
-                variable=variable,
-                location=location,
-                valid_time=valid_time,
-                lead_time_hours=lead_time_hours
-            )
+            try:
+                pick = selector_service.select(
+                    variable=variable, station_id=station_id,
+                    valid_time=valid_time)
+            except FileNotFoundError:
+                unevaluated.append({"variable": variable,
+                                    "reason": "no trained selector"})
+                continue
+            except Exception as e:
+                # A failure to select is reported, never swallowed into a GO.
+                unevaluated.append({"variable": variable,
+                                    "reason": f"selection failed: {e}"})
+                logger.error(f"{variable}: selection failed: {e}")
+                continue
 
-            # Evaluate threshold
+            if pick.get('status') != 'ok':
+                unevaluated.append({"variable": variable,
+                                    "reason": pick.get('status', 'no pick')})
+                continue
+
+            recommended_model = pick['recommended_model']
+            recommended_models[variable] = recommended_model
+
+            # The bias-corrected value is what gets compared, not the raw one.
+            # The correction is the measured mean error of this model at this
+            # station and lead, so comparing the raw value against an
+            # operational limit discards the one thing the system verified.
+            scale, offset = conv
+            forecast_value = pick['corrected_value'] * scale + offset
+            band_low = (pick['band_low'] * scale + offset
+                        if pick.get('band_low') is not None else None)
+            band_high = (pick['band_high'] * scale + offset
+                         if pick.get('band_high') is not None else None)
+
             decision, confidence, status_detail = self._evaluate_threshold(
                 forecast_value=forecast_value,
                 threshold=threshold,
-                ensemble_spread=ensemble_spread,
-                model_confidence=model_confidence
+                band_low=band_low,
+                band_high=band_high,
             )
 
             result = {
                 "variable": variable,
-                "forecast": forecast_value,
+                "forecast": round(forecast_value, 2),
+                "raw_forecast": round(pick['forecast_value'] * scale + offset, 2),
+                "bias_corrected": pick.get('bias_scope') in ('local', 'pooled'),
+                "bias_scope": pick.get('bias_scope'),
+                "band_low": None if band_low is None else round(band_low, 2),
+                "band_high": None if band_high is None else round(band_high, 2),
                 "threshold_caution_min": threshold.get('caution_min'),
                 "threshold_caution_max": threshold.get('caution_max'),
                 "threshold_nogo_min": threshold.get('nogo_min'),
                 "threshold_nogo_max": threshold.get('nogo_max'),
-                "units": threshold.get('units', ''),
+                "units": t_units,
                 "status": decision,
                 "detail": status_detail,
-                "ensemble_spread": ensemble_spread,
-                "model": recommended_model
+                "model": recommended_model,
+                "marginal": pick.get('marginal'),
+                "station_id": station_id,
+                "station_km": round(station_km, 1),
+                "stats_as_of": pick.get('stats_as_of'),
             }
 
             all_variables.append(result)
@@ -160,29 +215,141 @@ class DecisionEngine:
                 worst_confidence = confidence
                 threshold_results.append(result)
 
+        # A decision drawn from nothing is not a GO. This is the guard the old
+        # version lacked: its loop `continue`d past every failed lookup and
+        # fell through to its initialised worst_decision of "GO" at "HIGH".
+        if not all_variables:
+            return {
+                "decision": UNKNOWN,
+                "confidence": "NONE",
+                "triggering_variables": [],
+                "all_variables": [],
+                "unevaluated": unevaluated,
+                "recommended_model": None,
+                "valid_time": valid_time.isoformat(),
+                "lead_time_hours": lead_time_hours,
+                "station_id": station_id,
+                "warning": (
+                    f"None of {len(thresholds)} configured thresholds could be "
+                    f"evaluated; this is not a GO"),
+            }
+
         # Pick primary model (most commonly recommended)
         primary_model = max(set(recommended_models.values()),
-                           key=list(recommended_models.values()).count) if recommended_models else "GFS_0.25"
+                           key=list(recommended_models.values()).count) if recommended_models else None
+
+        # A partial evaluation cannot be delivered at full confidence: some
+        # operational limit was not checked at all.
+        if unevaluated and worst_confidence == "HIGH":
+            worst_confidence = "MEDIUM"
 
         return {
             "decision": worst_decision,
             "confidence": worst_confidence,
             "triggering_variables": threshold_results,
             "all_variables": all_variables,
+            "unevaluated": unevaluated,
             "recommended_model": primary_model,
             "valid_time": valid_time.isoformat(),
-            "lead_time_hours": lead_time_hours
+            "lead_time_hours": lead_time_hours,
+            "station_id": station_id,
+            "station_km": round(station_km, 1),
         }
+
+    # Beyond this, the nearest verified station is not representative enough of
+    # the customer's site to carry an operational limit.
+    MAX_STATION_KM = 50.0
+
+    def _resolve_station(self, location: Dict[str, Any]) -> Tuple[Optional[str], float]:
+        """
+        Nearest station that the verification path actually scores.
+
+        ASOS_HINDCAST rows are excluded: they are the historical reanalysis
+        series used to build the hindcast lattice and carry no live forecast,
+        and they sit at the same coordinates as their METAR twin (SAN and KSAN
+        are both 32.7339,-117.1845), so taking the nearest row without
+        filtering picks one of the pair arbitrarily.
+        """
+        try:
+            with get_db_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("""
+                        SELECT station_id,
+                               6371.0 * acos(LEAST(1.0,
+                                   cos(radians(%(lat)s)) * cos(radians(lat))
+                                 * cos(radians(lon) - radians(%(lon)s))
+                                 + sin(radians(%(lat)s)) * sin(radians(lat))
+                               )) AS km
+                        FROM lattice_stations
+                        WHERE obs_type <> 'ASOS_HINDCAST'
+                        ORDER BY km
+                        LIMIT 1
+                    """, {'lat': location['lat'], 'lon': location['lon']})
+                    row = cur.fetchone()
+        except Exception as e:
+            logger.error(f"Station resolution failed: {e}")
+            return None, float('inf')
+
+        if not row or row[1] is None or float(row[1]) > self.MAX_STATION_KM:
+            return None, float('inf') if not row else float(row[1])
+        return row[0], float(row[1])
+
+    def _threshold_conversion(self, variable: str,
+                              units: Optional[str]) -> Optional[Tuple[float, float]]:
+        """
+        (scale, offset) carrying a canonical value into the threshold's units,
+        or None when the pair is not mapped.
+
+        None means "refuse to evaluate", never "assume identity". An assumed
+        identity is what compared 35 mph against metres per second.
+        """
+        if units is None:
+            return None
+        try:
+            with get_db_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("""
+                        SELECT scale, add_offset FROM threshold_unit_norm
+                        WHERE variable = %s AND threshold_unit = %s
+                    """, (variable, units))
+                    row = cur.fetchone()
+        except Exception as e:
+            logger.error(f"Threshold unit lookup failed: {e}")
+            return None
+        return (float(row[0]), float(row[1])) if row else None
 
     def _evaluate_threshold(
         self,
         forecast_value: float,
         threshold: Dict[str, Any],
-        ensemble_spread: Optional[float],
-        model_confidence: float
+        band_low: Optional[float],
+        band_high: Optional[float],
     ) -> Tuple[str, str, str]:
         """
-        Evaluate a single threshold.
+        Evaluate one threshold against the corrected forecast and its verified
+        band.
+
+        band_low/band_high are the q05/q95 of this model's measured error at
+        this station and lead, taken from lattice_model_error_stats and carried
+        into the threshold's units by the caller. They are a measurement, so
+        the limit is compared against them directly:
+
+            central estimate past the limit      -> that decision, HIGH
+            limit falls inside the verified band -> that decision, MEDIUM
+            neither                              -> GO
+
+        What this replaces was
+            uncertainty_factor = 1.0 + ensemble_spread * 0.1
+            adjusted_max = nogo_max / uncertainty_factor
+            adjusted_min = nogo_min * uncertainty_factor
+        which had two defects beyond the arbitrary 0.1. It used ensemble
+        spread, which measures how much the models disagree, in place of error,
+        which measures how wrong they have actually been -- the system now
+        verifies the latter. And scaling a MINIMUM multiplicatively moves it
+        the wrong way whenever the limit is negative: a -5 degC no-go floor
+        became -6 degC under a 1.2 factor, loosening the limit precisely when
+        uncertainty said to tighten it. Comparing against a band has no sign
+        behaviour to get wrong.
 
         Returns:
             (decision, confidence, detail_message)
@@ -191,47 +358,64 @@ class DecisionEngine:
         nogo_max = threshold.get('nogo_max')
         caution_min = threshold.get('caution_min')
         caution_max = threshold.get('caution_max')
+        units = threshold.get('units', '')
 
-        # Account for uncertainty - widen the uncertainty band if ensemble spread is high
-        uncertainty_factor = 1.0
-        if ensemble_spread is not None and ensemble_spread > 0:
-            # If spread is high, be more conservative
-            uncertainty_factor = 1.0 + (ensemble_spread * 0.1)
+        verified = band_low is not None and band_high is not None
+        # Without a verified band there is no measured uncertainty to reason
+        # with, so the central estimate is all there is and the confidence says
+        # so. It is not downgraded to a guess, and no band is invented.
+        hi = band_high if verified else forecast_value
+        lo = band_low if verified else forecast_value
+        inside = "MEDIUM" if verified else "LOW"
 
-        # Account for model confidence
-        if model_confidence < 0.6:
-            uncertainty_factor *= 1.2
+        def _d(label, value):
+            return f"{label} ({value:g}{' ' + units if units else ''})"
 
-        # Check NO-GO thresholds first
-        if nogo_min is not None:
-            # Apply uncertainty - lower the threshold slightly
-            adjusted_min = nogo_min * uncertainty_factor
-            if forecast_value < adjusted_min:
-                confidence = "HIGH" if uncertainty_factor < 1.1 else "MEDIUM"
-                return "NO-GO", confidence, f"Below minimum threshold ({nogo_min:.1f})"
-
+        # NO-GO first: it is the stronger claim and must not be masked by a
+        # CAUTION band that also happens to be crossed.
         if nogo_max is not None:
-            # Apply uncertainty - lower the threshold slightly
-            adjusted_max = nogo_max / uncertainty_factor
-            if forecast_value > adjusted_max:
-                confidence = "HIGH" if uncertainty_factor < 1.1 else "MEDIUM"
-                return "NO-GO", confidence, f"Above maximum threshold ({nogo_max:.1f})"
+            if forecast_value > nogo_max:
+                return ("NO-GO", "HIGH" if verified else "LOW",
+                        f"Above {_d('maximum threshold', nogo_max)}")
+            if hi > nogo_max:
+                return ("NO-GO", inside,
+                        f"Verified 95th-percentile error reaches "
+                        f"{hi:.1f}{' ' + units if units else ''}, above "
+                        f"{_d('maximum threshold', nogo_max)}")
 
-        # Check CAUTION thresholds
-        if caution_min is not None:
-            adjusted_min = caution_min * uncertainty_factor
-            if forecast_value < adjusted_min:
-                confidence = "MEDIUM" if uncertainty_factor < 1.1 else "LOW"
-                return "CAUTION", confidence, f"Approaching minimum threshold ({caution_min:.1f})"
+        if nogo_min is not None:
+            if forecast_value < nogo_min:
+                return ("NO-GO", "HIGH" if verified else "LOW",
+                        f"Below {_d('minimum threshold', nogo_min)}")
+            if lo < nogo_min:
+                return ("NO-GO", inside,
+                        f"Verified 5th-percentile error reaches "
+                        f"{lo:.1f}{' ' + units if units else ''}, below "
+                        f"{_d('minimum threshold', nogo_min)}")
 
         if caution_max is not None:
-            adjusted_max = caution_max / uncertainty_factor
-            if forecast_value > adjusted_max:
-                confidence = "MEDIUM" if uncertainty_factor < 1.1 else "LOW"
-                return "CAUTION", confidence, f"Approaching maximum threshold ({caution_max:.1f})"
+            if forecast_value > caution_max:
+                return ("CAUTION", "HIGH" if verified else "LOW",
+                        f"Above {_d('caution threshold', caution_max)}")
+            if hi > caution_max:
+                return ("CAUTION", inside,
+                        f"Verified band reaches "
+                        f"{hi:.1f}{' ' + units if units else ''}, above "
+                        f"{_d('caution threshold', caution_max)}")
 
-        # All clear
-        return "GO", "HIGH", "Within safe operating range"
+        if caution_min is not None:
+            if forecast_value < caution_min:
+                return ("CAUTION", "HIGH" if verified else "LOW",
+                        f"Below {_d('caution threshold', caution_min)}")
+            if lo < caution_min:
+                return ("CAUTION", inside,
+                        f"Verified band reaches "
+                        f"{lo:.1f}{' ' + units if units else ''}, below "
+                        f"{_d('caution threshold', caution_min)}")
+
+        return ("GO", "HIGH" if verified else "LOW",
+                "Within safe operating range" if verified else
+                "Within safe operating range (no verified error band at this lead)")
 
     def generate_explanation(
         self,
@@ -477,91 +661,6 @@ Rules:
         except Exception as e:
             logger.error(f"Failed to get thresholds: {e}")
         return []
-
-    def _get_forecast_value(
-        self,
-        model_name: str,
-        variable: str,
-        location: Dict[str, Any],
-        valid_time: datetime,
-        lead_time_hours: int
-    ) -> Optional[float]:
-        """Get forecast value from model_forecasts table."""
-        try:
-            with get_db_connection() as conn:
-                with conn.cursor() as cur:
-                    # Find closest grid point and time
-                    cur.execute("""
-                        SELECT value
-                        FROM model_forecasts
-                        WHERE model_name = %s
-                          AND variable = %s
-                          AND valid_time BETWEEN %s - INTERVAL '30 minutes'
-                                             AND %s + INTERVAL '30 minutes'
-                          AND ABS(location_lat - %s) < 0.5
-                          AND ABS(location_lon - %s) < 0.5
-                        ORDER BY ABS(EXTRACT(EPOCH FROM (valid_time - %s))),
-                                 (POW(location_lat - %s, 2) + POW(location_lon - %s, 2))
-                        LIMIT 1
-                    """, (
-                        model_name, variable, valid_time, valid_time,
-                        location['lat'], location['lon'],
-                        valid_time, location['lat'], location['lon']
-                    ))
-                    row = cur.fetchone()
-                    return float(row[0]) if row else None
-        except Exception as e:
-            logger.error(f"Failed to get forecast value: {e}")
-        return None
-
-    def _get_ensemble_spread(
-        self,
-        variable: str,
-        location: Dict[str, Any],
-        valid_time: datetime,
-        lead_time_hours: int
-    ) -> Optional[float]:
-        """Get ensemble spread (standard deviation across models)."""
-        try:
-            with get_db_connection() as conn:
-                with conn.cursor() as cur:
-                    # Get all model forecasts for this variable/time/location
-                    cur.execute("""
-                        SELECT STDDEV(value)
-                        FROM model_forecasts
-                        WHERE variable = %s
-                          AND valid_time BETWEEN %s - INTERVAL '30 minutes'
-                                             AND %s + INTERVAL '30 minutes'
-                          AND ABS(location_lat - %s) < 0.5
-                          AND ABS(location_lon - %s) < 0.5
-                        GROUP BY valid_time
-                        ORDER BY ABS(EXTRACT(EPOCH FROM (valid_time - %s)))
-                        LIMIT 1
-                    """, (
-                        variable, valid_time, valid_time,
-                        location['lat'], location['lon'],
-                        valid_time
-                    ))
-                    row = cur.fetchone()
-                    return float(row[0]) if row and row[0] else None
-        except Exception as e:
-            logger.error(f"Failed to get ensemble spread: {e}")
-        return None
-
-    def _classify_region(self, lat: float, lon: float) -> str:
-        """Classify a lat/lon point into a region."""
-        region_bounds = {
-            'southern_ca': (30.0, 36.0, -122.0, -114.0),
-            'colorado': (37.0, 42.0, -110.0, -104.0),
-            'great_lakes': (40.0, 48.0, -92.0, -78.0),
-            'gulf_coast': (26.0, 32.0, -98.0, -87.0),
-            'pacific_nw': (43.0, 50.0, -128.0, -120.0),
-        }
-        for name, (lat_min, lat_max, lon_min, lon_max) in region_bounds.items():
-            if lat_min <= lat <= lat_max and lon_min <= lon <= lon_max:
-                return name
-        return 'southern_ca'  # default
-
 
 def main():
     """CLI test entry point."""
