@@ -92,9 +92,17 @@ SELECT
 FROM lattice_cases c
 JOIN lattice_scores s USING (case_id)
 LEFT JOIN model_identity mi ON mi.model_name = s.model_name
-WHERE c.canon_variable = %s
+WHERE c.canon_variable = %(variable)s
   AND s.absolute_error IS NOT NULL
   AND s.error IS NOT NULL
+  -- A nightly run only needs the days whose observations can still change.
+  -- Passing obs_from NULL rebuilds the whole history, which is what a first
+  -- build or a backfill after a collector fix wants.
+  -- Expressed as a half-open range on valid_time rather than a cast of it,
+  -- so the partition pruning and the index on valid_time both apply. Casting
+  -- to ::date first hides the bound from the planner and forces a full scan.
+  AND (%(obs_from)s::date IS NULL
+       OR c.valid_time >= (%(obs_from)s::date)::timestamp AT TIME ZONE 'UTC')
 GROUP BY 1,2,3,4,5
 ON CONFLICT (canonical_model, canon_variable, station_id, lead_bucket, obs_date)
 DO UPDATE SET n = EXCLUDED.n,
@@ -105,15 +113,21 @@ DO UPDATE SET n = EXCLUDED.n,
 """
 
 
-def build_station_daily(conn, variables) -> int:
+def build_station_daily(conn, variables, obs_from=None) -> int:
     """Per-model error sums by site and observed day. The station-level twin of
     lattice_model_daily, which is pooled over sites and so cannot support a
-    local bias correction."""
+    local bias correction.
+
+    obs_from limits the rebuild to observed days at or after that date. The
+    full-history rebuild costs ~4 minutes per variable, which is wasted nightly
+    when only the last few days can still gain pairs; it is still the right
+    thing after a collector fix changes old values."""
     total = 0
     with conn.cursor() as cur:
         _session(cur)
         for variable in variables:
-            cur.execute(STATION_DAILY_SQL, (variable,))
+            cur.execute(STATION_DAILY_SQL, {'variable': variable,
+                                            'obs_from': obs_from})
             logger.info(f"  {variable}: {cur.rowcount:,} site-day-rows")
             total += cur.rowcount
             conn.commit()
@@ -343,6 +357,9 @@ def main():
                    help='bias and sigma only; makes a historical backfill practical')
     p.add_argument('--from-date', default=None,
                    help='with --stats, build every decision date from here to --as-of')
+    p.add_argument('--obs-days', type=int, default=None,
+                   help='with --station-daily, only rebuild observed days in '
+                        'the last N days (default: whole history)')
     p.add_argument('--report', action='store_true')
     p.add_argument('--variable', default=None,
                    help='one canon variable, or all of the six by default')
@@ -356,8 +373,12 @@ def main():
 
     with get_db_connection() as conn:
         if a.station_daily:
-            logger.info(f"Building station daily for {len(variables)} variable(s)")
-            build_station_daily(conn, variables)
+            obs_from = (date.today() - timedelta(days=a.obs_days)
+                        if a.obs_days else None)
+            logger.info(f"Building station daily for {len(variables)} "
+                        f"variable(s)"
+                        f"{f' from {obs_from}' if obs_from else ' (full history)'}")
+            build_station_daily(conn, variables, obs_from=obs_from)
         if a.stats:
             as_of = date.fromisoformat(a.as_of) if a.as_of else date.today()
             start = date.fromisoformat(a.from_date) if a.from_date else as_of
