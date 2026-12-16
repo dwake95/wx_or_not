@@ -73,13 +73,27 @@ def _git_sha() -> str:
 
 
 def _git_dirty() -> bool:
+    """Was the CODE uncommitted when this snapshot was cut?
+
+    Excludes the snapshot's own outputs. S-2026-12-16 recorded git_dirty=True
+    whose only cause was the untracked releases/ and models/snapshots/
+    directories that the same run had just created -- the flag was reporting
+    the snapshot's existence back to itself. The question it is meant to answer
+    is whether the code that produced the snapshot was committed, so paths the
+    snapshot writes are not evidence either way.
+    """
+    ignore = ('releases/', 'models/snapshots/', 'logs/', 'output/')
     try:
         out = subprocess.run(['git', 'status', '--porcelain'], cwd=_ROOT,
                              capture_output=True, text=True,
                              check=True).stdout.strip()
-        return bool(out)
     except Exception:  # noqa: BLE001
         return True
+    for line in out.splitlines():
+        path = line[3:].strip().strip('"')
+        if not path.startswith(ignore):
+            return True
+    return False
 
 
 def _sha256(path: Path) -> str:
@@ -212,6 +226,10 @@ def main() -> int:
     schema = 'snap_' + a.id.removeprefix('S-').replace('-', '_')
     logger.info(f'snapshot {a.id} -> schema {schema}')
 
+    # Captured before the run writes anything, so the flag describes the tree
+    # the snapshot was cut FROM rather than the tree the snapshot created.
+    git_sha, git_dirty = _git_sha(), _git_dirty()
+
     health = run_health_check()
     if health['exit_code'] != 0:
         logger.error(f"health check FAILED: {health['failures']}")
@@ -309,6 +327,36 @@ def main() -> int:
             conn.commit()
             logger.success(f'  {target(t)} created')
 
+        # CREATE TABLE AS copies ROWS. It does not copy indexes, constraints,
+        # defaults or statistics. S-2026-12-16 was cut with zero indexes
+        # against the nine on its source tables, which left any consumer
+        # joining 42 M cases to 137 M candidates on an unindexed case_id --
+        # the snapshot was complete and effectively unusable at the same time.
+        # Replicated here rather than left to the reader, because a consumer
+        # who adds their own indexes is modifying a frozen artefact.
+        for t in a.tables:
+            cur.execute("""
+                SELECT indexname, indexdef FROM pg_indexes
+                WHERE schemaname='public' AND tablename=%s
+                ORDER BY indexname
+            """, (t,))
+            for idx_name, idx_def in cur.fetchall():
+                # Index names are database-wide for uniqueness purposes within
+                # a schema, so the copy's indexes need their own names.
+                new_name = f'{schema}__{idx_name}'[:63]
+                sql_idx = idx_def.replace(f' INDEX {idx_name} ',
+                                          f' INDEX {new_name} ')
+                sql_idx = sql_idx.replace(f' ON public.{t} ',
+                                          f' ON {target(t)} ')
+                if f' ON {target(t)} ' not in sql_idx:
+                    logger.warning(f'  could not retarget index {idx_name}; '
+                                   f'skipped. Definition: {idx_def}')
+                    continue
+                logger.info(f'  index {new_name} ...')
+                cur.execute(sql_idx)
+                conn.commit()
+        logger.success('indexes replicated from the source tables')
+
         if layout == 'schema':
             cur.execute(f'REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES '
                         f'IN SCHEMA {schema} FROM PUBLIC')   # noqa: S608
@@ -345,8 +393,8 @@ def main() -> int:
                       else [f'public.{schema}__{t}' for t in a.tables]),
         'trim': trim,
         'created_at': datetime.now(timezone.utc).isoformat(),
-        'git_sha': _git_sha(),
-        'git_dirty': _git_dirty(),
+        'git_sha': git_sha,
+        'git_dirty': git_dirty,
         'tables': stats,
         'models': models,
         'model_dir': str(model_dir.relative_to(_ROOT)),
@@ -357,8 +405,19 @@ def main() -> int:
     rel_path = rel_dir / f'{a.id}.json'
     rel_path.write_text(json.dumps(release, indent=2, sort_keys=True, default=str))
     logger.success(f'release written to {rel_path}')
-    logger.info(f'consumers should read schema {schema} and models under '
-                f'{model_dir.relative_to(_ROOT)}, by this id')
+    # Name the ACTUAL relations. The earlier version of this line always said
+    # "read schema <name>", which is false under the public_prefix fallback --
+    # it would send a consumer looking for a schema that does not exist, which
+    # is precisely the ambiguity the layout field was added to remove.
+    if layout == 'schema':
+        logger.info(f'consumers should read schema {schema} and models under '
+                    f'{model_dir.relative_to(_ROOT)}, by this id')
+    else:
+        logger.info(f'consumers should read tables public.{schema}__* '
+                    f'(layout=public_prefix) and models under '
+                    f'{model_dir.relative_to(_ROOT)}, by this id')
+        for t in a.tables:
+            logger.info(f'    public.{schema}__{t}')
     return 0
 
 
