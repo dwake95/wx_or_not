@@ -23,6 +23,7 @@ from typing import Any, Dict, Optional
 
 from loguru import logger
 
+from src.utils.coverage import best_covered_model
 from src.utils.database import get_db_connection
 
 # The fixed-model comparison the training reports use. Captured per pick so the
@@ -43,7 +44,10 @@ INSERT INTO selector_pick_log (
     recent_best_raw_value, recent_best_mae_7d, blend_value, blend_raw_value,
     blend_n_members,
     band_low_raw, band_high_raw, band_lambda, band_lambda_as_of,
-    band_calibrated
+    band_calibrated,
+    covered_baseline_model, covered_baseline_value,
+    covered_baseline_raw_value, covered_baseline_coverage,
+    covered_baseline_predicted_abs_error
 ) VALUES (
     %(served_by)s, %(canon_variable)s, %(station_id)s, %(valid_time)s,
     %(lead_time_hours)s, %(init_time)s, %(recommended_model)s,
@@ -58,10 +62,61 @@ INSERT INTO selector_pick_log (
     %(recent_best_raw_value)s, %(recent_best_mae_7d)s, %(blend_value)s,
     %(blend_raw_value)s, %(blend_n_members)s,
     %(band_low_raw)s, %(band_high_raw)s, %(band_lambda)s,
-    %(band_lambda_as_of)s, %(band_calibrated)s
+    %(band_lambda_as_of)s, %(band_calibrated)s,
+    %(covered_baseline_model)s, %(covered_baseline_value)s,
+    %(covered_baseline_raw_value)s, %(covered_baseline_coverage)s,
+    %(covered_baseline_predicted_abs_error)s
 )
 RETURNING id
 """
+
+
+def _covered_baseline(cur, result: Dict[str, Any]) -> Dict[str, Any]:
+    """The best-COVERED model in this case, recorded beside always-GFS.
+
+    GFS is kept as a baseline because every figure published so far uses it.
+    It is also a bad baseline: it covers 16 pct of live station-hours, which is
+    how "selector vs always-GFS" quietly became a claim measured on 2.5 pct of
+    cases (docs/SELECTOR_CLAIMS.md). A baseline nobody can check against most
+    of the network is not a baseline.
+
+    The choice is restricted to models present in THIS case. Naming a model
+    that did not appear would turn a matched comparison into an unmatched one
+    while still looking matched.
+
+    Its coverage share is stored on the row rather than looked up later,
+    because the measurement window moves: a figure quoted next month must be
+    able to state the coverage that applied when the pick was served.
+    """
+    out: Dict[str, Any] = {
+        'covered_baseline_model': None, 'covered_baseline_value': None,
+        'covered_baseline_raw_value': None, 'covered_baseline_coverage': None,
+        'covered_baseline_predicted_abs_error': None,
+    }
+    ranking = result.get('ranking') or []
+    if not ranking:
+        return out
+    present = [r.get('model') for r in ranking if r.get('model')]
+    try:
+        best = best_covered_model(cur, result.get('variable'), present)
+    except Exception as exc:                                  # noqa: BLE001
+        # Never fail a pick over a baseline annotation. A missing covered
+        # baseline is a gap in the analysis; a dropped pick is lost
+        # prospective evidence that cannot be recreated.
+        logger.warning(f'covered baseline lookup failed: {exc}')
+        return out
+    if not best:
+        return out
+    for row in ranking:
+        if row.get('model') == best['model']:
+            out['covered_baseline_model'] = best['model']
+            out['covered_baseline_value'] = row.get('corrected_value')
+            out['covered_baseline_raw_value'] = row.get('forecast_value')
+            out['covered_baseline_coverage'] = best['coverage_share']
+            out['covered_baseline_predicted_abs_error'] = \
+                row.get('predicted_abs_error')
+            break
+    return out
 
 
 def _baseline_and_runner_up(result: Dict[str, Any]) -> Dict[str, Any]:
@@ -231,6 +286,11 @@ def log_pick(result: Dict[str, Any], served_by: str) -> Optional[int]:
     try:
         with get_db_connection() as conn:
             with conn.cursor() as cur:
+                # Needs a cursor (it reads model_coverage), so it runs here
+                # rather than beside the other annotators above. Same
+                # connection as the INSERT, so the baseline named on the row
+                # and the coverage stored with it come from one read.
+                params.update(_covered_baseline(cur, result))
                 cur.execute(INSERT_SQL, params)
                 pick_id = cur.fetchone()[0]
             conn.commit()

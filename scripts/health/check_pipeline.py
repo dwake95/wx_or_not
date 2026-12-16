@@ -123,6 +123,42 @@ UNRESOLVED_CASE_MAX_AGE_H = 6.0
 # is the shortest window that does not fire on a single slow cron tick.
 LIVE_PICK_MAX_GAP_H = 2.0
 
+# Per-model station-hour coverage. The denominator is live-verifiable stations
+# (METAR + NDBC) times hours in the window: a forecast at a station with no
+# observations can never be scored, so counting it would flatter the figure.
+#
+# This check exists because a coverage collapse is invisible everywhere else.
+# Every collector reported success for weeks while GFS_SEAMLESS covered 27 pct
+# of station-hours from a hardcoded 15-station list -- and that model is the
+# second most accurate in the roster. The selector was being denied its best
+# candidates and nothing said so. Freshness checks cannot see this: the data
+# that does arrive is perfectly fresh.
+COVERAGE_WINDOW_DAYS = 3
+COVERAGE_VARIABLE = 'wind_speed_10m'
+# Target floor per model. Below `warn` is a WARN; below `fail` a FAIL. Models
+# whose ceiling is set by physics or publication cadence, not by our
+# scheduling, carry their reason -- a check that demands the impossible gets
+# muted, and a muted check protects nothing.
+COVERAGE_FLOOR = {
+    'CMC_GDPS': 0.80, 'DWD_ICON_GLOBAL': 0.80, 'JMA_GSM': 0.80,
+    'OM_ECMWF_IFS': 0.80, 'UKMO_GLOBAL': 0.80, 'MF_ARPEGE_WORLD': 0.80,
+    'RAP': 0.80, 'GFS_SEAMLESS': 0.80, 'DWD_ICON_SEAMLESS': 0.80,
+    'OM_ECMWF_AIFS': 0.80,
+}
+COVERAGE_CEILING_REASON = {
+    'CMC_HRDPS': 'regional domain ends near 41.5 N; all 23 uncovered live '
+                 'stations lie south of it, so this is complete at ~38 pct',
+    'HRRR': 'CONUS domain excludes the offshore and Gulf buoys',
+    'ECMWF_IFS': 'ECMWF open data publishes 3-hourly; hourly coverage comes '
+                 'from OM_ECMWF_IFS instead',
+    'ECMWF_AIFS': 'ECMWF open data publishes AIFS 6-hourly; hourly coverage '
+                  'comes from OM_ECMWF_AIFS instead',
+    'GFS': 'direct feed collects 8 lead steps; GFS_SEAMLESS is the hourly path',
+    'GEFS_MEAN': 'ensemble product, 6-hourly by construction',
+    'GEFS_SPREAD': 'ensemble product, 6-hourly by construction',
+    'NBM': 'published in bursts of four consecutive hours every six',
+}
+
 # A stored forecast point this far from the station it was requested for is a
 # coordinate bug. 0.5 deg of latitude is ~55.6 km. This would have caught the
 # eastern-China GFS requests and the buoys at 33N 118W.
@@ -570,8 +606,78 @@ def check_live_picks(cur) -> list:
                 f'{float(age_h):.2f} h ago', measured)]
 
 
+def check_model_coverage(cur) -> list:
+    """Each model's share of live-verifiable station-hours."""
+    cur.execute("""
+        WITH live AS (
+            SELECT station_id FROM lattice_stations
+            WHERE obs_type IN ('METAR','NDBC')
+        ),
+        hours AS (
+            SELECT generate_series(
+                date_trunc('hour', now() - make_interval(days => %s::int)),
+                date_trunc('hour', now() - interval '1 hour'),
+                interval '1 hour') AS vt
+        ),
+        denom AS (
+            SELECT (SELECT count(*) FROM live) * (SELECT count(*) FROM hours)
+                   AS n
+        )
+        SELECT f.model_name,
+               count(DISTINCT (f.point_id, f.valid_time)) AS covered,
+               (SELECT n FROM denom) AS possible
+        FROM forecast_station_points f
+        JOIN live ON live.station_id = f.point_id
+        WHERE f.variable IN (%s, 'u_wind_10m')
+          AND f.valid_time >= date_trunc('hour',
+                                 now() - make_interval(days => %s::int))
+          AND f.valid_time <  date_trunc('hour', now())
+        GROUP BY 1
+    """, (COVERAGE_WINDOW_DAYS, COVERAGE_VARIABLE, COVERAGE_WINDOW_DAYS))
+    rows = {r[0]: (int(r[1]), int(r[2])) for r in cur.fetchall()}
+    if not rows:
+        return [_fail('model_coverage',
+                      'no model has any station-hour in the window; either '
+                      'collection has stopped or lattice_stations is empty',
+                      {'window_days': COVERAGE_WINDOW_DAYS})]
+
+    out = []
+    for model, floor in sorted(COVERAGE_FLOOR.items()):
+        covered, possible = rows.get(model, (0, next(iter(rows.values()))[1]))
+        share = covered / possible if possible else 0.0
+        measured = {'covered': covered, 'possible': possible,
+                    'coverage_pct': round(100 * share, 1),
+                    'floor_pct': round(100 * floor, 1),
+                    'window_days': COVERAGE_WINDOW_DAYS}
+        name = f'model_coverage[{model}]'
+        if share < floor * 0.75:
+            out.append(_fail(name, f'{100*share:.1f} pct of live station-hours, '
+                                   f'floor {100*floor:.0f} pct', measured))
+        elif share < floor:
+            out.append(_warn(name, f'{100*share:.1f} pct of live station-hours, '
+                                  f'below the {100*floor:.0f} pct floor',
+                             measured))
+        else:
+            out.append(_ok(name, f'{100*share:.1f} pct of live station-hours',
+                           measured))
+
+    # Models whose ceiling is not ours to raise: reported, never failed.
+    for model, reason in sorted(COVERAGE_CEILING_REASON.items()):
+        if model not in rows:
+            continue
+        covered, possible = rows[model]
+        share = covered / possible if possible else 0.0
+        out.append(_ok(f'model_coverage[{model}]',
+                       f'{100*share:.1f} pct, ceiling not ours to raise: {reason}',
+                       {'covered': covered, 'possible': possible,
+                        'coverage_pct': round(100 * share, 1),
+                        'ceiling_reason': reason}))
+    return out
+
+
 CHECKS = [
     check_live_picks,
+    check_model_coverage,
     check_feature_store_freshness,
     check_resolved_cases,
     check_collector_freshness,
