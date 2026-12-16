@@ -236,10 +236,21 @@ def check_collector_freshness(cur) -> list:
                   WHERE init_time > now() - interval '7 days') d
         ),
         cadence AS (
+            -- p90 of the init gap, not the median. NBM stamps hourly inits but
+            -- publishes them in bursts of four consecutive hours every six, so
+            -- its gap distribution is bimodal: 1 h inside a burst, 3 h between
+            -- bursts. The median (1.0 h) describes the typical gap, but the age
+            -- of the NEWEST init is driven by the LARGEST normal gap -- so a
+            -- median-based limit fails NBM every sixth hour, on schedule, for
+            -- behaving exactly as it always has. Same reason latency uses p90:
+            -- the limit has to tolerate the worst normal case, not the usual
+            -- one. NBM is the only model where the two differ (1.0 vs 3.0 h);
+            -- for every other model the cadence is regular and this is a no-op,
+            -- which is what keeps the check from going slack elsewhere.
             SELECT model_name,
                    max(init_time) AS newest_init,
-                   percentile_cont(0.5) WITHIN GROUP (
-                       ORDER BY extract(epoch from init_time - prev)/3600.0) AS median_gap_h,
+                   percentile_cont(0.9) WITHIN GROUP (
+                       ORDER BY extract(epoch from init_time - prev)/3600.0) AS p90_gap_h,
                    extract(epoch from now() - max(init_time))/3600.0 AS age_h
             FROM inits GROUP BY 1
         ),
@@ -251,7 +262,7 @@ def check_collector_freshness(cur) -> list:
             WHERE retained_at > now() - interval '3 days'
             GROUP BY 1
         )
-        SELECT c.model_name, c.newest_init, c.median_gap_h, c.age_h,
+        SELECT c.model_name, c.newest_init, c.p90_gap_h, c.age_h,
                COALESCE(l.p90_latency_h, 0)
         FROM cadence c LEFT JOIN latency l USING (model_name)
         ORDER BY 1
@@ -270,19 +281,20 @@ def check_collector_freshness(cur) -> list:
         limit_h = max(float(latency_h) + gap_h * COLLECTOR_SLACK_CYCLES,
                       MIN_STALE_LIMIT_H)
         measured = {'newest_init': str(newest), 'age_h': round(age_h, 1),
-                    'measured_cadence_h': round(gap_h, 1),
+                    'p90_init_gap_h': round(gap_h, 1),
                     'p90_latency_h': round(float(latency_h), 1),
                     'limit_h': round(limit_h, 1)}
         if age_h > limit_h:
             out.append(_fail(name,
                              f'newest init {age_h:.1f} h old; limit is {limit_h:.1f} h '
                              f'(measured p90 delivery latency {float(latency_h):.1f} h '
-                             f'+ {COLLECTOR_SLACK_CYCLES:g} x its measured '
-                             f'{gap_h:.1f} h cadence)',
+                             f'+ {COLLECTOR_SLACK_CYCLES:g} x its p90 init gap '
+                             f'of {gap_h:.1f} h)',
                              measured))
         else:
             out.append(_ok(name, f'{age_h:.1f} h old, limit {limit_h:.1f} h '
-                                 f'(cadence {gap_h:.1f} h, latency {float(latency_h):.1f} h)',
+                                 f'(p90 init gap {gap_h:.1f} h, latency '
+                                 f'{float(latency_h):.1f} h)',
                            measured))
     return out
 
