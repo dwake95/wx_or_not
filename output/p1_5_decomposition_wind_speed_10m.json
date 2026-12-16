@@ -1,0 +1,98 @@
+{
+  "generated_at": "2026-12-16T19:31:49.885982+00:00",
+  "variable": "wind_speed_10m",
+  "release": "S-2026-12-16",
+  "cases_table": "public.snap_2026_12_16__training_cases",
+  "candidates_table": "public.snap_2026_12_16__training_candidates",
+  "selector": "selector_wind_speed_10m_error.pkl",
+  "holdout": "2026-09-01",
+  "fixed_baseline": "GFS",
+  "replay": {
+    "n_scored": 6146,
+    "valid_time_from": "2026-12-09 03:00:00-08:00",
+    "valid_time_to": "2026-12-14 21:00:00-08:00",
+    "n_stations": 65
+  },
+  "ladder": [
+    {
+      "step": "S0  as trained: test period, resolved labels only",
+      "n_cases": 412338,
+      "n_matched": 290383,
+      "matched_pct": 70.4,
+      "selector_mae": 1.5819,
+      "baseline": "GFS",
+      "baseline_mae": 2.1036,
+      "gain_pct": 24.8,
+      "delta_from_previous_pp": null,
+      "auto_baseline": {
+        "note": "no model reaches 90% coverage; best is 70.4% (GFS)"
+      }
+    },
+    {
+      "step": "S1  + resolution gate removed",
+      "n_cases": 1060181,
+      "n_matched": 626939,
+      "matched_pct": 59.1,
+      "selector_mae": 1.5379,
+      "baseline": "GFS",
+      "baseline_mae": 1.7195,
+      "gain_pct": 10.56,
+      "delta_from_previous_pp": -14.24,
+      "auto_baseline": {
+        "note": "no model reaches 90% coverage; best is 59.1% (GFS)"
+      }
+    },
+    {
+      "step": "S2  + lead >= 24 h",
+      "n_cases": 905511,
+      "n_matched": 509396,
+      "matched_pct": 56.3,
+      "selector_mae": 1.6007,
+      "baseline": "GFS",
+      "baseline_mae": 1.7919,
+      "gain_pct": 10.67,
+      "delta_from_previous_pp": 0.11,
+      "auto_baseline": {
+        "note": "no model reaches 90% coverage; best is 56.3% (GFS)"
+      }
+    },
+    {
+      "step": "S3  + the replay date window",
+      "n_cases": 78320,
+      "n_matched": 2040,
+      "matched_pct": 2.6,
+      "selector_mae": 1.6296,
+      "baseline": "GFS",
+      "baseline_mae": 1.6561,
+      "gain_pct": 1.6,
+      "delta_from_previous_pp": -9.07,
+      "auto_baseline": {
+        "note": "no model reaches 90% coverage; best is 86.0% (CMC_GDPS)"
+      }
+    },
+    {
+      "step": "S4  + the replay station set",
+      "n_cases": 78320,
+      "n_matched": 2040,
+      "matched_pct": 2.6,
+      "selector_mae": 1.6296,
+      "baseline": "GFS",
+      "baseline_mae": 1.6561,
+      "gain_pct": 1.6,
+      "delta_from_previous_pp": 0.0,
+      "auto_baseline": {
+        "note": "no model reaches 90% coverage; best is 86.0% (CMC_GDPS)"
+      }
+    },
+    {
+      "step": "S5  the replay itself (CHANGE OF MECHANISM)",
+      "n_matched": 711,
+      "selector_mae": 1.5625,
+      "baseline": "GFS",
+      "baseline_mae": 1.6127,
+      "gain_pct": 3.12,
+      "delta_from_previous_pp": 1.52,
+      "note": "Not a filter. Different machine on the same population: selector_service.py reading live lattice_model_error_stats, against a GBM reading training_candidates features. The S4 -> S5 delta is the residual, not an attributable step."
+    }
+  ]
+}

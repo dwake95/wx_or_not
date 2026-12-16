@@ -63,8 +63,8 @@ SELECT c.case_id, c.valid_time, c.lead_time_hours, c.lead_bucket,
        d.mae_7d, d.mae_30d, d.bias_7d, d.n_7d, d.is_best,
        c.label_resolved,
        rank() OVER (PARTITION BY c.case_id ORDER BY d.mae_7d NULLS LAST) AS rank_7d
-FROM {schema}.training_cases c
-JOIN {schema}.training_candidates d USING (case_id)
+FROM {cases} c
+JOIN {candidates} d USING (case_id)
 WHERE c.canon_variable = %(variable)s
   AND c.valid_time >= %(holdout)s::timestamptz
   AND NOT EXISTS (
@@ -72,6 +72,42 @@ WHERE c.canon_variable = %(variable)s
         WHERE x.model_name = d.canonical_model
           AND (x.canon_variable IS NULL OR x.canon_variable = c.canon_variable))
 """
+
+
+def resolve_tables(release: str | None, schema: str) -> tuple:
+    """Where the feature store actually is, from the manifest when given.
+
+    A snapshot's layout is recorded, not implied: S-2026-12-16 lives at
+    public.snap_2026_12_16__training_cases rather than in a schema, because
+    the role lacked CREATE on the database. Reading the manifest means an
+    analysis can never silently run against the LIVE tables while reporting a
+    snapshot id -- which is the mistake that would be hardest to notice and
+    worst to publish.
+    """
+    if not release:
+        return f'{schema}.training_cases', f'{schema}.training_candidates'
+    path = _ROOT / 'releases' / f'{release}.json'
+    if not path.exists():
+        raise SystemExit(f'no manifest at {path}')
+    man = json.loads(path.read_text())
+    read_from = man.get('read_from') or []
+    found = {}
+    for q in read_from:
+        for t in ('training_cases', 'training_candidates'):
+            if q.endswith(t):
+                found[t] = q
+    missing = {'training_cases', 'training_candidates'} - set(found)
+    if missing:
+        raise SystemExit(f'{release} manifest does not name {sorted(missing)}; '
+                         f'read_from = {read_from}')
+    logger.info(f'release {release}: layout={man.get("layout")}, '
+                f'cut {man.get("created_at")}, '
+                f'git {str(man.get("git_sha"))[:9]} '
+                f'dirty={man.get("git_dirty")}')
+    if man.get('trim', {}).get('applied'):
+        logger.warning(f'  TRIMMED snapshot: {man["trim"]}. Every figure below '
+                       f'is computed on the retained period only.')
+    return found['training_cases'], found['training_candidates']
 
 
 def gain_vs_fixed(pop: pd.DataFrame, baseline: str) -> dict:
@@ -127,8 +163,15 @@ def auto_baseline(pop: pd.DataFrame, min_coverage: float) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--variable', default='wind_speed_10m')
+    ap.add_argument('--release', default=None, metavar='SNAPSHOT_ID',
+                    help='read the tables named in releases/<id>.json. Preferred '
+                         'over --schema: the manifest records which LAYOUT a '
+                         'snapshot used (a schema, or prefixed tables in public '
+                         'when the role lacked CREATE on the database), so a '
+                         'caller never has to infer table names from a naming '
+                         'convention that does not always hold.')
     ap.add_argument('--schema', default='public',
-                    help='read from this schema; point at a frozen snapshot')
+                    help='fallback when --release is not given')
     ap.add_argument('--holdout', default='2026-09-01')
     ap.add_argument('--baseline', default='GFS',
                     help='the FIXED baseline for the ladder')
@@ -163,22 +206,29 @@ def main() -> int:
             """, (a.replay_served_by, a.variable))
             r_lo, r_hi, r_stations, r_n, r_pick_mae, r_base_mae = cur.fetchone()
             # S5: the replay's own matched gain, on cases the baseline covered.
+            # The pick log records ONE baseline, chosen at serve time. Read its
+            # name rather than assuming it matches --baseline: running the
+            # ladder against CMC_GDPS while S5 silently reported GFS numbers
+            # under a CMC_GDPS heading is exactly the kind of mislabel that
+            # survives into a proposal.
             cur.execute("""
-                SELECT count(*), avg(pick_abs_error), avg(baseline_abs_error)
+                SELECT count(*), avg(pick_abs_error), avg(baseline_abs_error),
+                       mode() WITHIN GROUP (ORDER BY baseline_model)
                 FROM selector_pick_log
                 WHERE served_by LIKE %s AND canon_variable = %s
                   AND scored_at IS NOT NULL
                   AND pick_abs_error IS NOT NULL
                   AND baseline_abs_error IS NOT NULL
             """, (a.replay_served_by, a.variable))
-            s5_n, s5_pick, s5_base = cur.fetchone()
+            s5_n, s5_pick, s5_base, s5_base_model = cur.fetchone()
 
         logger.info(f'replay: {r_n:,} scored picks, '
                     f'{r_lo:%Y-%m-%d} to {r_hi:%Y-%m-%d}, '
                     f'{len(r_stations)} stations')
 
-        sql = LOAD_SQL.format(schema=a.schema)
-        logger.info(f'loading {a.schema}.training_cases ...')
+        cases, candidates = resolve_tables(a.release, a.schema)
+        sql = LOAD_SQL.format(cases=cases, candidates=candidates)
+        logger.info(f'loading {cases} ...')
         df = pd.read_sql(sql, conn, params={'variable': a.variable,
                                             'holdout': holdout})
     logger.info(f'{len(df):,} candidate rows over {df.case_id.nunique():,} cases')
@@ -206,7 +256,9 @@ def main() -> int:
     steps.append(('S4  + the replay station set', s4))
 
     result = {'generated_at': datetime.now(timezone.utc).isoformat(),
-              'variable': a.variable, 'schema': a.schema,
+              'variable': a.variable,
+              'release': a.release, 'cases_table': cases,
+              'candidates_table': candidates,
               'selector': pkl.name, 'holdout': str(holdout),
               'fixed_baseline': a.baseline,
               'replay': {'n_scored': int(r_n),
@@ -240,22 +292,31 @@ def main() -> int:
             'step': 'S5  the replay itself (CHANGE OF MECHANISM)',
             'n_matched': int(s5_n),
             'selector_mae': round(float(s5_pick), 4),
-            'baseline': a.baseline,
+            'baseline': s5_base_model,
+            'baseline_matches_ladder': (s5_base_model == a.baseline),
             'baseline_mae': round(float(s5_base), 4),
             'gain_pct': round(s5_gain, 2),
             'delta_from_previous_pp': (round(s5_gain - prev, 2)
-                                       if prev is not None else None),
+                                       if (prev is not None
+                                           and s5_base_model == a.baseline)
+                                       else None),
             'note': 'Not a filter. Different machine on the same population: '
                     'selector_service.py reading live lattice_model_error_stats, '
                     'against a GBM reading training_candidates features. The '
                     'S4 -> S5 delta is the residual, not an attributable step.',
         })
+        if s5_base_model != a.baseline:
+            logger.warning(
+                f'  S5 baseline is {s5_base_model} (what the pick log recorded '
+                f'at serve time), NOT the ladder\'s {a.baseline}. The S4 -> S5 '
+                f'delta is therefore NOT comparable and is suppressed.')
         logger.info(f"  {'S5  the replay itself (MECHANISM)':<46} "
                     f"n={int(s5_n):>8,}  sel {float(s5_pick):.4f} vs "
-                    f"{a.baseline} {float(s5_base):.4f}  "
+                    f"{s5_base_model} {float(s5_base):.4f}  "
                     f"gain {s5_gain:+6.2f} pct"
                     + (f'  ({s5_gain - prev:+.2f} pp residual)'
-                       if prev is not None else ''))
+                       if (prev is not None and s5_base_model == a.baseline)
+                       else ''))
 
     out = Path(a.out or _ROOT / 'output' / f'p1_5_decomposition_{a.variable}.json')
     out.parent.mkdir(parents=True, exist_ok=True)
