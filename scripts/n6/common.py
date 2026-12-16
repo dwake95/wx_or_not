@@ -1,6 +1,8 @@
 """Shared pieces for the eoir-tda N6 exports: load feature-store cases for a set of stations and a
 time window (the same columns and exclusions as train_selector.load), and score them with the
 committed selectors exactly as train_selector.population_report does."""
+import hashlib
+import json
 import pickle
 import sys
 from pathlib import Path
@@ -16,52 +18,88 @@ from src.utils.database import get_db_connection  # noqa: E402
 from train_selector import featurise  # noqa: E402
 
 VARIABLES = ['temperature_2m', 'dewpoint_2m', 'wind_speed_10m', 'cloud_cover']
-# The committed selectors (holdout 2026-09-01, objective error, train_on resolved). Read from the
-# main checkout, where they were trained; never rewritten here.
-MODEL_DIR = Path.home() / 'projects/weather-model-selector/models'
+# Snapshots are released by the main checkout (releases/<id>.json); only read from here.
+MAIN = Path.home() / 'projects/weather-model-selector'
 
-SQL = """
+# lattice_exclusions is not part of the snapshot, so its two rows (as read on 2026-12-14) are fixed here.
+EXCLUSIONS = [('GEFS_SPREAD', None), ('HRRR', 'dewpoint_2m')]
+
+# The selector files named in eoir-tda docs/PREREG_N6.md (committed 2026-12-14, af4444d).
+PREREG_SHA256 = {
+    'temperature_2m': '61546924bf9d07049942eefc3a38749e84d53442e4350ae3df4b88ed37b40674',
+    'dewpoint_2m': '6b6ef11c3d3bfb60f2beb11265c23acdc3a8efe9053836c947a5e27d15e30746',
+    'wind_speed_10m': '620b342243b165856745e0d72342532ce91b5a71432c4619d7d3faef6715a1e4',
+    'cloud_cover': 'ecbfea7de3b3693a3d974bf34307ce9e64af45bbddbdd5aa26942c8964ea5282',
+}
+
+
+class Release:
+    """One released snapshot. Tables and models resolve through its manifest or not at all."""
+
+    def __init__(self, snapshot_id, root=MAIN):
+        self.root = Path(root)
+        self.manifest = json.loads((self.root / 'releases' / f'{snapshot_id}.json').read_text())
+        if self.manifest['snapshot_id'] != snapshot_id or self.manifest['layout'] != 'public_prefix':
+            raise ValueError(f'unexpected manifest for {snapshot_id}')
+        self.id = snapshot_id
+        self._tables = {t.split('.')[-1].removeprefix(self.manifest['table_prefix']): t
+                        for t in self.manifest['read_from']}
+
+    def table(self, name):
+        return self._tables[name]
+
+    def model(self, filename):
+        sha = {m['file']: m['sha256'] for m in self.manifest['models']}[filename]
+        return self.root / self.manifest['model_dir'] / filename, sha
+
+
+def exclusion_clause(model='d.canonical_model', variable='c.canon_variable'):
+    return ' AND '.join(f"NOT ({model} = '{m}'" + (f" AND {variable} = '{v}')" if v else ')')
+                        for m, v in EXCLUSIONS)
+
+
+def cases_sql(rel):
+    return f"""
     SELECT c.case_id, c.station_id, c.source, c.valid_time, c.lead_time_hours, c.lead_bucket,
            c.decision_time, c.month, c.doy, c.hour_utc, c.lat, c.lon, c.n_models,
            c.fcst_sd, c.fcst_range, c.observed_value,
            d.canonical_model, d.forecast_value, d.dev_from_mean, d.z_in_case,
            d.mae_7d, d.mae_30d, d.bias_7d, d.n_7d, d.is_best, c.label_resolved,
            rank() OVER (PARTITION BY c.case_id ORDER BY d.mae_7d NULLS LAST) AS rank_7d
-    FROM training_cases c
-    JOIN training_candidates d USING (case_id)
+    FROM {rel.table('training_cases')} c
+    JOIN {rel.table('training_candidates')} d USING (case_id)
     WHERE c.canon_variable = %s
       AND c.station_id = ANY(%s)
       AND c.valid_time >= %s AND c.valid_time < %s
-      AND NOT EXISTS (
-            SELECT 1 FROM lattice_exclusions x
-            WHERE x.model_name = d.canonical_model
-              AND (x.canon_variable IS NULL OR x.canon_variable = c.canon_variable))
-"""
+      AND {exclusion_clause()}
+    """
 
 
-def load_cases(variable, stations, t0, t1) -> pd.DataFrame:
+def load_cases(variable, stations, t0, t1, rel) -> pd.DataFrame:
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SET TRANSACTION READ ONLY")
             cur.execute("SET statement_timeout = '45min'")
             cur.execute("SET TIME ZONE 'UTC'")
-        df = pd.read_sql(SQL, conn, params=(variable, list(stations), t0, t1))
+        df = pd.read_sql(cases_sql(rel), conn, params=(variable, list(stations), t0, t1))
     for c in ('valid_time', 'decision_time'):
         df[c] = pd.to_datetime(df[c], utc=True)
     return featurise(df)
 
 
-def selector(variable, model_dir=None):
-    """Load a selector and check the pre-registered conditions: objective error, trained on resolved
-    labels, holdout no later than the test window start (2026-09-01). Prints the file's sha256."""
-    import hashlib
-    f = Path(model_dir or MODEL_DIR).expanduser() / f'selector_{variable}_error.pkl'
+def selector(variable, rel):
+    """Load a selector from the snapshot. Its sha256 must match both the release manifest and the
+    pre-registration; objective, labels and holdout are checked as pre-registered."""
+    f, sha = rel.model(f'selector_{variable}_error.pkl')
     b = f.read_bytes()
+    got = hashlib.sha256(b).hexdigest()
+    if got != sha or got != PREREG_SHA256[variable]:
+        raise ValueError(f'{f}: sha256 {got}, manifest {sha}, pre-registration {PREREG_SHA256[variable]}')
     d = pickle.loads(b)
     assert d['objective'] == 'error' and d['train_on'] == 'resolved', d
     assert str(d['holdout']) <= '2026-09-01', ('holdout after the test window start', d['holdout'])
-    d['sha256'] = hashlib.sha256(b).hexdigest()
-    print(f'selector {variable}: {f} sha256 {d["sha256"]} holdout {d["holdout"]}', flush=True)
+    d['sha256'] = got
+    print(f'selector {variable}: {f} sha256 {got} holdout {d["holdout"]}', flush=True)
     return d
 
 

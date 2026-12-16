@@ -25,11 +25,13 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import VARIABLES, blend, get_db_connection, load_cases, pick, score, selector  # noqa: E402
+from common import VARIABLES, Release, blend, get_db_connection, load_cases, pick, score, selector  # noqa: E402
 
 LEAD_BINS = ['0-6h', '7-24h', '25-48h', '49-72h', '73-120h', '121-168h', '169-240h', '241-360h']
 UNITS = {'temperature_2m': 'K', 'dewpoint_2m': 'K', 'wind_speed_10m': 'm s-1', 'cloud_cover': 'fraction'}
 TEST_SITES = ['KSAN', 'BUOY_46086', 'BUOY_46254']
+# Positions as in eoir-tda scripts/run_demo.py (the snapshot has few or no cases at these buoys).
+TEST_BUOYS = {'BUOY_46086': (32.50, -118.03), 'BUOY_46254': (32.87, -117.27)}
 EXCLUDE_KM = 50.0
 MIN_N = 200
 MODEL_KEY = {'gfs': 'N6_GFS', 'selector': 'N6_SELECTOR', 'blend': 'N6_BLEND'}
@@ -49,10 +51,13 @@ def km(a, b):
     return 6371.0 * 2 * np.arcsin(np.sqrt(h))
 
 
-def check_stations(stations):
+def check_stations(stations, rel):
     with get_db_connection() as conn:
-        st = pd.read_sql("SELECT station_id, lat, lon FROM lattice_stations WHERE station_id = ANY(%s)", conn,
-                         params=(stations + TEST_SITES,)).set_index('station_id')
+        st = pd.read_sql(f"SELECT DISTINCT station_id, lat, lon FROM {rel.table('training_cases')} "
+                         "WHERE station_id = ANY(%s) AND canon_variable = 'temperature_2m'", conn,
+                         params=(stations + ['KSAN'],)).groupby('station_id')[['lat', 'lon']].mean()
+    for s, c in TEST_BUOYS.items():
+        st.loc[s] = c
     dist = {}
     for s in stations:
         d = min(km(st.loc[s, ['lat', 'lon']], st.loc[t, ['lat', 'lon']]) for t in TEST_SITES)
@@ -62,12 +67,12 @@ def check_stations(stations):
     return dist
 
 
-def arm_errors(arm, v, stations, t0, t1, model_dir=None):
-    df = load_cases(v, stations, t0, t1)
+def arm_errors(arm, v, stations, t0, t1, rel):
+    df = load_cases(v, stations, t0, t1, rel)
     if arm == 'gfs':
         x = df[df.canonical_model == 'GFS']
     elif arm == 'selector':
-        x = pick(score(df, selector(v, model_dir)))
+        x = pick(score(df, selector(v, rel)))
     else:
         x = blend(df)
     x = x[['station_id', 'valid_time', 'lead_time_hours', 'forecast_value', 'observed_value']].copy()
@@ -94,12 +99,13 @@ def main() -> int:
     ap.add_argument('--t0', default='2026-09-01')
     ap.add_argument('--t1', default='2026-12-01')
     ap.add_argument('--out', required=True)
-    ap.add_argument('--model-dir', default=None, help='selector directory (arm selector only)')
+    ap.add_argument('--release', required=True, help='snapshot id, e.g. S-2026-12-16')
     a = ap.parse_args()
     stations = a.stations.split(',')
-    dist = check_stations(stations)
+    rel = Release(a.release)
+    dist = check_stations(stations, rel)
     key = MODEL_KEY[a.arm]
-    E = {v: arm_errors(a.arm, v, stations, a.t0, a.t1, a.model_dir) for v in VARIABLES}
+    E = {v: arm_errors(a.arm, v, stations, a.t0, a.t1, rel) for v in VARIABLES}
     stats, corrs = [], []
     for v, x in E.items():
         for b in LEAD_BINS:
@@ -118,7 +124,8 @@ def main() -> int:
                               matrix=np.round(np.corrcoef(w.to_numpy().T), 4).tolist()))
     meta = dict(version='n6', arm=a.arm, model_key=key, created_utc=datetime.now(timezone.utc).isoformat(timespec='seconds'),
                 script='scripts/n6/n6_error_stats.py (wx_or_not, branch feature/n6-arms)',
-                source_db='weather_dev: training_cases x training_candidates (error = forecast - observed)',
+                snapshot_id=rel.id, source_db=f"weather_dev: {rel.table('training_cases')} x "
+                f"{rel.table('training_candidates')} (error = forecast - observed)",
                 window=[a.t0, a.t1], stations=stations, km_to_nearest_test_site=dist, test_sites=TEST_SITES,
                 exclude_km=EXCLUDE_KM, lead_bins=LEAD_BINS, min_n=MIN_N, site_type='coastal_land')
     Path(a.out).expanduser().write_text(json.dumps(dict(meta=meta, stats=stats, correlations=corrs), indent=1))

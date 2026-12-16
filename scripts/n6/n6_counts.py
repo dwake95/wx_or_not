@@ -13,40 +13,42 @@ Usage: python scripts/n6/n6_counts.py --n12-dir ~/projects/eoir-tda/output/n12/s
 import argparse
 import json
 import sys
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from src.utils.database import get_db_connection  # noqa: E402
+from common import Release, exclusion_clause, get_db_connection  # noqa: E402
 
 VARIABLES = ['temperature_2m', 'dewpoint_2m', 'wind_speed_10m', 'cloud_cover']
 STATIONS = {'littoral': ['KSAN', 'SAN'], 'maritime': ['BUOY_46086']}
 LEADS = list(range(0, 121, 6))
 
-SQL = """
+def counts_sql(rel):
+    return f"""
     SELECT c.station_id, c.canon_variable, c.valid_time, c.lead_time_hours,
            count(d.canonical_model)                                   AS n_cand,
            count(d.mae_7d)                                            AS n_mae7,
-           bool_or(d.canonical_model = 'GFS')                         AS has_gfs
-    FROM training_cases c
-    JOIN training_candidates d USING (case_id)
+           bool_or(d.canonical_model = 'GFS')                         AS has_gfs,
+           string_agg(d.canonical_model, ',' ORDER BY d.canonical_model) AS roster
+    FROM {rel.table('training_cases')} c
+    JOIN {rel.table('training_candidates')} d USING (case_id)
     WHERE c.station_id = ANY(%s)
       AND c.canon_variable = ANY(%s)
       AND c.valid_time = ANY(%s)
-      AND NOT EXISTS (
-            SELECT 1 FROM lattice_exclusions x
-            WHERE x.model_name = d.canonical_model
-              AND (x.canon_variable IS NULL OR x.canon_variable = c.canon_variable))
-    GROUP BY 1, 2, 3, 4
-"""
+      AND {exclusion_clause()}
+    GROUP BY c.case_id, 1, 2, 3, 4
+    """
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--n12-dir', required=True)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--release', required=True)
     a = ap.parse_args()
+    rel = Release(a.release)
     inits = sorted({p.name.split('_')[0] for p in Path(a.n12_dir).expanduser().glob('*_littoral.csv')})
     inits = [datetime.strptime(s, '%Y%m%d').replace(tzinfo=timezone.utc) for s in inits]
     valid = sorted({i + timedelta(hours=L) for i in inits for L in LEADS})
@@ -55,11 +57,11 @@ def main() -> int:
         with conn.cursor() as cur:
             cur.execute("SET TRANSACTION READ ONLY")
             cur.execute("SET statement_timeout = '30min'")
-            cur.execute(SQL, ([s for v in STATIONS.values() for s in v], VARIABLES, valid))
+            cur.execute(counts_sql(rel), ([s for v in STATIONS.values() for s in v], VARIABLES, valid))
             rows = cur.fetchall()
     # keep only (valid, lead) pairs that belong to an N-12 run
     rows = [r for r in rows if (r[2], r[3]) in want]
-    out = {'inits': [i.strftime('%Y-%m-%d') for i in inits], 'leads': LEADS, 'n_run_leads': len(want),
+    out = {'snapshot_id': rel.id, 'inits': [i.strftime('%Y-%m-%d') for i in inits], 'leads': LEADS, 'n_run_leads': len(want),
            'by_station': {}, 'note': 'N6-0 counts only; no forecast or observed values were read.'}
     for site, sts in STATIONS.items():
         for st in sts:
@@ -69,6 +71,7 @@ def main() -> int:
                 rv = [r for r in R if r[1] == v]
                 per[v] = {'cases': len(rv), 'ge3': sum(r[4] >= 3 for r in rv),
                           'ge3_mae7_ge3': sum(r[4] >= 3 and r[5] >= 3 for r in rv),
+                          'rosters': dict(Counter(r[7] for r in rv)), 'duplicate_cases': len(rv) - len({(r[2], r[3]) for r in rv}),
                           'with_gfs': sum(bool(r[6]) for r in rv),
                           'by_lead_ge3': {L: sum(r[4] >= 3 and r[3] == L for r in rv) for L in LEADS}}
             # run-leads where every variable has >= 3 candidates
