@@ -1,0 +1,139 @@
+{
+  "generated_at": "2026-12-16T14:17:43.684818+00:00",
+  "prereg": "docs/PREREG_P1_7.md",
+  "population": {
+    "served_by_like": "replay%",
+    "n": 2374
+  },
+  "parameters": {
+    "cal_fraction": 0.6,
+    "target_coverage": 0.9,
+    "lambda_floor": 1.0,
+    "lambda_ceiling": 3.0,
+    "min_cal_picks": 200,
+    "success_band": [
+      0.88,
+      0.92
+    ]
+  },
+  "variables": {
+    "wind_speed_10m": {
+      "n": 2374,
+      "n_cal": 1411,
+      "n_test": 950,
+      "cal_end": "2026-12-13 13:00:00-08:00",
+      "test_start": "2026-12-13 14:00:00-08:00",
+      "cells": {
+        "4": {
+          "n_cal": 1398,
+          "n_test": 945,
+          "lambda": 1.2595,
+          "lambda_source": "fitted",
+          "hit_ceiling": false,
+          "test_coverage_before": 81.27,
+          "test_coverage_after": 89.74,
+          "test_below_after": 7.62,
+          "test_above_after": 2.65,
+          "success": true
+        },
+        "5": {
+          "n_cal": 5,
+          "n_test": 5,
+          "lambda": 1.2433,
+          "lambda_source": "inherited_variable_pooled",
+          "hit_ceiling": false,
+          "test_coverage_before": 80.0,
+          "test_coverage_after": 80.0,
+          "test_below_after": 20.0,
+          "test_above_after": 0.0,
+          "success": false
+        },
+        "6": {
+          "n_cal": 8,
+          "n_test": 0,
+          "lambda": 1.2433,
+          "lambda_source": "inherited_variable_pooled",
+          "hit_ceiling": false,
+          "test_coverage_before": 0.0,
+          "test_coverage_after": 0.0,
+          "test_below_after": 0.0,
+          "test_above_after": 0.0,
+          "success": false
+        }
+      },
+      "pooled_lambda": 1.2433,
+      "pooled_hit_ceiling": false,
+      "test_pooled": {
+        "n": 950,
+        "coverage_before": 81.26,
+        "coverage_after": 89.58,
+        "below_after": 7.79,
+        "above_after": 2.63
+      },
+      "status": "calibrated"
+    }
+  },
+  "deviations": [],
+  "exploratory_stability": {
+    "note": "NOT pre-registered. Reported separately; never folded into the registered pass/fail.",
+    "per_day": {
+      "2026-12-11": {
+        "n": 224,
+        "coverage_at_1": 88.39,
+        "lambda_refit_same_day": 1.0351,
+        "registered_lambda_applied": {
+          "wind_speed_10m": {
+            "n": 224,
+            "coverage": 92.86,
+            "below": 5.36,
+            "above": 1.79
+          }
+        }
+      },
+      "2026-12-12": {
+        "n": 751,
+        "coverage_at_1": 86.02,
+        "lambda_refit_same_day": 1.1383,
+        "registered_lambda_applied": {
+          "wind_speed_10m": {
+            "n": 751,
+            "coverage": 93.21,
+            "below": 4.53,
+            "above": 2.26
+          }
+        }
+      },
+      "2026-12-13": {
+        "n": 737,
+        "coverage_at_1": 74.9,
+        "lambda_refit_same_day": 1.4444,
+        "registered_lambda_applied": {
+          "wind_speed_10m": {
+            "n": 737,
+            "coverage": 85.48,
+            "below": 5.7,
+            "above": 8.82
+          }
+        }
+      },
+      "2026-12-14": {
+        "n": 662,
+        "coverage_at_1": 83.23,
+        "lambda_refit_same_day": 1.2424,
+        "registered_lambda_applied": {
+          "wind_speed_10m": {
+            "n": 662,
+            "coverage": 90.03,
+            "below": 7.4,
+            "above": 2.57
+          }
+        }
+      }
+    },
+    "reversed_split": {
+      "lambda": 1.2759,
+      "coverage_before": 82.51,
+      "coverage_after": 90.59
+    }
+  }
+}
