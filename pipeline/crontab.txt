@@ -8,7 +8,7 @@
 # the code alone could not tell which stages actually run.
 #
 # Regenerate with:  crontab -l > pipeline/crontab.txt
-# Last captured:    2026-12-16
+# Last captured:    2026-12-16 (stage 9 driver + band refit added)
 # Weather data collection - GFS and NAM (every 6 hours at 04, 10, 16, 22 UTC)
 # ----- Weather Model Selector - Optimized Cron (installed 2026-03-16 15:42 UTC) -----
 
@@ -105,3 +105,16 @@
 # verify_live scores, so nothing that can still change falls outside it.
 # Shares wx-feature_store.lock with the 08:45 job so the two never overlap.
 25 2 * * * nice -n 10 flock -n /tmp/wx-feature_store.lock timeout 7200 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/build_feature_store.py --build all --catch-up 1 >> /home/dwake/projects/weather-model-selector/logs/feature_store_incremental.log 2>&1
+
+# STAGE 9: prospective picks. The pipeline's only unrepairable stage -- a row
+# must be written BEFORE its valid hour to be evidence of anything, and a missed
+# hour cannot be backfilled by any later run. Until 2026-12-16 nothing drove it:
+# selector_pick_log held 4 prospective rows against 6,690 replayed ones.
+# At :50, after verify_live (:35, ~13 min) has refreshed the lattice it reads.
+50 * * * * nice -n 10 flock -n /tmp/wx-serve_live_picks.lock timeout 2700 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/serve_live_picks.py >> /home/dwake/projects/weather-model-selector/logs/live_picks_cron.log 2>&1
+
+# P1-7: refit the band inflation factor on a trailing 7-day window. Not a
+# constant: the required factor drifted 1.04-1.44 across four consecutive days
+# (docs/P1_7_RESULTS.md), so a fixed value would be wrong in a new direction on
+# half of them. Runs after score_picks (:20) has scored the overnight picks.
+10 4 * * * nice -n 10 flock -n /tmp/wx-fit_band.lock timeout 1800 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/fit_band_calibration.py >> /home/dwake/projects/weather-model-selector/logs/band_calibration_cron.log 2>&1

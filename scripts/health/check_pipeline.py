@@ -119,6 +119,9 @@ DEWPOINT_MIN_N = 500
 # freshness check and row count looked healthy while 630,168 cases sat
 # unresolved and training_cases silently could not advance.
 UNRESOLVED_CASE_MAX_AGE_H = 6.0
+# Stage 9 runs hourly. Two hours allows one missed run before the alarm, which
+# is the shortest window that does not fire on a single slow cron tick.
+LIVE_PICK_MAX_GAP_H = 2.0
 
 # A stored forecast point this far from the station it was requested for is a
 # coordinate bug. 0.5 deg of latitude is ~55.6 km. This would have caught the
@@ -512,7 +515,63 @@ def check_duplicates(cur) -> list:
     return out
 
 
+def check_live_picks(cur) -> list:
+    """Stage 9 is producing prospective picks.
+
+    This is the only check whose failure cannot be repaired after the fact.
+    A stale feature store can be rebuilt; a missing hour of PROSPECTIVE picks
+    is gone -- the whole point of the row is that it was written before its
+    valid hour, and no later run can manufacture one. So this fails loudly on
+    a two-hour gap rather than warning.
+
+    It deliberately counts only served_by='live'. Replay rows are written by
+    hand, in bulk, for past targets; counting them here would let a replay mask
+    a dead driver, which is the exact confusion selector_pick_log exists to
+    prevent.
+    """
+    cur.execute("""
+        SELECT count(*),
+               max(served_at),
+               extract(epoch from now() - max(served_at))/3600.0
+        FROM selector_pick_log
+        WHERE served_by = 'live'
+          AND served_at > now() - make_interval(hours => %s::int)
+    """, (int(LIVE_PICK_MAX_GAP_H),))
+    n, newest, age_h = cur.fetchone()
+    measured = {'n_in_window': int(n or 0),
+                'newest_served_at': str(newest) if newest else None,
+                'age_h': round(float(age_h), 2) if age_h is not None else None,
+                'max_gap_h': LIVE_PICK_MAX_GAP_H}
+
+    # First-run grace: before the driver has ever run there is nothing to be
+    # stale, and a check that fails on an empty table would have been failing
+    # for every day of this project's life -- which is how an alarm gets
+    # ignored before it ever means anything.
+    cur.execute("SELECT count(*), min(served_at) FROM selector_pick_log "
+                "WHERE served_by = 'live'")
+    n_ever, first_ever = cur.fetchone()
+    measured['n_ever'] = int(n_ever or 0)
+    measured['first_ever_served_at'] = str(first_ever) if first_ever else None
+    if not n_ever:
+        return [_warn('live_picks',
+                      'the live driver has never run; no prospective picks '
+                      'exist yet', measured)]
+
+    if not n:
+        return [_fail('live_picks',
+                      f'no prospective pick logged in the last '
+                      f'{LIVE_PICK_MAX_GAP_H:g} h (newest ever '
+                      f'{measured["newest_served_at"] or "none"}); stage 9 is '
+                      f'down and this evidence cannot be backfilled',
+                      measured)]
+    return [_ok('live_picks',
+                f'{int(n):,} prospective picks in the last '
+                f'{LIVE_PICK_MAX_GAP_H:g} h, newest '
+                f'{float(age_h):.2f} h ago', measured)]
+
+
 CHECKS = [
+    check_live_picks,
     check_feature_store_freshness,
     check_resolved_cases,
     check_collector_freshness,

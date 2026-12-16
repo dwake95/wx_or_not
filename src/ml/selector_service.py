@@ -307,14 +307,21 @@ def attach_error_stats(cand: pd.DataFrame, variable: str, station_id: str,
     """
     out = cand.copy()
     for col in ('bias_applied', 'corrected_value', 'sigma_verified',
-                'band_low', 'band_high', 'stats_as_of'):
+                'band_low', 'band_high', 'stats_as_of',
+                'band_low_raw', 'band_high_raw', 'band_lambda',
+                'band_lambda_as_of'):
         out[col] = None
     out['bias_scope'] = 'none'
     out['marginal'] = None
+    out['band_calibrated'] = None
     out['corrected_value'] = out.forecast_value
 
     if out.empty:
         return out
+
+    # Fetched once per call, not per candidate: the factor depends only on
+    # (variable, lead bucket), and every candidate in a case shares the lead.
+    lambdas = band_lambdas(cur, variable)
 
     # One query covers every candidate. as_of varies per candidate (each model
     # has its own init), so take the newest date present and let the per-row
@@ -402,10 +409,59 @@ def attach_error_stats(cand: pd.DataFrame, variable: str, station_id: str,
         # Signed, so the band is asymmetric when the error distribution is --
         # which is the whole reason the quantiles are stored signed.
         if row.n_q and row.n_q >= Q_MIN_N and pd.notna(row.q05) and pd.notna(row.q95):
-            out.at[i, 'band_low'] = _clip(float(r.forecast_value) - float(row.q95))
-            out.at[i, 'band_high'] = _clip(float(r.forecast_value) - float(row.q05))
+            raw_low = _clip(float(r.forecast_value) - float(row.q95))
+            raw_high = _clip(float(r.forecast_value) - float(row.q05))
+            out.at[i, 'band_low_raw'] = raw_low
+            out.at[i, 'band_high_raw'] = raw_high
+
+            # P1-7: inflate by the factor fitted for this (variable, lead
+            # bucket) on a trailing window. The nominal q05-q95 band was
+            # measured covering 82.0 pct where it claims 90 pct, uniformly
+            # across sample size, selection, lead and scope -- see
+            # docs/P1_7_RESULTS.md. Both half-widths scale by the SAME factor,
+            # and the band stays centred on the raw forecast for the reason
+            # above; re-centring here would reintroduce the double-subtraction
+            # the comment warns about.
+            lam = lambdas.get(int(r.lead_bucket))
+            if lam is None:
+                # No fitted factor: serve the band RAW and say so. Guessing a
+                # factor for an uncalibrated cell is how a band stops meaning
+                # anything, and a silent 1.0 is indistinguishable from a fitted
+                # one to every downstream reader.
+                out.at[i, 'band_low'] = raw_low
+                out.at[i, 'band_high'] = raw_high
+                out.at[i, 'band_lambda'] = 1.0
+                out.at[i, 'band_calibrated'] = False
+            else:
+                f = float(r.forecast_value)
+                out.at[i, 'band_low'] = _clip(f - lam['lambda'] * (f - raw_low))
+                out.at[i, 'band_high'] = _clip(f + lam['lambda'] * (raw_high - f))
+                out.at[i, 'band_lambda'] = lam['lambda']
+                out.at[i, 'band_lambda_as_of'] = lam['as_of_date']
+                out.at[i, 'band_calibrated'] = True
 
     return out
+
+
+def band_lambdas(cur, variable: str) -> dict:
+    """Newest inflation factor per lead bucket, at or before today.
+
+    One query per select() call, keyed on the index band_calibration_lookup.
+    DISTINCT ON takes the newest as_of_date that is not in the future: a factor
+    dated tomorrow must never serve today's pick, or the band would be carrying
+    information from after the decision -- the same leak the error statistics
+    avoid with window_end = as_of - 1 day.
+    """
+    cur.execute("""
+        SELECT DISTINCT ON (lead_bucket)
+               lead_bucket, lambda, as_of_date, n_cal, inherited
+        FROM band_calibration
+        WHERE canon_variable = %s AND as_of_date <= current_date
+        ORDER BY lead_bucket, as_of_date DESC
+    """, (variable,))
+    return {int(r[0]): {'lambda': float(r[1]), 'as_of_date': r[2],
+                        'n_cal': int(r[3]), 'inherited': bool(r[4])}
+            for r in cur.fetchall()}
 
 
 def _fetch(cur, sql, params):
@@ -614,6 +670,15 @@ def select(variable: str, station_id: str, valid_time: datetime,
         'sigma_verified': _f(best.sigma_verified),
         'band_low': _f(best.band_low),
         'band_high': _f(best.band_high),
+        # The uninflated band and the factor that produced the served one, so a
+        # reader can always recover what was measured from what was served.
+        'band_low_raw': _f(best.band_low_raw),
+        'band_high_raw': _f(best.band_high_raw),
+        'band_lambda': _f(best.band_lambda),
+        'band_lambda_as_of': (best.band_lambda_as_of
+                              if pd.notna(best.band_lambda_as_of) else None),
+        'band_calibrated': (bool(best.band_calibrated)
+                            if pd.notna(best.band_calibrated) else None),
         'marginal': bool(best.marginal) if pd.notna(best.marginal) else None,
         'stats_as_of': best.stats_as_of,
         # Normalised to UTC. Postgres hands back the session timezone, and an

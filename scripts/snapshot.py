@@ -33,6 +33,7 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
 
+import psycopg2  # noqa: E402
 from loguru import logger  # noqa: E402
 
 from src.utils.database import get_db_connection  # noqa: E402
@@ -41,6 +42,12 @@ from src.utils.database import get_db_connection  # noqa: E402
 # layer. Sizes as of 2026-12-15, because the total is the thing people are
 # surprised by: candidates 34 GB / 133 M rows, cases 13 GB / 34 M rows,
 # error stats 959 MB, rolling 96 MB -- about 48 GB per snapshot.
+# Only these two carry per-case history worth trimming. The rolling and
+# error-statistic tables are small and are always copied whole: a trimmed skill
+# history is not comparable with an untrimmed one, which is the kind of
+# mismatch nobody notices until two numbers disagree.
+TRIMMABLE = ('training_cases', 'training_candidates')
+
 DEFAULT_TABLES = [
     'training_cases',
     'training_candidates',
@@ -124,7 +131,7 @@ def estimate_rows(cur, qualified: str) -> int:
 
 
 def table_stats(cur, tables, schema: str = 'public',
-                exact: bool = True) -> dict:
+                exact: bool = True, override: dict | None = None) -> dict:
     """Row counts and sizes, for `schema`.
 
     exact=False uses planner estimates. --dry-run wants that: an exact
@@ -139,8 +146,9 @@ def table_stats(cur, tables, schema: str = 'public',
     one with no counts at all.
     """
     out = {}
+    override = override or {}
     for t in tables:
-        q = f'{schema}.{t}'
+        q = override.get(t) or f'{schema}.{t}'
         if exact:
             cur.execute(f'SELECT count(*) FROM {q}')      # noqa: S608
             n, estimated = int(cur.fetchone()[0]), False
@@ -189,6 +197,13 @@ def main() -> int:
     ap.add_argument('--dry-run', action='store_true',
                     help='report what would be copied, and how large, without '
                          'copying anything')
+    ap.add_argument('--since', default=None, metavar='YYYY-MM-DD',
+                    help='SLIM snapshot: copy only training_cases (and their '
+                         'candidates) with valid_time >= this date. The rolling '
+                         'and error-statistic tables are always copied whole -- '
+                         'they are small and a trimmed skill history is not '
+                         'comparable with an untrimmed one. What was trimmed is '
+                         'recorded in the release file.')
     ap.add_argument('--allow-health-fail', action='store_true',
                     help='freeze even though the health check FAILs. Records the '
                          'failures in the release file; use only deliberately.')
@@ -215,6 +230,15 @@ def main() -> int:
             logger.error(f'{schema} already exists; a snapshot in use is never '
                          f'rewritten. Use a new --id.')
             return 3
+        # The fallback layout has to be checked for existence too, or a rerun
+        # after a privilege error would append to half-copied tables.
+        cur.execute("SELECT 1 FROM information_schema.tables "
+                    "WHERE table_schema='public' AND table_name LIKE %s",
+                    (schema + '\\_\\_%',))
+        if cur.fetchone():
+            logger.error(f'public.{schema}__* tables already exist; a snapshot '
+                         f'in use is never rewritten. Use a new --id.')
+            return 3
 
         # A 34 GB CREATE TABLE AS does not finish inside the 5 min default,
         # and neither does an exact count of 133 M rows. Raising it here is not
@@ -232,21 +256,77 @@ def main() -> int:
             logger.info('dry run: nothing copied')
             return 0
 
-        cur.execute(f'CREATE SCHEMA {schema}')             # noqa: S608
-        for t in a.tables:
-            logger.info(f'copying {t} ...')
-            cur.execute(f'CREATE TABLE {schema}.{t} AS SELECT * FROM public.{t}')  # noqa: S608
+        # A schema is the clean contract -- "read schema snap_YYYY_MM_DD" -- but
+        # it needs CREATE on the database, which the application role does not
+        # have and does not otherwise need. Rather than fail on a privilege the
+        # job does not require, fall back to prefixed tables in public and
+        # RECORD WHICH LAYOUT WAS USED, so a consumer is never left guessing
+        # where the snapshot is. Grant CREATE ON DATABASE to get the schema
+        # layout; nothing else changes.
+        layout = 'schema'
+        try:
+            cur.execute(f'CREATE SCHEMA {schema}')         # noqa: S608
             conn.commit()
-            logger.success(f'  {schema}.{t} created')
-        # Count what was frozen, from the frozen copy. See table_stats.
-        stats = table_stats(cur, a.tables, schema=schema, exact=True)
-        for t, s in stats.items():
-            logger.info(f"  frozen {t}: {s['rows']:,} rows, {s['size']}"
-                        + (f", newest {s['newest']}" if s['newest'] else ''))
-        # Read-only by convention; the grant makes it explicit.
-        cur.execute(f'REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES '
-                    f'IN SCHEMA {schema} FROM PUBLIC')     # noqa: S608
+        except psycopg2.errors.InsufficientPrivilege:
+            conn.rollback()
+            layout = 'public_prefix'
+            logger.warning(f'no CREATE on this database; falling back to '
+                           f'public.{schema}__* tables. Grant CREATE ON '
+                           f'DATABASE weather_dev to use the schema layout.')
+
+        # Re-apply after the branch above. A plain SET belongs to the
+        # transaction that issued it, so the rollback in that handler silently
+        # reverted statement_timeout to the 5 min default -- and the first 13 GB
+        # CREATE TABLE AS then died on it. The symptom (a timeout) pointed at
+        # the copy; the cause was a rollback three lines earlier.
+        cur.execute("SET statement_timeout = '6h'")
         conn.commit()
+
+        def target(t: str) -> str:
+            return f'{schema}.{t}' if layout == 'schema' else f'public.{schema}__{t}'
+
+        trim = {'applied': bool(a.since), 'since': a.since,
+                'trimmed_tables': [], 'untrimmed_tables': list(a.tables)}
+        if a.since:
+            trim['trimmed_tables'] = [t for t in a.tables if t in TRIMMABLE]
+            trim['untrimmed_tables'] = [t for t in a.tables if t not in TRIMMABLE]
+            trim['note'] = ('Rows before --since are absent from this snapshot. '
+                            'Any figure computed on it is computed on the '
+                            'retained period only.')
+
+        for t in a.tables:
+            where = ''
+            if a.since and t == 'training_cases':
+                where = cur.mogrify(' WHERE valid_time >= %s::timestamptz',
+                                    (a.since,)).decode()
+            elif a.since and t == 'training_candidates':
+                where = cur.mogrify(
+                    ' WHERE case_id IN (SELECT case_id FROM public.training_cases'
+                    ' WHERE valid_time >= %s::timestamptz)', (a.since,)).decode()
+            logger.info(f'copying {t}{" (trimmed)" if where else ""} ...')
+            cur.execute(f'CREATE TABLE {target(t)} AS '      # noqa: S608
+                        f'SELECT * FROM public.{t}{where}')
+            conn.commit()
+            logger.success(f'  {target(t)} created')
+
+        if layout == 'schema':
+            cur.execute(f'REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES '
+                        f'IN SCHEMA {schema} FROM PUBLIC')   # noqa: S608
+        else:
+            for t in a.tables:
+                cur.execute(f'REVOKE INSERT, UPDATE, DELETE, TRUNCATE '
+                            f'ON {target(t)} FROM PUBLIC')   # noqa: S608
+        conn.commit()
+
+        # Count what was frozen, from the frozen copy. See table_stats.
+        stats = {}
+        for t in a.tables:
+            one = table_stats(cur, [t], schema='', exact=True,
+                              override={t: target(t)})
+            stats.update(one)
+        for t, st in stats.items():
+            logger.info(f"  frozen {t}: {st['rows']:,} rows, {st['size']}"
+                        + (f", newest {st['newest']}" if st['newest'] else ''))
         cur.close()
 
     model_dir = _ROOT / 'models' / 'snapshots' / a.id
@@ -258,7 +338,12 @@ def main() -> int:
 
     release = {
         'snapshot_id': a.id,
-        'schema': schema,
+        'schema': schema if layout == 'schema' else None,
+        'layout': layout,
+        'table_prefix': None if layout == 'schema' else f'{schema}__',
+        'read_from': ([f'{schema}.{t}' for t in a.tables] if layout == 'schema'
+                      else [f'public.{schema}__{t}' for t in a.tables]),
+        'trim': trim,
         'created_at': datetime.now(timezone.utc).isoformat(),
         'git_sha': _git_sha(),
         'git_dirty': _git_dirty(),

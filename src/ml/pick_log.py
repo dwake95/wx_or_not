@@ -41,7 +41,9 @@ INSERT INTO selector_pick_log (
     baseline_predicted_abs_error, runner_up_predicted_abs_error,
     baseline_raw_value, recent_best_model, recent_best_value,
     recent_best_raw_value, recent_best_mae_7d, blend_value, blend_raw_value,
-    blend_n_members
+    blend_n_members,
+    band_low_raw, band_high_raw, band_lambda, band_lambda_as_of,
+    band_calibrated
 ) VALUES (
     %(served_by)s, %(canon_variable)s, %(station_id)s, %(valid_time)s,
     %(lead_time_hours)s, %(init_time)s, %(recommended_model)s,
@@ -54,7 +56,9 @@ INSERT INTO selector_pick_log (
     %(baseline_predicted_abs_error)s, %(runner_up_predicted_abs_error)s,
     %(baseline_raw_value)s, %(recent_best_model)s, %(recent_best_value)s,
     %(recent_best_raw_value)s, %(recent_best_mae_7d)s, %(blend_value)s,
-    %(blend_raw_value)s, %(blend_n_members)s
+    %(blend_raw_value)s, %(blend_n_members)s,
+    %(band_low_raw)s, %(band_high_raw)s, %(band_lambda)s,
+    %(band_lambda_as_of)s, %(band_calibrated)s
 )
 RETURNING id
 """
@@ -204,6 +208,15 @@ def log_pick(result: Dict[str, Any], served_by: str) -> Optional[int]:
         'sigma_verified': result.get('sigma_verified'),
         'band_low': result.get('band_low'),
         'band_high': result.get('band_high'),
+        # P1-7. band_low/band_high are the SERVED edges; these record what they
+        # were before inflation and which factor produced them, so a coverage
+        # figure can always be attributed to a specific fitted factor rather
+        # than to "the band" in general.
+        'band_low_raw': result.get('band_low_raw'),
+        'band_high_raw': result.get('band_high_raw'),
+        'band_lambda': result.get('band_lambda'),
+        'band_lambda_as_of': result.get('band_lambda_as_of'),
+        'band_calibrated': result.get('band_calibrated'),
         'marginal': result.get('marginal'),
         'eligibility_gate': result.get('eligibility_gate'),
         'n_candidates': result.get('n_candidates'),
