@@ -152,16 +152,24 @@ def check_feature_store_freshness(cur) -> list:
     NEITHER of those flags touches training_cases. Only --build <variable>
     does, and it was only ever run by hand.
     """
-    cur.execute("""
-        WITH obs AS (SELECT max(obs_time)::date AS d FROM observations)
-        SELECT t.canon_variable,
-               max(t.valid_time)::date,
-               (SELECT d FROM obs),
-               ((SELECT d FROM obs) - max(t.valid_time)::date) AS days_behind
-        FROM training_cases t
-        GROUP BY 1
-    """)
-    seen = {r[0]: r for r in cur.fetchall()}
+    # One correlated max() per variable, rather than one GROUP BY over the whole
+    # table. training_cases holds 34.5 M rows and a plain
+    # "max(valid_time) GROUP BY canon_variable" hash-aggregates all of them --
+    # measured at over 150 s, which is most of this script's runtime on an
+    # hourly cron. Each correlated max() is an index-only backward scan on
+    # tc_var_time (canon_variable, valid_time) instead, and costs milliseconds.
+    cur.execute("SELECT max(obs_time)::date FROM observations")
+    newest_obs = cur.fetchone()[0]
+
+    seen = {}
+    for var in FEATURE_STORE_VARIABLES:
+        cur.execute("SELECT max(valid_time)::date FROM training_cases "
+                    "WHERE canon_variable = %s", (var,))
+        newest_case = cur.fetchone()[0]
+        if newest_case is not None:
+            seen[var] = (var, newest_case, newest_obs,
+                         (newest_obs - newest_case).days)
+
     out = []
     for var in FEATURE_STORE_VARIABLES:
         row = seen.get(var)
