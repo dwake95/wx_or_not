@@ -8,7 +8,7 @@
 # the code alone could not tell which stages actually run.
 #
 # Regenerate with:  crontab -l > pipeline/crontab.txt
-# Last captured:    2026-12-16 (stage 9 driver + band refit added)
+# Last captured:    2026-12-16 (stage 9 driver, band refit, snapshot retention)
 # Weather data collection - GFS and NAM (every 6 hours at 04, 10, 16, 22 UTC)
 # ----- Weather Model Selector - Optimized Cron (installed 2026-03-16 15:42 UTC) -----
 
@@ -118,3 +118,12 @@
 # (docs/P1_7_RESULTS.md), so a fixed value would be wrong in a new direction on
 # half of them. Runs after score_picks (:20) has scored the overnight picks.
 10 4 * * * nice -n 10 flock -n /tmp/wx-fit_band.lock timeout 1800 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/fit_band_calibration.py >> /home/dwake/projects/weather-model-selector/logs/band_calibration_cron.log 2>&1
+
+# Snapshot retention: keep the newest 2. A snapshot is a physical copy (~48 GB
+# -- Postgres has no cheap copy-on-write for this), and unbounded snapshot
+# growth on this disk has blocked work before. One snapshot is what consumers
+# read; the second is the fallback when the newest turns out to be wrong.
+# --yes is required for it to drop anything; orphans (present in the database
+# with no release file) are reported, never dropped, because an orphan is as
+# likely to be a lost release file as an unwanted snapshot.
+30 23 * * 0 nice -n 10 flock -n /tmp/wx-prune_snapshots.lock timeout 3600 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/prune_snapshots.py --yes >> /home/dwake/projects/weather-model-selector/logs/prune_snapshots.log 2>&1
