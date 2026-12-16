@@ -101,18 +101,59 @@ def run_health_check() -> dict:
             'report_path': str(report_path)}
 
 
-def table_stats(cur, tables) -> dict:
+def estimate_rows(cur, qualified: str) -> int:
+    """Planner estimate, summed over partitions if the relation is partitioned.
+
+    A partitioned PARENT carries reltuples = -1 until it is analyzed directly,
+    and autovacuum never does that because the parent holds no rows itself --
+    the same trap that left the retention guard in pipeline_health_alert.py
+    unable to fire for months. So: sum the children when there are children.
+    """
+    cur.execute("""
+        SELECT COALESCE(NULLIF(sum(c.reltuples), -1), 0)::bigint
+        FROM pg_class c
+        JOIN pg_inherits i ON i.inhrelid = c.oid
+        WHERE i.inhparent = %s::regclass
+    """, (qualified,))
+    child = cur.fetchone()[0]
+    if child and child > 0:
+        return int(child)
+    cur.execute("SELECT GREATEST(reltuples, 0)::bigint FROM pg_class "
+                "WHERE oid = %s::regclass", (qualified,))
+    return int(cur.fetchone()[0])
+
+
+def table_stats(cur, tables, schema: str = 'public',
+                exact: bool = True) -> dict:
+    """Row counts and sizes, for `schema`.
+
+    exact=False uses planner estimates. --dry-run wants that: an exact
+    count(*) on training_candidates reads all 133 M rows and 34 GB, which
+    blew the 5 min statement_timeout and is a silly price for a size preview.
+
+    The real run counts the COPY, not the live table, and counts it exactly.
+    That is not just cheaper (the pages are hot from CREATE TABLE AS) -- it is
+    the only count worth recording. A count of the live table is taken at a
+    different instant from the copy, so it can disagree with what was actually
+    frozen, and a manifest that disagrees with its own snapshot is worse than
+    one with no counts at all.
+    """
     out = {}
     for t in tables:
-        cur.execute(f'SELECT count(*) FROM {t}')          # noqa: S608
-        n = cur.fetchone()[0]
+        q = f'{schema}.{t}'
+        if exact:
+            cur.execute(f'SELECT count(*) FROM {q}')      # noqa: S608
+            n, estimated = int(cur.fetchone()[0]), False
+        else:
+            n, estimated = estimate_rows(cur, q), True
         newest = None
         col = TIME_COLUMN.get(t)
         if col:
-            cur.execute(f'SELECT max({col})::text FROM {t}')  # noqa: S608
+            cur.execute(f'SELECT max({col})::text FROM {q}')  # noqa: S608
             newest = cur.fetchone()[0]
-        cur.execute('SELECT pg_size_pretty(pg_total_relation_size(%s))', (t,))
-        out[t] = {'rows': int(n), 'newest': newest, 'size': cur.fetchone()[0]}
+        cur.execute('SELECT pg_size_pretty(pg_total_relation_size(%s))', (q,))
+        out[t] = {'rows': n, 'rows_estimated': estimated,
+                  'newest': newest, 'size': cur.fetchone()[0]}
     return out
 
 
@@ -175,9 +216,16 @@ def main() -> int:
                          f'rewritten. Use a new --id.')
             return 3
 
-        stats = table_stats(cur, a.tables)
-        for t, s in stats.items():
-            logger.info(f"  {t}: {s['rows']:,} rows, {s['size']}"
+        # A 34 GB CREATE TABLE AS does not finish inside the 5 min default,
+        # and neither does an exact count of 133 M rows. Raising it here is not
+        # papering over slowness: a snapshot copy is inherently long, and a
+        # timeout mid-copy throws away the work and leaves a half-built schema
+        # behind. Scoped to this session only.
+        cur.execute("SET statement_timeout = '6h'")
+
+        preview = table_stats(cur, a.tables, exact=False)
+        for t, s in preview.items():
+            logger.info(f"  {t}: ~{s['rows']:,} rows (estimate), {s['size']}"
                         + (f", newest {s['newest']}" if s['newest'] else ''))
 
         if a.dry_run:
@@ -190,6 +238,11 @@ def main() -> int:
             cur.execute(f'CREATE TABLE {schema}.{t} AS SELECT * FROM public.{t}')  # noqa: S608
             conn.commit()
             logger.success(f'  {schema}.{t} created')
+        # Count what was frozen, from the frozen copy. See table_stats.
+        stats = table_stats(cur, a.tables, schema=schema, exact=True)
+        for t, s in stats.items():
+            logger.info(f"  frozen {t}: {s['rows']:,} rows, {s['size']}"
+                        + (f", newest {s['newest']}" if s['newest'] else ''))
         # Read-only by convention; the grant makes it explicit.
         cur.execute(f'REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES '
                     f'IN SCHEMA {schema} FROM PUBLIC')     # noqa: S608
