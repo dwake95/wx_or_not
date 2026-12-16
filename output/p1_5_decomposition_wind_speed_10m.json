@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T19:31:49.885982+00:00",
+  "generated_at": "2026-12-16T20:42:57.275874+00:00",
   "variable": "wind_speed_10m",
   "release": "S-2026-12-16",
   "cases_table": "public.snap_2026_12_16__training_cases",
@@ -7,8 +7,13 @@
   "selector": "selector_wind_speed_10m_error.pkl",
   "holdout": "2026-09-01",
   "fixed_baseline": "GFS",
+  "covered_baseline": {
+    "model": "RAP",
+    "coverage_share": 0.972972972972973,
+    "as_of_date": "2026-12-16"
+  },
   "replay": {
-    "n_scored": 6146,
+    "n_scored": 6160,
     "valid_time_from": "2026-12-09 03:00:00-08:00",
     "valid_time_to": "2026-12-14 21:00:00-08:00",
     "n_stations": 65
@@ -89,10 +94,31 @@
       "n_matched": 711,
       "selector_mae": 1.5625,
       "baseline": "GFS",
+      "baseline_matches_ladder": true,
       "baseline_mae": 1.6127,
       "gain_pct": 3.12,
       "delta_from_previous_pp": 1.52,
       "note": "Not a filter. Different machine on the same population: selector_service.py reading live lattice_model_error_stats, against a GBM reading training_candidates features. The S4 -> S5 delta is the residual, not an attributable step."
     }
-  ]
+  ],
+  "corrected_comparators": {
+    "S2": {
+      "vs_corrected_skill_blend": {
+        "n_matched": 898658,
+        "mean_members": 4.1,
+        "selector_mae_corrected": 1.5926,
+        "blend_mae_corrected": 1.4421,
+        "gain_pct": -10.44
+      }
+    },
+    "S4": {
+      "vs_corrected_skill_blend": {
+        "n_matched": 73118,
+        "mean_members": 5.2,
+        "selector_mae_corrected": 1.8277,
+        "blend_mae_corrected": 1.5265,
+        "gain_pct": -19.73
+      }
+    }
+  }
 }

@@ -53,6 +53,7 @@ sys.path.insert(0, str(_ROOT))
 from loguru import logger  # noqa: E402
 
 from scripts.train_selector import FEATURES, featurise  # noqa: E402
+from src.utils.coverage import best_covered_model  # noqa: E402
 from src.utils.database import get_db_connection  # noqa: E402
 
 LOAD_SQL = """
@@ -72,6 +73,91 @@ WHERE c.canon_variable = %(variable)s
         WHERE x.model_name = d.canonical_model
           AND (x.canon_variable IS NULL OR x.canon_variable = c.canon_variable))
 """
+
+
+def _corrected(pop: pd.DataFrame) -> pd.Series:
+    """forecast - bias_7d, the same correction selector_service applies.
+
+    error e = forecast - obs, so bias_7d is a mean of (forecast - obs) and the
+    corrected value is forecast - bias. Where bias_7d is missing the raw value
+    stands, which is also what the service does: no history, no correction.
+    """
+    return pop.forecast_value - pop.bias_7d.fillna(0.0)
+
+
+def corrected_comparators(pop: pd.DataFrame, covered_model: str) -> dict:
+    """The two comparisons that decide whether the RANKER earns its place.
+
+    All three contenders are bias-corrected. Comparing a corrected baseline
+    against an uncorrected pick, or the reverse, measures the correction and
+    reports it as selection skill -- which is the single easiest way to make a
+    ranker look good or bad by accident.
+
+      * corrected best-COVERED single model: the honest "do nothing clever"
+        option. Not GFS, which covers 16 pct of live station-hours.
+      * corrected skill-weighted blend, weights proportional to 1/mae_7d:
+        the option that uses every model without ranking them. If the
+        selector cannot beat this, the ranking step is not earning its cost --
+        a blend needs no model, no training and no holdout.
+    """
+    if pop.empty:
+        return {}
+    p = pop.copy()
+    p['corrected'] = _corrected(p)
+    p['abs_error_corrected'] = (p.corrected - p.observed_value).abs()
+
+    # The pick, corrected: one row per case, chosen by the ranker.
+    sel = (p.sort_values(['case_id', 'p_best'], ascending=[True, False])
+            .groupby('case_id', sort=False).first())
+
+    # The corrected best-covered single model, on the cases it covers.
+    base = p[p.canonical_model == covered_model].groupby('case_id').first()
+    shared = sel.index.intersection(base.index)
+
+    # The corrected skill-weighted blend. 1/mae_7d, so a model with no
+    # rolling history contributes nothing rather than contributing equally --
+    # an unweighted average would hand a brand-new model the same say as one
+    # with 30 days of verified skill.
+    w = p[p.mae_7d.notna() & (p.mae_7d > 0)].copy()
+    w['wt'] = 1.0 / w.mae_7d
+    w['wv'] = w.wt * w.corrected
+    agg = w.groupby('case_id').agg(wv=('wv', 'sum'), wt=('wt', 'sum'),
+                                   n=('wt', 'size'),
+                                   obs=('observed_value', 'first'))
+    agg = agg[agg.wt > 0]
+    agg['blend'] = agg.wv / agg.wt
+    agg['abs_error'] = (agg.blend - agg.obs).abs()
+
+    out = {}
+    if len(shared):
+        out['vs_corrected_covered_model'] = {
+            'baseline': covered_model,
+            'n_matched': int(len(shared)),
+            'selector_mae_corrected': round(
+                float(sel.loc[shared].abs_error_corrected.mean()), 4),
+            'baseline_mae_corrected': round(
+                float(base.loc[shared].abs_error_corrected.mean()), 4),
+        }
+        d = out['vs_corrected_covered_model']
+        d['gain_pct'] = round(100 * (d['baseline_mae_corrected']
+                                     - d['selector_mae_corrected'])
+                              / d['baseline_mae_corrected'], 2)
+
+    shared_b = sel.index.intersection(agg.index)
+    if len(shared_b):
+        out['vs_corrected_skill_blend'] = {
+            'n_matched': int(len(shared_b)),
+            'mean_members': round(float(agg.loc[shared_b].n.mean()), 1),
+            'selector_mae_corrected': round(
+                float(sel.loc[shared_b].abs_error_corrected.mean()), 4),
+            'blend_mae_corrected': round(
+                float(agg.loc[shared_b].abs_error.mean()), 4),
+        }
+        d = out['vs_corrected_skill_blend']
+        d['gain_pct'] = round(100 * (d['blend_mae_corrected']
+                                     - d['selector_mae_corrected'])
+                              / d['blend_mae_corrected'], 2)
+    return out
 
 
 def resolve_tables(release: str | None, schema: str) -> tuple:
@@ -176,6 +262,11 @@ def main() -> int:
     ap.add_argument('--baseline', default='GFS',
                     help='the FIXED baseline for the ladder')
     ap.add_argument('--lead-cap', type=int, default=24)
+    ap.add_argument('--covered-model', default=None,
+                    help='baseline for the corrected comparison. Default: the '
+                         'best-covered model from model_coverage, which is the '
+                         'whole point -- GFS covers 16 pct of live '
+                         'station-hours.')
     ap.add_argument('--min-coverage', type=float, default=0.90)
     ap.add_argument('--replay-served-by', default='replay%')
     ap.add_argument('--out', default=None)
@@ -222,9 +313,31 @@ def main() -> int:
             """, (a.replay_served_by, a.variable))
             s5_n, s5_pick, s5_base, s5_base_model = cur.fetchone()
 
+            # Resolved inside the cursor block. It was outside, which raised
+            # "cursor already closed" -- the `with conn.cursor()` had exited
+            # two statements earlier.
+            best = (best_covered_model(cur, a.variable)
+                    if not a.covered_model else None)
+
         logger.info(f'replay: {r_n:,} scored picks, '
                     f'{r_lo:%Y-%m-%d} to {r_hi:%Y-%m-%d}, '
                     f'{len(r_stations)} stations')
+
+        if not a.covered_model:
+            if not best:
+                raise SystemExit('model_coverage is empty; run '
+                                 'scripts/refresh_model_coverage.py first')
+            a.covered_model = best['model']
+            logger.info(f'best-covered model for {a.variable}: '
+                        f'{a.covered_model} '
+                        f'({100*best["coverage_share"]:.1f} pct of live '
+                        f'station-hours, as of {best["as_of_date"]})')
+            result_cov = {'model': a.covered_model,
+                          'coverage_share': best['coverage_share'],
+                          'as_of_date': str(best['as_of_date'])}
+        else:
+            result_cov = {'model': a.covered_model, 'coverage_share': None,
+                          'as_of_date': None}
 
         cases, candidates = resolve_tables(a.release, a.schema)
         sql = LOAD_SQL.format(cases=cases, candidates=candidates)
@@ -261,6 +374,7 @@ def main() -> int:
               'candidates_table': candidates,
               'selector': pkl.name, 'holdout': str(holdout),
               'fixed_baseline': a.baseline,
+              'covered_baseline': None,  # filled below once resolved
               'replay': {'n_scored': int(r_n),
                          'valid_time_from': str(r_lo), 'valid_time_to': str(r_hi),
                          'n_stations': len(r_stations)},
@@ -317,6 +431,32 @@ def main() -> int:
                     + (f'  ({s5_gain - prev:+.2f} pp residual)'
                        if (prev is not None and s5_base_model == a.baseline)
                        else ''))
+
+    # B1 and B2: the two comparisons that decide whether the ranker earns its
+    # place. Reported at the broad population (S2) and at the replay-comparable
+    # one (S4), because a blend that wins on 380 k cases and loses on 67 k is a
+    # different finding from one that wins on both.
+    logger.success(f'CORRECTED COMPARATORS (baseline chosen by coverage: '
+                   f'{a.covered_model})')
+    result['covered_baseline'] = result_cov
+    result['corrected_comparators'] = {}
+    for label, sub in (('S2', s2), ('S4', s4)):
+        comp = corrected_comparators(sub, a.covered_model)
+        result['corrected_comparators'][label] = comp
+        for key, d in comp.items():
+            if key == 'vs_corrected_covered_model':
+                logger.info(f"  {label} B1 vs corrected always-{d['baseline']:<12} "
+                            f"n={d['n_matched']:>8,}  "
+                            f"sel {d['selector_mae_corrected']:.4f} vs "
+                            f"{d['baseline_mae_corrected']:.4f}  "
+                            f"gain {d['gain_pct']:+6.2f} pct")
+            else:
+                logger.info(f"  {label} B2 vs corrected skill blend        "
+                            f"n={d['n_matched']:>8,}  "
+                            f"sel {d['selector_mae_corrected']:.4f} vs "
+                            f"{d['blend_mae_corrected']:.4f}  "
+                            f"gain {d['gain_pct']:+6.2f} pct "
+                            f"({d['mean_members']:.1f} members)")
 
     out = Path(a.out or _ROOT / 'output' / f'p1_5_decomposition_{a.variable}.json')
     out.parent.mkdir(parents=True, exist_ok=True)
