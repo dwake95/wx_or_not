@@ -26,6 +26,7 @@ import time
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from src.collectors.open_meteo_collector import get_stations_from_db  # noqa: E402
 from src.utils.database import get_db_connection
 from src.utils.storage import get_storage_path, check_available_space
 from src.config import settings
@@ -309,7 +310,26 @@ def collect_seamless_blends() -> int:
 
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
 
-    for station_id, station_info in OBSERVATION_STATIONS.items():
+    # The SAME station source as open_meteo_collector, deliberately.
+    #
+    # The hardcoded OBSERVATION_STATIONS below held 15 stations, 10 of them
+    # live-verifiable, which is why GFS_SEAMLESS and DWD_ICON_SEAMLESS covered
+    # 27 pct of station-hours while the Open-Meteo globals covered 98.9 pct --
+    # and those two are the most accurate members of the roster (MAE 1.4267 and
+    # 1.5629 against CMC_GDPS's 1.6878), so the list was suppressing the best
+    # candidates the selector had.
+    #
+    # It must be get_stations_from_db() and NOT lattice_stations, even though
+    # lattice_stations is the registry. The coordinate stored here is the
+    # REQUESTED one, and retain_station_forecasts.py lifts a row into
+    # forecast_station_points only by joining that coordinate to
+    # station_grid_points within 1e-6. Those grid points carry the
+    # observation-averaged coordinates this function returns. Switching to the
+    # registry moves coordinates by up to 0.34 degrees (KHOU: 29.98 against
+    # 29.6375, ~38 km), which matches NO grid point -- so it would have taken
+    # these two models from 27 pct coverage to ZERO while looking like a fix.
+    stations = get_stations_from_db()
+    for station_id, station_info in stations.items():
         lat, lon = station_info['lat'], station_info['lon']
         logger.info(f"Querying seamless blends for {station_id}")
 

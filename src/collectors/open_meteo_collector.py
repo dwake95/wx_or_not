@@ -50,6 +50,22 @@ OPEN_METEO_MODELS = {
     'jma_gsm': 'JMA_GSM',
     'meteofrance_arpege_europe': 'MF_ARPEGE_EU',
     'ukmo_global_deterministic_10km': 'UKMO_GLOBAL',
+    # Added 2026-12-16. ECMWF's AIFS, hourly, from Open-Meteo.
+    #
+    # Named OM_ECMWF_AIFS, parallel to OM_ECMWF_IFS, and deliberately NOT
+    # 'ECMWF_AIFS': that name belongs to ecmwf_collector.py, which pulls the
+    # same model from ECMWF open data at only 8 lead steps
+    # ([0,6,12,24,48,72,96,120]). Sharing a name would collide those two
+    # sources on the (model, point, init, valid, variable) key and silently
+    # interleave a coarse feed with an hourly one.
+    #
+    # Why this rather than densifying ecmwf_collector: ECMWF open data
+    # publishes AIFS 6-hourly, so that feed CANNOT exceed ~25 pct of an hourly
+    # station-hour grid however often it runs. The limit is the publication
+    # cadence, not our scheduling. Open-Meteo serves the same model
+    # interpolated to hourly -- verified 72 non-null of 72 hours on probe --
+    # which is what makes 80 pct reachable at all.
+    'ecmwf_aifs025_single': 'OM_ECMWF_AIFS',
 }
 
 # Variables to request from Open-Meteo
