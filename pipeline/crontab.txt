@@ -1,0 +1,107 @@
+# Snapshot of the live crontab on ThinkStation P710 (user dwake).
+#
+# This file is a COPY, not the source of truth -- `crontab -l` is. It is kept
+# here because the schedule was not version-controlled anywhere, and that is
+# precisely how the gap found on 2026-12-15 survived: build_lattice.py and
+# build_feature_store.py --build were the only pipeline stages never added to
+# cron, and nothing in the repository showed their absence. A reviewer reading
+# the code alone could not tell which stages actually run.
+#
+# Regenerate with:  crontab -l > pipeline/crontab.txt
+# Last captured:    2026-12-16
+# Weather data collection - GFS and NAM (every 6 hours at 04, 10, 16, 22 UTC)
+# ----- Weather Model Selector - Optimized Cron (installed 2026-03-16 15:42 UTC) -----
+
+# HRRR: every 2 hours, 2 regions per run, 60s delay between regions
+0 */2 * * * nice -n 10 flock -n /tmp/wx-hrrr_collector.lock timeout 5760 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/hrrr_collector.py --max-regions 2 --delay-between-regions 60 >> /home/dwake/projects/weather-model-selector/logs/hrrr_cron.log 2>&1
+
+# GFS: every 6 hours
+0 4,10,16,22 * * * nice -n 10 flock -n /tmp/wx-gfs_collector.lock timeout 17280 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/gfs_collector_v2.py --region all >> /home/dwake/projects/weather-model-selector/logs/gfs_cron.log 2>&1
+
+# NAM: every 6 hours (staggered 30min after GFS to avoid simultaneous DB load)
+# DISABLED 2026-12-07 NAM retired upstream 2026-11-03: 30 4,10,16,22 * * * nice -n 10 flock -n /tmp/wx-nam_collector.lock timeout 17280 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/nam_collector.py --region all --delay-between-regions 60 >> /home/dwake/projects/weather-model-selector/logs/nam_cron.log 2>&1
+
+# Lifecycle cleanup-only: daily at 03:00 UTC
+#PAUSED 0 3 * * * nice -n 10 flock -n /tmp/wx-data_lifecycle_manager.lock timeout 21600 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/data_lifecycle_manager.py --cleanup-only >> /home/dwake/projects/weather-model-selector/logs/lifecycle_cron.log 2>&1
+
+# Lifecycle full run (cleanup + backup): Sunday at 04:00 UTC
+#PAUSED 0 4 * * 0 nice -n 10 flock -n /tmp/wx-data_lifecycle_manager.lock timeout 21600 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/data_lifecycle_manager.py >> /home/dwake/projects/weather-model-selector/logs/lifecycle_weekly_cron.log 2>&1
+
+# DB health check: every 6 hours
+0 1,7,13,19 * * * nice -n 10 flock -n /tmp/wx-db_health_check.lock timeout 17280 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/db_health_check.py >> /home/dwake/projects/weather-model-selector/logs/db_health.log 2>&1
+
+
+# METAR observations: every hour at :15 (gives NOMADS time to update)
+15 * * * * nice -n 10 flock -n /tmp/wx-metar_collector.lock timeout 2880 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/metar_collector.py --region all --delay-between-regions 30 >> /home/dwake/projects/weather-model-selector/logs/metar_cron.log 2>&1
+
+# Buoy observations: every 6 hours at :45
+45 */6 * * * nice -n 10 flock -n /tmp/wx-buoy_collector.lock timeout 17280 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/buoy_collector.py --region all --delay-between-regions 30 >> /home/dwake/projects/weather-model-selector/logs/buoy_cron.log 2>&1
+0 6 1 * * nice -n 10 flock -n /tmp/wx-climate_indices_collector.lock timeout 21600 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/climate_indices_collector.py >> /home/dwake/projects/weather-model-selector/logs/climate_indices_cron.log 2>&1
+
+# Verification dashboard: check every 5 min, restart if not running
+#DISABLED-2026-11-09 runaway aggregate queries: */5 * * * * flock -n /tmp/wx-start_dashboard.lock timeout 600 /home/dwake/projects/weather-model-selector/scripts/start_dashboard.sh start >> /home/dwake/projects/weather-model-selector/logs/dashboard_cron.log 2>&1
+0 2 * * * flock -n /tmp/wx-backfill_hrrr_chunk.lock timeout 21600 /home/dwake/projects/weather-model-selector/scripts/backfill_hrrr_chunk.sh >> /home/dwake/projects/weather-model-selector/logs/verification_backfill.log 2>&1
+30 */6 * * * nice -n 10 flock -n /tmp/wx-ww3_collector.lock timeout 17280 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/ww3_collector.py >> /home/dwake/projects/weather-model-selector/logs/ww3_cron.log 2>&1
+# DISABLED 2026-12-07 expt_93.0 endpoint frozen at 2024-09-05: 0 8 * * * nice -n 10 flock -n /tmp/wx-hycom_collector.lock timeout 21600 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/hycom_collector.py >> /home/dwake/projects/weather-model-selector/logs/hycom_cron.log 2>&1
+# DISABLED 2026-12-07 loose join, never compiled: 0 3 * * 0 nice -n 10 flock -n /tmp/wx-archive_verified_forecasts.lock timeout 21600 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/archive_verified_forecasts.py >> /home/dwake/projects/weather-model-selector/logs/archive_cron.log 2>&1
+# ECMWF IFS + AIFS (2x/day)
+0 7,19 * * * nice -n 10 flock -n /tmp/wx-ecmwf_collector.lock timeout 21600 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/ecmwf_collector.py >> /home/dwake/projects/weather-model-selector/logs/ecmwf_cron.log 2>&1
+# Open-Meteo multi-model (every 6hrs)
+15 */6 * * * nice -n 10 flock -n /tmp/wx-open_meteo_collector.lock timeout 17280 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/open_meteo_collector.py >> /home/dwake/projects/weather-model-selector/logs/open_meteo_cron.log 2>&1
+# AI Models (2x/day after ECMWF)
+30 7,19 * * * nice -n 10 flock -n /tmp/wx-ai_models_collector.lock timeout 21600 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/ai_models_collector.py >> /home/dwake/projects/weather-model-selector/logs/ai_models_cron.log 2>&1
+# RAP (hourly)
+45 * * * * nice -n 10 flock -n /tmp/wx-rap_collector.lock timeout 2880 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/rap_collector.py >> /home/dwake/projects/weather-model-selector/logs/rap_cron.log 2>&1
+# GEFS Ensemble (4x/day)
+0 5,11,17,23 * * * nice -n 10 flock -n /tmp/wx-gefs_collector.lock timeout 17280 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/gefs_collector.py >> /home/dwake/projects/weather-model-selector/logs/gefs_cron.log 2>&1
+# NBM National Blend (4x/day)
+30 5,11,17,23 * * * nice -n 10 flock -n /tmp/wx-nbm_collector.lock timeout 17280 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/src/collectors/nbm_collector.py >> /home/dwake/projects/weather-model-selector/logs/nbm_cron.log 2>&1
+# DISABLED 2026-12-07 superseded by verify_live.py: 45 */6 * * * flock -n /tmp/verification.lock timeout 17280 /home/dwake/projects/weather-model-selector/scripts/run_verification_all.sh >> /home/dwake/projects/weather-model-selector/logs/verification_cron.log 2>&1
+*/30 * * * * nice -n 5 flock -n /tmp/wx-pipeline_health_alert.lock timeout 600 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/pipeline_health_alert.py --quiet >> /home/dwake/projects/weather-model-selector/logs/health_alert.log 2>&1
+# DISABLED 2026-12-07 pending verification-aware purge: 30 4 * * * nice -n 10 flock -n /tmp/wx-purge_verified.lock timeout 14400 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/purge_verified_forecasts.py --execute >> /home/dwake/projects/weather-model-selector/logs/purge_cron.log 2>&1
+
+# --- Wx_or_0 stages 4-5: retention lift + live verification (2026-12-07) ---
+5 * * * * nice -n 10 flock -n /tmp/wx-retain.lock timeout 3000 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/retain_station_forecasts.py >> /home/dwake/projects/weather-model-selector/logs/retain_cron.log 2>&1
+35 * * * * nice -n 10 flock -n /tmp/wx-verify-live.lock timeout 3000 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/verify_live.py --days 2 >> /home/dwake/projects/weather-model-selector/logs/verify_live_cron.log 2>&1
+20 5 * * 1 nice -n 10 flock -n /tmp/wx-partitions.lock timeout 7200 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/maintain_partitions.py --execute >> /home/dwake/projects/weather-model-selector/logs/partitions_cron.log 2>&1
+50 * * * * nice -n 10 flock -n /tmp/wx-calib.lock timeout 600 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/calibrate_model_runs.py >> /home/dwake/projects/weather-model-selector/logs/calibrate_cron.log 2>&1
+# --- Wx_or_0 stage 7: feature store rebuild ---
+# Added 2026-12-09.
+#
+# Serving reads lattice_model_rolling by as_of_date = the candidate forecast's
+# init date. build_rolling's spine ends at max(obs_date)+1, so one rebuild
+# covers today and tomorrow -- but only until tomorrow. Without this cron the
+# rolling lookup finds no row for every new init and every mae_7d / mae_30d /
+# bias_7d / rank_7d feature arrives NaN. That failure is silent: the selector
+# still returns a pick, just one resting entirely on conditions and spread.
+# n_with_skill_history in the response is how a caller sees it happened.
+#
+# Daily is sufficient, not a compromise: the rolling windows end OBS_LAG_DAYS
+# before the as-of date, so nothing about today's row changes during today.
+#
+# 08:45 avoids GFS (04,10,16,22), GEFS (05,11,17,23), NBM (:30 of those),
+# ECMWF (07,19), AI models (07:30,19:30) and the Monday 05:20 partition run.
+# The job takes ~25 min; timeout 5400 bounds it at 90.
+45 8 * * * nice -n 10 flock -n /tmp/wx-feature_store.lock timeout 5400 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/build_feature_store.py --daily --rolling >> /home/dwake/projects/weather-model-selector/logs/feature_store_cron.log 2>&1
+# Error stats for bias correction / bands / Marginal flag (installed 2026-12-14)
+# Rebuilds the last 3 observed days of station-daily sums, then today's stats.
+# selector_service refuses stats older than STATS_MAX_STALE_DAYS=7, so a gap
+# here silently drops every served forecast back to uncorrected.
+50 3 * * * nice -n 10 flock -n /tmp/wx-build_error_stats.lock timeout 7200 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/build_error_stats.py --station-daily --obs-days 3 --stats >> /home/dwake/projects/weather-model-selector/logs/error_stats_cron.log 2>&1
+
+# Score served picks once their valid_time has passed (installed 2026-12-14)
+# Runs at :20, after verify_live.py at :35 has had the previous hour to land
+# observations. Scoring is cheap -- it touches only unscored rows -- so hourly
+# keeps selector_pick_skill current rather than batching a day's worth.
+20 * * * * nice -n 10 flock -n /tmp/wx-score_picks.lock timeout 1800 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/score_picks.py >> /home/dwake/projects/weather-model-selector/logs/score_picks_cron.log 2>&1
+55 * * * * nice -n 10 flock -n /tmp/wx-health_check.lock timeout 900 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/health/check_pipeline.py >> /home/dwake/projects/weather-model-selector/logs/health_check_cron.log 2>&1
+
+# training_cases / training_candidates -- the feature store proper.
+# Until 2026-12-15 NOTHING kept these current: --daily and --rolling (08:45)
+# build lattice_model_daily and lattice_model_rolling, which are different
+# tables. Only --build touches training_cases, and it was only ever run by
+# hand, so the store sat 9 days stale while every job reported success.
+# --catch-up 1 rebuilds the last 31 days, which is 15x the 2-day window
+# verify_live scores, so nothing that can still change falls outside it.
+# Shares wx-feature_store.lock with the 08:45 job so the two never overlap.
+25 2 * * * nice -n 10 flock -n /tmp/wx-feature_store.lock timeout 7200 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/build_feature_store.py --build all --catch-up 1 >> /home/dwake/projects/weather-model-selector/logs/feature_store_incremental.log 2>&1
