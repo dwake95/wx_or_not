@@ -153,6 +153,17 @@ def to_csv(model):
         usable = both if usable is None else pc.or_(usable, both)
     t = t.filter(usable)
 
+    # valid_time is timestamp[ns] in the parquet -- naive, and UTC by
+    # construction in build_pairs.py. pyarrow renders a naive timestamp with no
+    # zone marker, and COPY then resolves that text in the SESSION's TimeZone.
+    # This server runs America/Los_Angeles, so every row landed 7 or 8 hours
+    # late depending on daylight saving. Casting to a UTC-aware type attaches
+    # the zone WITHOUT moving the instant (the epoch integers are unchanged)
+    # and makes pyarrow emit a trailing Z, which COPY reads unambiguously
+    # whatever the session zone is.
+    vt = t.column('valid_time').cast(pa.timestamp('ns', tz='UTC'))
+    t = t.set_column(t.schema.get_field_index('valid_time'), 'valid_time', vt)
+
     t = t.append_column('model', pa.array([model] * t.num_rows, pa.string()))
     t = t.select(STAGE_COLUMNS)
     pacsv.write_csv(t, dst, write_options=pacsv.WriteOptions(include_header=False))
@@ -334,6 +345,10 @@ def main():
     with get_db_connection() as conn:
         conn.autocommit = False
         with conn.cursor() as cur:
+            # Belt and braces with the Z marker above: if any future writer
+            # emits a naive timestamp again, it is at least resolved as UTC
+            # rather than as whatever zone the server happens to run in.
+            cur.execute("SET TIME ZONE 'UTC'")
             cur.execute("SET statement_timeout = 0")
             cur.execute("SET work_mem = '512MB'")
             cur.execute("SET maintenance_work_mem = '1GB'")
