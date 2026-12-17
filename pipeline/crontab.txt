@@ -1,14 +1,3 @@
-# Snapshot of the live crontab on ThinkStation P710 (user dwake).
-#
-# This file is a COPY, not the source of truth -- `crontab -l` is. It is kept
-# here because the schedule was not version-controlled anywhere, and that is
-# precisely how the gap found on 2026-12-15 survived: build_lattice.py and
-# build_feature_store.py --build were the only pipeline stages never added to
-# cron, and nothing in the repository showed their absence. A reviewer reading
-# the code alone could not tell which stages actually run.
-#
-# Regenerate with:  crontab -l > pipeline/crontab.txt
-# Last captured:    2026-12-16 (stage 9 driver, band refit, snapshot retention)
 # Weather data collection - GFS and NAM (every 6 hours at 04, 10, 16, 22 UTC)
 # ----- Weather Model Selector - Optimized Cron (installed 2026-03-16 15:42 UTC) -----
 
@@ -127,3 +116,9 @@
 # with no release file) are reported, never dropped, because an orphan is as
 # likely to be a lost release file as an unwanted snapshot.
 30 23 * * 0 nice -n 10 flock -n /tmp/wx-prune_snapshots.lock timeout 3600 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/prune_snapshots.py --yes >> /home/dwake/projects/weather-model-selector/logs/prune_snapshots.log 2>&1
+
+# Daily refresh of model_coverage, which src/utils/coverage.py reads to choose
+# the best-covered fixed baseline. best_covered_model() takes the newest
+# as_of_date <= current_date, so without this it would pin itself to whatever
+# day the table was last written by hand and never say so.
+40 0 * * * nice -n 10 flock -n /tmp/wx-coverage.lock timeout 1800 /home/dwake/projects/weather-model-selector/venv/bin/python3 /home/dwake/projects/weather-model-selector/scripts/refresh_model_coverage.py >> /home/dwake/projects/weather-model-selector/logs/coverage_cron.log 2>&1
