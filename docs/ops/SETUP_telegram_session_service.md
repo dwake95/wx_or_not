@@ -30,12 +30,22 @@ loginctl show-user dwake -p Linger    # must say Linger=yes, otherwise:
 sudo loginctl enable-linger dwake     # user services run at boot, without a desktop login
 ```
 
-The Telegram plugin must be enabled in the user-level `~/.claude/settings.json` (`"telegram@claude-plugins-official": true` under `enabledPlugins`), so it loads in any folder.
+## 2. The session folder, the only place the Telegram plugin is on
 
-## 2. The session folder
+Every Claude session with the Telegram plugin on starts its own bot server, and the plugin (0.0.7) stops any earlier server when it starts. Any `claude` you open elsewhere would therefore take the bot from the service. So turn the plugin **off** everywhere else and **on** only in the session folder:
+
+- `~/.claude/settings.json` and this repo's `.claude/settings.json`: `"telegram@claude-plugins-official": false` under `enabledPlugins`.
+- `~/telegram-session/.claude/settings.json`:
+  ```json
+  {
+    "enabledPlugins": {
+      "telegram@claude-plugins-official": true
+    }
+  }
+  ```
 
 ```
-mkdir -p ~/telegram-session
+mkdir -p ~/telegram-session/.claude
 ```
 
 Create `~/telegram-session/CLAUDE.md`:
@@ -119,7 +129,7 @@ Check that the tmux path matches `which tmux`, then `systemctl --user daemon-rel
 
 ## 5. Start it (only one instance may run)
 
-Two sessions polling the same Telegram bot will conflict, so first exit any other Telegram-connected Claude session (`/exit` or Ctrl-C twice). Then:
+Two sessions polling the same Telegram bot will conflict, so first exit any other Telegram-connected Claude session (`/exit` or Ctrl-C twice), and any session started before step 2 (it still has the plugin loaded). Then:
 
 ```
 systemctl --user enable --now claude-telegram
