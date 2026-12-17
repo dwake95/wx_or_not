@@ -67,6 +67,7 @@ Create `~/bin/claude-telegram.sh`:
 # Runs the Telegram-connected Claude Code session in ~/telegram-session; restarts it if it exits.
 # It continues the most recent conversation there. To start fresh, /clear inside the session.
 source "$HOME/.profile" 2>/dev/null          # PATH for claude (~/.local/bin)
+export PATH="$HOME/.bun/bin:$PATH"           # bun runs the Telegram plugin; only ~/.bashrc adds it, and that skips non-interactive shells
 DIR="$HOME/telegram-session"
 PROJ="$HOME/.claude/projects/-home-dwake-telegram-session"   # where Claude keeps this folder's conversations
 cd "$DIR"
