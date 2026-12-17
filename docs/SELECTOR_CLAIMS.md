@@ -88,6 +88,14 @@ available in the current period.
 
 The reason is visible in the candidate roster. Per-model MAE in that window:
 
+> **Every coverage figure in this document is lead-blind.** It counts the share of
+> station-hours at which a model appears, with no regard to which leads it provides.
+> A model that runs hourly but forecasts only a short horizon therefore scores high:
+> RAP (21 h) and HRRR (18 h) both measure ~97% while providing nothing at the leads
+> these claims are about. Coverage becomes lead-aware in P2-4, where expected cases
+> come from the roster as site x model x variable x run x lead; until then, read
+> these shares as presence, not as availability at a given lead.
+
 | model | coverage | MAE |
 |---|---:|---:|
 | CMC_HRDPS | 6.2% | **1.3740** |

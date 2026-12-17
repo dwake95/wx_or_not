@@ -607,7 +607,13 @@ def check_live_picks(cur) -> list:
 
 
 def check_model_coverage(cur) -> list:
-    """Each model's share of live-verifiable station-hours."""
+    """Each model's share of live-verifiable station-hours.
+
+    LEAD-BLIND: this counts presence at a station-hour and ignores which leads
+    the model provides, so an hourly model with a short horizon scores high --
+    RAP (21 h) and HRRR (18 h) both measure ~97%. P2-4 replaces this with
+    expected cases from the roster (site x model x variable x run x lead).
+    """
     cur.execute("""
         WITH live AS (
             SELECT station_id FROM lattice_stations
@@ -651,14 +657,14 @@ def check_model_coverage(cur) -> list:
                     'window_days': COVERAGE_WINDOW_DAYS}
         name = f'model_coverage[{model}]'
         if share < floor * 0.75:
-            out.append(_fail(name, f'{100*share:.1f} pct of live station-hours, '
+            out.append(_fail(name, f'{100*share:.1f} pct of live station-hours (lead-blind), '
                                    f'floor {100*floor:.0f} pct', measured))
         elif share < floor:
-            out.append(_warn(name, f'{100*share:.1f} pct of live station-hours, '
+            out.append(_warn(name, f'{100*share:.1f} pct of live station-hours (lead-blind), '
                                   f'below the {100*floor:.0f} pct floor',
                              measured))
         else:
-            out.append(_ok(name, f'{100*share:.1f} pct of live station-hours',
+            out.append(_ok(name, f'{100*share:.1f} pct of live station-hours (lead-blind)',
                            measured))
 
     # Models whose ceiling is not ours to raise: reported, never failed.
@@ -675,8 +681,94 @@ def check_model_coverage(cur) -> list:
     return out
 
 
+# A time shift hides from every other check here: the rows are present, fresh,
+# in range and self-consistent. What it cannot hide from is the sun. 2 m
+# temperature peaks in mid-afternoon LOCAL SOLAR time at every station on
+# earth, so converting the UTC hour of each station's warmest mean hour by its
+# own longitude must land in the afternoon. The hindcast load was 7-8 h late
+# and put that peak near midnight.
+#
+# Deliberately NOT the originally suggested form -- each hindcast station's
+# error by hour of day against the live METAR record at the same station --
+# because hindcast and live share no stations, so that comparison has an empty
+# join and would have passed silently forever.
+SOLAR_PEAK_WINDOW = (10.0, 20.0)   # generous; a 7-8 h shift lands well outside
+SOLAR_MIN_STATIONS = 3
+SOLAR_WINDOW_DAYS = 60
+
+
+def check_time_alignment(cur) -> list:
+    """Each source's diurnal temperature peak must fall in local afternoon."""
+    cur.execute("""
+        WITH bounds AS (
+            SELECT source, max(valid_time) AS hi
+            FROM lattice_cases
+            WHERE canon_variable = 'temperature_2m'
+            GROUP BY 1
+        ),
+        slice AS (
+            SELECT c.source, c.station_id,
+                   extract(hour FROM c.valid_time AT TIME ZONE 'UTC')::int
+                       AS utc_hour,
+                   avg(c.observed_value) AS mean_t
+            FROM lattice_cases c
+            JOIN bounds b ON b.source = c.source
+            WHERE c.canon_variable = 'temperature_2m'
+              AND c.lead_time_hours = 1
+              AND c.valid_time > b.hi - make_interval(days => %s::int)
+            GROUP BY 1, 2, 3
+        ),
+        peak AS (
+            SELECT DISTINCT ON (source, station_id)
+                   source, station_id, utc_hour
+            FROM slice
+            ORDER BY source, station_id, mean_t DESC
+        )
+        SELECT p.source,
+               count(*) AS stations,
+               percentile_cont(0.5) WITHIN GROUP (
+                   ORDER BY ((p.utc_hour + st.lon / 15.0)::numeric + 24) %% 24
+               ) AS median_solar_hour
+        FROM peak p
+        JOIN lattice_stations st ON st.station_id = p.station_id
+        WHERE st.lon IS NOT NULL
+        GROUP BY 1
+    """, (SOLAR_WINDOW_DAYS,))
+
+    out = []
+    lo, hi = SOLAR_PEAK_WINDOW
+    for source, stations, solar in cur.fetchall():
+        name = f'time_alignment[{source}]'
+        if stations < SOLAR_MIN_STATIONS:
+            out.append(_warn(name, f'only {stations} stations with longitude; '
+                                   'too few to judge',
+                             {'stations': stations}))
+            continue
+        solar = float(solar)
+        measured = {'source': source,
+                    'stations': stations,
+                    'median_solar_peak_hour': round(solar, 2),
+                    'window': list(SOLAR_PEAK_WINDOW),
+                    'slice_days': SOLAR_WINDOW_DAYS}
+        if lo <= solar <= hi:
+            out.append(_ok(name, f'diurnal peak at {solar:.1f} h local solar',
+                           measured))
+        else:
+            out.append(_fail(
+                name,
+                f'diurnal temperature peak at {solar:.1f} h local solar, '
+                f'outside {lo:.0f}-{hi:.0f} h: this source\'s timestamps look '
+                'shifted against the sun',
+                measured))
+    if not out:
+        out.append(_warn('time_alignment', 'no source had usable temperature '
+                                           'rows in the window', {}))
+    return out
+
+
 CHECKS = [
     check_live_picks,
+    check_time_alignment,
     check_model_coverage,
     check_feature_store_freshness,
     check_resolved_cases,
