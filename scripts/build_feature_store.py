@@ -60,6 +60,17 @@ def _batch_session(cur) -> None:
     cur.execute("SET statement_timeout = %s", (BATCH_STATEMENT_TIMEOUT,))
     # Hash aggregates over 114 M rows spill to disk at the default work_mem.
     cur.execute("SET work_mem = '256MB'")
+    # The server is configured with random_page_cost = 1.1, which is an SSD
+    # setting; the tablespace is a 7200 RPM disk measuring ~160 ms read waits
+    # under load. At 1.1 the planner prices a scattered heap fetch at almost
+    # the cost of a sequential one, and so chose an Index Scan over
+    # lattice_cases_valid -- about a million random fetches per month, since
+    # valid_time correlates only -0.21 with physical order -- where a Bitmap
+    # Heap Scan reads the same rows in page order at 75 MB/s. 4 is the
+    # documented default for spinning media and flips that choice back.
+    # Session-scoped on purpose: raising it globally would re-plan every
+    # collector query too, and they are not what was measured here.
+    cur.execute("SET random_page_cost = 4")
 
 
 def build_daily(conn) -> int:
@@ -181,46 +192,58 @@ def build_rolling(conn) -> int:
     return n
 
 
-def build_variable(conn, variable: str, since=None) -> dict:
-    """Build cases and candidates for one variable, a month at a time.
+def build_variables(conn, variables, since=None) -> dict:
+    """Build cases and candidates for the given variables, a month at a time.
 
-    since=None rebuilds the variable's whole history, which is what the initial
-    build needs and what every build did until 2026-12-15. It costs about 2
-    minutes per month of history, so roughly 70 minutes per variable and 7 hours
-    for all six -- far past the 90-minute timeout on the nightly cron, which is
-    why no cron has ever rebuilt training_cases and why five of six variables sat
-    9-11 days stale with nothing reporting it.
+    Month-major, not variable-major. Each month's INSERT reads lattice_cases
+    through a BitmapAnd of (valid_time) and (canon_variable, lead_time_hours),
+    and because one variable-month's ~190 K rows are scattered across a 39 GB
+    table, the bitmap heap scan ends up touching most of its pages whatever the
+    variable filter says -- measured at 75 MB/s for 6+ minutes on one month of
+    one variable. Doing six variables inside that one pass therefore costs
+    barely more than doing one, so looping months on the outside turns 33
+    months x 6 variables = 198 near-full reads of lattice_cases into 33.
+    Measured 2026-12-18: ~12 min per variable-month, i.e. ~40 h variable-major
+    against ~7 h month-major, on a single spindle shared with the collectors.
 
-    Passing `since` rebuilds only from the month containing that date, deleting
-    just those months' rows. Whole months are always rebuilt, never partial
-    ones, so each month stays internally consistent; the loop starts on a month
-    boundary for that reason.
+    since=None rebuilds the whole history, which is what the initial build
+    needs. Passing `since` rebuilds only from the month containing that date,
+    deleting just those months' rows. Whole months are always rebuilt, never
+    partial ones, so each month stays internally consistent; the loop starts on
+    a month boundary for that reason.
 
     A trailing window does assume observations arrive within it. Late METAR for
     an older valid_time would be missed, so a periodic full rebuild is still
     needed -- weekly or monthly, not nightly.
     """
-    logger.info(f"[{variable}] building training rows"
-                + (f" from {since:%Y-%m}" if since else " (full history)"))
-
     with conn.cursor() as cur:
         _batch_session(cur)
-        cur.execute("SELECT obs_step FROM obs_resolution WHERE canon_variable = %s",
-                    (variable,))
-        row = cur.fetchone()
-        if row is None:
-            logger.error(f"[{variable}] no measured observation resolution; refusing "
-                         f"to build -- the label gate would be a guess")
+        # The label gate is the observation's own resolution, which differs per
+        # variable, so the INSERT joins obs_resolution rather than binding one
+        # constant. Any variable without a measured resolution is dropped here
+        # and said so out loud: an inner join would have silently skipped it.
+        cur.execute("SELECT canon_variable, obs_step FROM obs_resolution "
+                    "WHERE canon_variable = ANY(%s)", (list(variables),))
+        have = {v: float(s) for v, s in cur.fetchall()}
+        for v in variables:
+            if v not in have:
+                logger.error(f"[{v}] no measured observation resolution; refusing "
+                             f"to build -- the label gate would be a guess")
+        targets = [v for v in variables if v in have]
+        if not targets:
             return {'cases': 0, 'candidates': 0}
-        obs_step = float(row[0])
+
+        logger.info("building training rows for "
+                    + ", ".join(targets)
+                    + (f" from {since:%Y-%m}" if since else " (full history)"))
 
         cur.execute("""
             SELECT date_trunc('month', min(valid_time)), date_trunc('month', max(valid_time))
-            FROM lattice_cases WHERE canon_variable = %s
-        """, (variable,))
+            FROM lattice_cases WHERE canon_variable = ANY(%s)
+        """, (targets,))
         lo, hi = cur.fetchone()
         if lo is None:
-            logger.warning(f"[{variable}] no lattice cases")
+            logger.warning("no lattice cases for any requested variable")
             return {'cases': 0, 'candidates': 0}
 
         if since is not None:
@@ -230,19 +253,28 @@ def build_variable(conn, variable: str, since=None) -> dict:
             cur.execute(
                 "DELETE FROM training_candidates WHERE case_id IN "
                 "(SELECT case_id FROM training_cases "
-                " WHERE canon_variable = %s AND valid_time >= %s)",
-                (variable, lo))
+                " WHERE canon_variable = ANY(%s) AND valid_time >= %s)",
+                (targets, lo))
             cur.execute("DELETE FROM training_cases "
-                        "WHERE canon_variable = %s AND valid_time >= %s",
-                        (variable, lo))
-            logger.info(f"[{variable}] cleared from {lo:%Y-%m} forward "
-                        f"({cur.rowcount:,} cases)")
+                        "WHERE canon_variable = ANY(%s) AND valid_time >= %s",
+                        (targets, lo))
+            logger.info(f"cleared from {lo:%Y-%m} forward ({cur.rowcount:,} cases)")
+        elif sorted(targets) == sorted(VARIABLES):
+            # A full rebuild of every variable empties both tables, so TRUNCATE
+            # rather than DELETE: the DELETE leaves 48 GB of dead tuples to be
+            # vacuumed and rewrites every page to do it, where TRUNCATE returns
+            # the space at once. Safe only because this branch really is "all
+            # rows", and both tables go together -- training_candidates has no
+            # FK to training_cases, so nothing enforces that pairing for us.
+            logger.info("full rebuild of every variable: truncating "
+                        "training_cases + training_candidates")
+            cur.execute("TRUNCATE training_candidates, training_cases")
         else:
             cur.execute("DELETE FROM training_candidates WHERE case_id IN "
-                        "(SELECT case_id FROM training_cases WHERE canon_variable = %s)",
-                        (variable,))
-            cur.execute("DELETE FROM training_cases WHERE canon_variable = %s",
-                        (variable,))
+                        "(SELECT case_id FROM training_cases "
+                        " WHERE canon_variable = ANY(%s))", (targets,))
+            cur.execute("DELETE FROM training_cases WHERE canon_variable = ANY(%s)",
+                        (targets,))
     conn.commit()
 
     total_cases = total_cand = 0
@@ -275,30 +307,44 @@ def build_variable(conn, variable: str, since=None) -> dict:
                     COALESCE(mi.canonical_model, c.best_model),
                     c.margin,
                     -- The gate: can the observation actually order the top two?
-                    (c.margin IS NOT NULL AND c.margin >= %s),
+                    (c.margin IS NOT NULL AND c.margin >= o.obs_step),
                     c.source
                 FROM lattice_cases c
-                JOIN (
-                    SELECT case_id,
-                           avg(forecast_value)     AS fcst_mean,
-                           stddev_samp(forecast_value) AS fcst_sd,
-                           max(forecast_value) - min(forecast_value) AS fcst_range
-                    FROM lattice_scores
-                    WHERE case_id IN (
-                        SELECT case_id FROM lattice_cases
-                        WHERE canon_variable = %s
-                          AND valid_time >= %s AND valid_time < %s + INTERVAL '1 month'
-                    )
-                    GROUP BY case_id
-                ) a USING (case_id)
+                -- LATERAL, not a grouped subquery over the whole table.
+                -- The previous form was
+                --     WHERE case_id IN (<this month's case ids>) GROUP BY case_id
+                -- and the planner answered it with a sequential scan of all
+                -- 139 M score rows in order to aggregate the ~600 K that
+                -- matched -- once per month per variable, so 198 full passes
+                -- over a 30 GB table. That is what blew the 45 min statement
+                -- timeout on 2026-12-18 after two months of one variable.
+                -- Correlating on case_id drives lattice_scores_pkey
+                -- (case_id, model_name) instead, so a month costs ~190 K index
+                -- lookups rather than a table scan.
+                --
+                -- ON a.n_scores > 0 preserves the inner-join semantics exactly:
+                -- an aggregate over an empty LATERAL still returns one row (of
+                -- NULLs), where the grouped inner join dropped cases with no
+                -- score rows. Testing count(*) rather than fcst_mean IS NOT
+                -- NULL also keeps a case whose forecasts are all NULL, which
+                -- GROUP BY likewise kept.
+                JOIN LATERAL (
+                    SELECT avg(s.forecast_value)         AS fcst_mean,
+                           stddev_samp(s.forecast_value) AS fcst_sd,
+                           max(s.forecast_value) - min(s.forecast_value) AS fcst_range,
+                           count(*)                      AS n_scores
+                    FROM lattice_scores s
+                    WHERE s.case_id = c.case_id
+                ) a ON a.n_scores > 0
+                JOIN obs_resolution o ON o.canon_variable = c.canon_variable
                 LEFT JOIN lattice_stations st ON st.station_id = c.station_id
                 LEFT JOIN model_identity  mi ON mi.model_name  = c.best_model
-                WHERE c.canon_variable = %s
+                WHERE c.canon_variable = ANY(%s)
                   AND c.valid_time >= %s AND c.valid_time < %s + INTERVAL '1 month'
                   AND c.n_models >= 2
                   AND c.best_model IS NOT NULL
                 ON CONFLICT (case_id) DO NOTHING
-            """, (obs_step, variable, month, month, variable, month, month))
+            """, (targets, month, month))
             n_cases = cur.rowcount
 
             cur.execute("""
@@ -329,17 +375,18 @@ def build_variable(conn, variable: str, since=None) -> dict:
                       -- The join that keeps it honest: windows are addressed by
                       -- the DECISION date, not the valid date.
                       AND r.as_of_date      = (t.decision_time AT TIME ZONE 'UTC')::date
-                WHERE t.canon_variable = %s
+                WHERE t.canon_variable = ANY(%s)
                   AND t.valid_time >= %s AND t.valid_time < %s + INTERVAL '1 month'
                 ON CONFLICT (case_id, canonical_model) DO NOTHING
-            """, (variable, month, month))
+            """, (targets, month, month))
             n_cand = cur.rowcount
         conn.commit()
 
         total_cases += n_cases
         total_cand += n_cand
         if n_cases:
-            logger.info(f"[{variable}] {month:%Y-%m}: {n_cases:,} cases, {n_cand:,} candidates")
+            logger.info(f"{month:%Y-%m}: {n_cases:,} cases, {n_cand:,} candidates "
+                        f"(all {len(targets)} variables)")
         with conn.cursor() as cur:
             cur.execute("SELECT (%s::timestamptz + INTERVAL '1 month')", (month,))
             month = cur.fetchone()[0]
@@ -349,7 +396,8 @@ def build_variable(conn, variable: str, since=None) -> dict:
     # per variable -- 15+ minutes and a doubling of table size through MVCC --
     # to store something a window function derives at read time for free. The
     # trainer computes it in its loading query instead.
-    logger.success(f"[{variable}] done: {total_cases:,} cases, {total_cand:,} candidates")
+    logger.success(f"done: {total_cases:,} cases, {total_cand:,} candidates "
+                   f"across {len(targets)} variable(s)")
     return {'cases': total_cases, 'candidates': total_cand}
 
 
@@ -429,8 +477,7 @@ def main() -> int:
                 since = datetime.strptime(args.since, '%Y-%m-%d').date()
             elif args.catch_up:
                 since = date.today() - timedelta(days=31 * args.catch_up)
-            for v in targets:
-                build_variable(conn, v, since=since)
+            build_variables(conn, targets, since=since)
         if args.report:
             report(conn)
     return 0
