@@ -39,6 +39,8 @@ sys.path.insert(0, str(_ROOT))
 
 from loguru import logger  # noqa: E402
 
+import psycopg2.extensions  # noqa: E402
+
 from src.utils.database import get_db_connection  # noqa: E402
 
 # ---------------------------------------------------------------- thresholds
@@ -694,6 +696,9 @@ def check_model_coverage(cur) -> list:
 # join and would have passed silently forever.
 SOLAR_PEAK_WINDOW = (10.0, 20.0)   # generous; a 7-8 h shift lands well outside
 SOLAR_MIN_STATIONS = 3
+# A station needs most of the day present before its warmest hour means
+# anything. At lead 1 alone, hindcast had two hours out of twenty-four.
+SOLAR_MIN_HOURS = 18
 SOLAR_WINDOW_DAYS = 60
 
 
@@ -714,35 +719,55 @@ def check_time_alignment(cur) -> list:
             FROM lattice_cases c
             JOIN bounds b ON b.source = c.source
             WHERE c.canon_variable = 'temperature_2m'
-              AND c.lead_time_hours = 1
+              -- Leads are pooled, not pinned to 1. Hindcast forecasts come
+              -- from the 00Z and 12Z cycles, so at lead 1 its valid times
+              -- land on exactly two hours of the day -- 01Z and 13Z -- and
+              -- the "peak" was then just the warmer of two samples, which
+              -- says nothing about where the sun is. Leads 1..48 from those
+              -- two cycles cover all 24 hours several times over.
+              AND c.lead_time_hours BETWEEN 1 AND 48
               AND c.valid_time > b.hi - make_interval(days => %s::int)
             GROUP BY 1, 2, 3
         ),
+        -- An argmax over hours is only meaningful if the hours are actually
+        -- there. Counting them per station is what turns a two-point sample
+        -- into a WARN instead of a confident wrong answer.
+        covered AS (
+            SELECT source, station_id, count(DISTINCT utc_hour) AS n_hours
+            FROM slice GROUP BY 1, 2
+        ),
         peak AS (
-            SELECT DISTINCT ON (source, station_id)
-                   source, station_id, utc_hour
-            FROM slice
-            ORDER BY source, station_id, mean_t DESC
+            SELECT DISTINCT ON (s.source, s.station_id)
+                   s.source, s.station_id, s.utc_hour, c.n_hours
+            FROM slice s
+            JOIN covered c ON c.source = s.source
+                          AND c.station_id = s.station_id
+            ORDER BY s.source, s.station_id, s.mean_t DESC
         )
         SELECT p.source,
-               count(*) AS stations,
+               count(*) FILTER (WHERE p.n_hours >= %s) AS stations,
+               count(*) AS stations_all,
                percentile_cont(0.5) WITHIN GROUP (
                    ORDER BY ((p.utc_hour + st.lon / 15.0)::numeric + 24) %% 24
-               ) AS median_solar_hour
+               ) FILTER (WHERE p.n_hours >= %s) AS median_solar_hour
         FROM peak p
         JOIN lattice_stations st ON st.station_id = p.station_id
         WHERE st.lon IS NOT NULL
         GROUP BY 1
-    """, (SOLAR_WINDOW_DAYS,))
+    """, (SOLAR_WINDOW_DAYS, SOLAR_MIN_HOURS, SOLAR_MIN_HOURS))
 
     out = []
     lo, hi = SOLAR_PEAK_WINDOW
-    for source, stations, solar in cur.fetchall():
+    for source, stations, stations_all, solar in cur.fetchall():
         name = f'time_alignment[{source}]'
-        if stations < SOLAR_MIN_STATIONS:
-            out.append(_warn(name, f'only {stations} stations with longitude; '
-                                   'too few to judge',
-                             {'stations': stations}))
+        if stations < SOLAR_MIN_STATIONS or solar is None:
+            out.append(_warn(
+                name,
+                f'only {stations} of {stations_all} stations have '
+                f'>= {SOLAR_MIN_HOURS} distinct hours of day in the window; '
+                'too sparse to locate a diurnal peak',
+                {'stations': stations, 'stations_all': stations_all,
+                 'min_hours': SOLAR_MIN_HOURS}))
             continue
         solar = float(solar)
         measured = {'source': source,
@@ -784,6 +809,19 @@ CHECKS = [
 def run() -> tuple:
     findings = []
     with get_db_connection() as conn:
+        # autocommit, so each check stands alone. Sharing one transaction
+        # across every check made a single slow query fatal to the whole run:
+        # when check_model_coverage hit the statement timeout on 2026-12-17,
+        # the transaction went to aborted and the nine checks after it all
+        # reported "current transaction is aborted" -- nine failures invented
+        # by one, and 63 checks never run at all. A blanket red report is
+        # worse than a slow one: it hides whichever check really did fail.
+        #
+        # Autocommit also means statement_timeout survives (SET inside a
+        # transaction that later rolls back is reverted with it), and each
+        # check reads current data rather than a snapshot taken when the run
+        # began -- which is what a freshness check is for.
+        conn.autocommit = True
         cur = conn.cursor()
         cur.execute("SET statement_timeout = '600s'")
         for check in CHECKS:
@@ -793,6 +831,11 @@ def run() -> tuple:
                 # A check that cannot run is reported as a failure, never
                 # skipped: silence is what made the last two checks useless.
                 findings.append(_fail(check.__name__, f'check raised: {exc}', None))
+                # Belt and braces: under autocommit there should be nothing to
+                # roll back, but a check that opened its own block explicitly
+                # would leave one, and that is exactly the state this guards.
+                if conn.status != psycopg2.extensions.STATUS_READY:
+                    conn.rollback()
         cur.close()
     fails = [f for f in findings if f['status'] == 'FAIL']
     return findings, fails
