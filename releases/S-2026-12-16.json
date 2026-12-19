@@ -1,5 +1,15 @@
 {
   "created_at": "2026-12-16T18:56:03.549968+00:00",
+  "data_correction": {
+    "affects": "training_cases.valid_time and decision_time, training_candidates derived from them, and any statistic bucketed by time of day or by observation date that pools hindcast with other sources. The station-keyed tables cannot mix sources: hindcast shares no station_id with live or om_backfill in any variable.",
+    "corrected_by": "scripts/fix_hindcast_time_shift_v2.py (commit 3b959cd)",
+    "do_not_delete": "KEEP THIS SNAPSHOT. The eoir-tda N6 result was computed on it, and that session has measured the effect of the shift on its own figures as negligible. It is retained deliberately as the provenance for N6, not because it is correct. Note that prune_snapshots.py has KEEP = 2: cutting a third snapshot would drop this one automatically.",
+    "fixed_in": "S-2026-12-18",
+    "issue": "hindcast_time_shift",
+    "recorded_on": "2026-12-18",
+    "summary": "The hindcast rows in this snapshot are stamped 7-8 hours late. scripts/ingest_hindcast_pairs.py wrote valid times to CSV with no time-zone marker, and COPY into a timestamptz column resolved them in the loading session's local zone (America/Los_Angeles) instead of UTC. The offset is 7 or 8 hours depending on daylight saving, not a constant. Only source='hindcast' rows are affected; live and om_backfill rows are correct."
+  },
+  "do_not_prune": "Provenance for the eoir-tda N6 result, which was computed on this snapshot. Retained deliberately as the record of what N6 was measured on, NOT because it is correct -- its hindcast rows carry the 7-8 h time shift described in data_correction, which that session has measured as negligible for its own figures. Superseded for all new work by S-2026-12-18. Do not unpin without asking whoever owns N6.",
   "git_dirty": false,
   "git_dirty_correction": "Recorded as True by the run; corrected to False on 2026-12-16. The only uncommitted paths at the time were releases/ and models/snapshots/, both created by this same run -- the flag was reporting the snapshot's own output back to itself. HEAD 67d2610 was clean of code changes. _git_dirty() now excludes the snapshot's output paths so later releases do not repeat this.",
   "git_sha": "67d2610247e84c9914597e7dc6d8a355917da45f",
@@ -423,14 +433,5 @@
       "lattice_model_rolling",
       "lattice_model_error_stats"
     ]
-  },
-  "data_correction": {
-    "issue": "hindcast_time_shift",
-    "recorded_on": "2026-12-18",
-    "summary": "The hindcast rows in this snapshot are stamped 7-8 hours late. scripts/ingest_hindcast_pairs.py wrote valid times to CSV with no time-zone marker, and COPY into a timestamptz column resolved them in the loading session's local zone (America/Los_Angeles) instead of UTC. The offset is 7 or 8 hours depending on daylight saving, not a constant. Only source='hindcast' rows are affected; live and om_backfill rows are correct.",
-    "affects": "training_cases.valid_time and decision_time, training_candidates derived from them, and any statistic bucketed by time of day or by observation date that pools hindcast with other sources. The station-keyed tables cannot mix sources: hindcast shares no station_id with live or om_backfill in any variable.",
-    "fixed_in": "S-2026-12-18",
-    "do_not_delete": "KEEP THIS SNAPSHOT. The eoir-tda N6 result was computed on it, and that session has measured the effect of the shift on its own figures as negligible. It is retained deliberately as the provenance for N6, not because it is correct. Note that prune_snapshots.py has KEEP = 2: cutting a third snapshot would drop this one automatically.",
-    "corrected_by": "scripts/fix_hindcast_time_shift_v2.py (commit 3b959cd)"
   }
 }
