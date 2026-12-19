@@ -8,6 +8,13 @@ so the November outage ran six days before anyone noticed. This checks the
 conditions that actually precede an outage and alerts once per condition per
 day, so a sustained problem does not spam.
 
+"Per condition" is load-bearing and was not what the code did: suppression was
+keyed on the single string "critical", so the first critical of a day silenced
+every *different* critical until midnight. Each finding now carries a stable
+condition key, and a key is what gets suppressed. The key cannot be the message
+text, because every message carries a live number -- free GB, row counts, hours
+since the last label -- and keying on that would make every run look novel.
+
 Exit code is 0 when healthy, 1 when any check is critical, so it can also be
 used from a shell guard.
 """
@@ -16,7 +23,7 @@ import json
 import os
 import shutil
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -42,18 +49,20 @@ def check_disk(path, label, findings, is_collector_volume=False):
     try:
         u = shutil.disk_usage(path)
     except OSError as e:
-        findings.append(("critical", f"{label}: cannot stat ({e})"))
+        findings.append(("critical", f"disk_stat:{label}",
+                         f"{label}: cannot stat ({e})"))
         return
     free = u.free / 1024**3
     msg = f"{label}: {free:.1f} GB free ({100*u.used/u.total:.0f}% used)"
     if free < DISK_CRITICAL_GB:
         why = (" - collectors abort below 10 GB" if is_collector_volume
                else " - low, but collectors do not write here")
-        findings.append(("critical" if is_collector_volume else "warning", msg + why))
+        findings.append(("critical" if is_collector_volume else "warning",
+                         f"disk:{label}", msg + why))
     elif free < DISK_WARN_GB:
-        findings.append(("warning", msg))
+        findings.append(("warning", f"disk:{label}", msg))
     else:
-        findings.append(("ok", msg))
+        findings.append(("ok", f"disk:{label}", msg))
 
 
 def check_db(findings):
@@ -76,8 +85,9 @@ def check_db(findings):
             rows = (cur.fetchone() or [0])[0] or 0
             msg = f"model_forecasts: {rows:,} rows (est)"
             findings.append(
-                ("critical", f"{msg} - retention is not bounding the table")
-                if rows > FORECAST_ROWS_CRITICAL else ("ok", msg))
+                ("critical", "forecast_rows",
+                 f"{msg} - retention is not bounding the table")
+                if rows > FORECAST_ROWS_CRITICAL else ("ok", "forecast_rows", msg))
 
             # lattice_cases is where verify_live.py writes each verified
             # forecast/observation pair, so its built_at is what "new labels are
@@ -91,15 +101,18 @@ def check_db(findings):
                            FROM lattice_cases""")
             age = (cur.fetchone() or [None])[0]
             if age is None:
-                findings.append(("critical", "verification: no scores at all"))
+                findings.append(("critical", "verify_none",
+                                 "verification: no scores at all"))
             elif age > VERIFY_STALE_HOURS:
-                findings.append(("critical",
+                findings.append(("critical", "verify_stale",
                     f"verification: last label {age:.1f} h ago - learning has stalled"))
             else:
-                findings.append(("ok", f"verification: last label {age:.1f} h ago"))
+                findings.append(("ok", "verify_stale",
+                                 f"verification: last label {age:.1f} h ago"))
             cur.close()
     except Exception as e:                                   # noqa: BLE001
-        findings.append(("critical", f"database unreachable: {e}"))
+        findings.append(("critical", "db_unreachable",
+                         f"database unreachable: {e}"))
 
 
 def check_collectors(findings):
@@ -114,26 +127,63 @@ def check_collectors(findings):
         if "Insufficient disk space" in tail.rsplit("DATA COLLECTOR", 1)[-1]:
             down.append(f.name.replace("_cron.log", ""))
     if down:
-        findings.append(("critical",
+        findings.append(("critical", "collectors:" + ",".join(sorted(down)),
             f"collectors aborting on disk space: {', '.join(down)}"))
     else:
-        findings.append(("ok", "no collector reported a disk abort on its last run"))
+        findings.append(("ok", "collectors",
+                         "no collector reported a disk abort on its last run"))
 
 
-def already_sent_today(key):
+def condition_keys(findings):
+    """The stable key of every critical finding, in order, deduplicated."""
+    out = []
+    for lvl, key, _msg in findings:
+        if lvl == "critical" and key not in out:
+            out.append(key)
+    return out
+
+
+def unsent(state, keys, today):
+    """Which of these conditions has not already been emailed today.
+
+    Pure: the send decision is the part worth testing, and it should not need a
+    state file on disk to exercise. An unreadable state file arrives here as {},
+    which marks everything unsent -- an alert lost to a corrupt state file is
+    the one failure this watchdog must not have.
+    """
+    return [k for k in keys if state.get(k) != today]
+
+
+def prune_state(state, today):
+    """Keep today and yesterday; drop the rest.
+
+    Keys carry the collector down-set and the volume name, so the key space is
+    open-ended and the file would otherwise accumulate forever. Yesterday is
+    kept so a condition that straddles midnight is not emailed twice within a
+    few minutes.
+    """
+    keep = {today, (datetime.fromisoformat(today).date()
+                    - timedelta(days=1)).isoformat()}
+    return {k: v for k, v in state.items() if v in keep}
+
+
+def load_state():
     try:
-        state = json.loads(STATE.read_text())
+        s = json.loads(STATE.read_text())
+        return s if isinstance(s, dict) else {}
     except (OSError, ValueError):
-        state = {}
-    today = datetime.now(timezone.utc).date().isoformat()
-    if state.get(key) == today:
-        return True
-    state[key] = today
+        return {}
+
+
+def save_state(state, today):
     try:
-        STATE.write_text(json.dumps(state))
-    except OSError:
-        pass
-    return False
+        STATE.write_text(json.dumps(prune_state(state, today), indent=1,
+                                    sort_keys=True))
+    except OSError as e:                                     # noqa: BLE001
+        # Non-fatal, but it means suppression stops working: say so rather than
+        # failing quietly into a loop that re-emails every 30 minutes.
+        logger.warning(f"could not write alert state ({e}); "
+                       f"suppression will not hold until this is fixed")
 
 
 def send_email(subject, body):
@@ -172,10 +222,10 @@ def main():
     check_db(findings)
     check_collectors(findings)
 
-    crit = [m for lvl, m in findings if lvl == "critical"]
-    warn = [m for lvl, m in findings if lvl == "warning"]
+    crit = [m for lvl, _k, m in findings if lvl == "critical"]
+    warn = [m for lvl, _k, m in findings if lvl == "warning"]
 
-    for lvl, m in findings:
+    for lvl, _k, m in findings:
         if lvl == "critical":
             logger.error(m)
         elif lvl == "warning":
@@ -189,10 +239,26 @@ def main():
         if warn:
             body += "\n\nWARNING\n" + "\n".join(f"  - {m}" for m in warn)
         body += f"\n\nchecked {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC"
-        if args.force_send or not already_sent_today("critical"):
-            send_email(f"wx_or_0 ALERT: {crit[0][:60]}", body)
+
+        today = datetime.now(timezone.utc).date().isoformat()
+        state = load_state()
+        keys = condition_keys(findings)
+        new = unsent(state, keys, today)
+        if args.force_send or new:
+            if new and len(new) < len(keys):
+                # Name what is actually new in the subject. The alert body still
+                # lists every critical, so an operator sees the whole picture.
+                body = (f"NEW SINCE THE LAST ALERT TODAY: {', '.join(new)}\n\n"
+                        + body)
+            lead = next((m for lvl, k, m in findings
+                         if lvl == "critical" and k in new), crit[0])
+            send_email(f"wx_or_0 ALERT: {lead[:60]}", body)
+            for k in keys:
+                state[k] = today
+            save_state(state, today)
         else:
-            logger.info("Alert already sent today; not resending")
+            logger.info(f"all {len(keys)} critical condition(s) already alerted "
+                        f"today ({', '.join(keys)}); not resending")
         return 1
     logger.success("All pipeline health checks passed")
     return 0
