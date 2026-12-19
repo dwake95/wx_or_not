@@ -1,0 +1,436 @@
+{
+  "created_at": "2026-12-18T23:49:49.733705+00:00",
+  "git_dirty": false,
+  "git_sha": "250ec32bc3860c8700d179e1da1cfa5929084845",
+  "health": {
+    "exit_code": 0,
+    "failures": [],
+    "n_checks": 76,
+    "n_fail": 0,
+    "n_warn": 6,
+    "report_path": "/home/dwake/projects/weather-model-selector/output/health/2026-12-18.json"
+  },
+  "layout": "public_prefix",
+  "model_dir": "models/snapshots/S-2026-12-18",
+  "models": [
+    {
+      "bytes": 1983745,
+      "file": "selector_cloud_cover_error.pkl",
+      "holdout": "2026-09-01",
+      "n_train_cases": 1844593,
+      "objective": "error",
+      "results": {
+        "climatology": {
+          "hit_rate": 35.34351419147332,
+          "mae": 0.49384159940647376
+        },
+        "oracle": {
+          "hit_rate": 100.0,
+          "mae": 0.17343761716587583
+        },
+        "population": {
+          "n_cases": 913146,
+          "selector": {
+            "hit_rate": 42.717374877620884,
+            "mae": 0.35631968886966026
+          }
+        },
+        "recent_best": {
+          "hit_rate": 40.7497653136077,
+          "mae": 0.4800776551256513
+        },
+        "selector": {
+          "hit_rate": 80.35764667258299,
+          "mae": 0.2830117683730037
+        }
+      },
+      "sha256": "ecbfea7de3b3693a3d974bf34307ce9e64af45bbddbdd5aa26942c8964ea5282",
+      "train_on": "resolved",
+      "variable": "cloud_cover"
+    },
+    {
+      "bytes": 1991968,
+      "file": "selector_dewpoint_2m_error.pkl",
+      "holdout": "2026-09-01",
+      "n_train_cases": 4487744,
+      "objective": "error",
+      "results": {
+        "climatology": {
+          "hit_rate": 32.337717185937095,
+          "mae": 2.6259430202274925
+        },
+        "oracle": {
+          "hit_rate": 100.0,
+          "mae": 1.246949533326775
+        },
+        "population": {
+          "n_cases": 779505,
+          "selector": {
+            "hit_rate": 36.9071397874292,
+            "mae": 2.24705645642213
+          }
+        },
+        "recent_best": {
+          "hit_rate": 34.34771977920201,
+          "mae": 2.5564064727077667
+        },
+        "selector": {
+          "hit_rate": 38.44255918201015,
+          "mae": 2.389954194812646
+        }
+      },
+      "sha256": "6b6ef11c3d3bfb60f2beb11265c23acdc3a8efe9053836c947a5e27d15e30746",
+      "train_on": "resolved",
+      "variable": "dewpoint_2m"
+    },
+    {
+      "bytes": 1989930,
+      "file": "selector_relative_humidity_2m_error.pkl",
+      "holdout": "2026-09-01",
+      "n_train_cases": 5150000,
+      "objective": "error",
+      "results": {
+        "climatology": {
+          "hit_rate": 33.71994319744203,
+          "mae": 12.464882978192787
+        },
+        "oracle": {
+          "hit_rate": 100.0,
+          "mae": 6.083937947117828
+        },
+        "population": {
+          "n_cases": 919107,
+          "selector": {
+            "hit_rate": 42.80665907233869,
+            "mae": 10.04254565988084
+          }
+        },
+        "recent_best": {
+          "hit_rate": 36.46097215266551,
+          "mae": 11.81350713693973
+        },
+        "selector": {
+          "hit_rate": 45.460378356046824,
+          "mae": 10.688657673627592
+        }
+      },
+      "sha256": "89903a2b5b3f3aabff6af956bf2582e8c58a53f917d615322c1a83a7beaddd16",
+      "train_on": "resolved",
+      "variable": "relative_humidity_2m"
+    },
+    {
+      "bytes": 1987844,
+      "file": "selector_temperature_2m.pkl",
+      "holdout": "2026-09-01",
+      "n_train_cases": null,
+      "objective": null,
+      "results": {
+        "best_single_model": {
+          "hit_rate": NaN,
+          "mae": 2.753485630871222,
+          "name": "GFS, matched on 567,264 cases"
+        },
+        "climatology": {
+          "hit_rate": 40.10337247408196,
+          "mae": 2.31712430667737
+        },
+        "oracle": {
+          "hit_rate": 99.99982371679044,
+          "mae": 1.330666571261135
+        },
+        "recent_best": {
+          "hit_rate": 40.81062071080916,
+          "mae": 2.3001121023214908
+        },
+        "selector": {
+          "hit_rate": 52.96499544307903,
+          "mae": 2.341690029440734
+        },
+        "selector_on_matched": {
+          "hit_rate": 52.964757150109996,
+          "mae": 2.3417004088807407,
+          "name": "same cases as above"
+        }
+      },
+      "sha256": "af1bf1422d9becd701f3f23cc855f7b0472c9e35ff242d95d0a294892af054db",
+      "train_on": null,
+      "variable": "temperature_2m"
+    },
+    {
+      "bytes": 1995200,
+      "file": "selector_temperature_2m_error.pkl",
+      "holdout": "2026-09-01",
+      "n_train_cases": 5711992,
+      "objective": "error",
+      "results": {
+        "climatology": {
+          "hit_rate": 34.942622240802045,
+          "mae": 2.138522862517686
+        },
+        "oracle": {
+          "hit_rate": 99.99987446065157,
+          "mae": 1.1167390201423133
+        },
+        "population": {
+          "n_cases": 919478,
+          "selector": {
+            "hit_rate": 37.85310795908113,
+            "mae": 1.9125249567526441
+          }
+        },
+        "recent_best": {
+          "hit_rate": 35.28848314571478,
+          "mae": 2.1307993100143
+        },
+        "selector": {
+          "hit_rate": 39.416216921950934,
+          "mae": 2.011827100461171
+        }
+      },
+      "sha256": "61546924bf9d07049942eefc3a38749e84d53442e4350ae3df4b88ed37b40674",
+      "train_on": "resolved",
+      "variable": "temperature_2m"
+    },
+    {
+      "bytes": 1988603,
+      "file": "selector_wind_gust_10m_error.pkl",
+      "holdout": "2026-09-01",
+      "n_train_cases": 4230497,
+      "objective": "error",
+      "results": {
+        "best_single_model": {
+          "hit_rate": NaN,
+          "mae": 3.652780541334861,
+          "name": "GFS, matched on 438,281 cases"
+        },
+        "climatology": {
+          "hit_rate": 43.94180265954644,
+          "mae": 3.471605660245172
+        },
+        "oracle": {
+          "hit_rate": 100.0,
+          "mae": 2.1031405522023277
+        },
+        "population": {
+          "fixed": {
+            "mae": 3.247321423332583,
+            "n": 620783,
+            "name": "GFS"
+          },
+          "gain": 0.754396728031312,
+          "gain_pct": 23.231353773939258,
+          "n_cases": 645753,
+          "selector": {
+            "hit_rate": 70.40091180373919,
+            "mae": 2.5003876529868374
+          },
+          "selector_matched": {
+            "hit_rate": 70.733895741346,
+            "mae": 2.492924695301271
+          }
+        },
+        "recent_best": {
+          "hit_rate": 40.511532313313545,
+          "mae": 3.4356649454431176
+        },
+        "selector": {
+          "hit_rate": 79.62829588771585,
+          "mae": 2.5492074440641352
+        },
+        "selector_on_matched": {
+          "hit_rate": 80.01624528555881,
+          "mae": 2.539678083270577,
+          "name": "same cases as above"
+        }
+      },
+      "sha256": "1531030d8326afd9437bcbc80c682fa5772585a356db1f0227d0b308bdede951",
+      "train_on": "resolved",
+      "variable": "wind_gust_10m"
+    },
+    {
+      "bytes": 1992291,
+      "file": "selector_wind_gust_10m_error_no-model_id.pkl",
+      "holdout": "2026-09-01",
+      "n_train_cases": 4183263,
+      "objective": "error",
+      "results": {
+        "best_single_model": {
+          "hit_rate": NaN,
+          "mae": 3.652780541334861,
+          "name": "GFS, matched on 438,281 cases"
+        },
+        "climatology": {
+          "hit_rate": 44.0151409712034,
+          "mae": 3.463580234877203
+        },
+        "oracle": {
+          "hit_rate": 100.0,
+          "mae": 2.101065920187677
+        },
+        "population": {
+          "fixed": {
+            "mae": 3.247321423332583,
+            "n": 620783,
+            "name": "GFS"
+          },
+          "gain": 0.7514821121835991,
+          "gain_pct": 23.141599312715588,
+          "n_cases": 620783,
+          "selector": {
+            "hit_rate": 70.77416746270437,
+            "mae": 2.495839311148984
+          },
+          "selector_matched": {
+            "hit_rate": 70.77416746270437,
+            "mae": 2.495839311148984
+          }
+        },
+        "recent_best": {
+          "hit_rate": 40.45760596512283,
+          "mae": 3.426677484129868
+        },
+        "selector": {
+          "hit_rate": 80.14538617918642,
+          "mae": 2.536613176441009
+        },
+        "selector_on_matched": {
+          "hit_rate": 80.14538617918642,
+          "mae": 2.536613176441009,
+          "name": "same cases as above"
+        }
+      },
+      "sha256": "0a063c2b894a11e8ff9f566f8f0cdb956d0e58389249dfbf802fcc4e732fa271",
+      "train_on": "resolved",
+      "variable": "wind_gust_10m"
+    },
+    {
+      "bytes": 1987174,
+      "file": "selector_wind_speed_10m_error.pkl",
+      "holdout": "2026-09-01",
+      "n_train_cases": 2942551,
+      "objective": "error",
+      "results": {
+        "climatology": {
+          "hit_rate": 37.65342606117421,
+          "mae": 2.0670383733852566
+        },
+        "oracle": {
+          "hit_rate": 99.99918245438096,
+          "mae": 0.9858266212561965
+        },
+        "population": {
+          "n_cases": 914100,
+          "selector": {
+            "hit_rate": 45.63548845859315,
+            "mae": 1.5033882362905253
+          }
+        },
+        "recent_best": {
+          "hit_rate": 36.281039482003095,
+          "mae": 1.9912304995106174
+        },
+        "selector": {
+          "hit_rate": 66.87005384900478,
+          "mae": 1.5388348692223117
+        }
+      },
+      "sha256": "620b342243b165856745e0d72342532ce91b5a71432c4619d7d3faef6715a1e4",
+      "train_on": "resolved",
+      "variable": "wind_speed_10m"
+    },
+    {
+      "bytes": 1998112,
+      "file": "selector_wind_speed_10m_error_all.pkl",
+      "holdout": "2026-09-01",
+      "n_train_cases": 5769533,
+      "objective": "error",
+      "results": {
+        "best_single_model": {
+          "hit_rate": NaN,
+          "mae": 2.102492925030169,
+          "name": "GFS, matched on 289,133 cases"
+        },
+        "climatology": {
+          "hit_rate": 40.23393592701088,
+          "mae": 2.0081277225639282
+        },
+        "oracle": {
+          "hit_rate": 99.99896243675187,
+          "mae": 1.0157894096445095
+        },
+        "recent_best": {
+          "hit_rate": 40.710869166732955,
+          "mae": 1.9641997979453905
+        },
+        "selector": {
+          "hit_rate": 51.07681772434711,
+          "mae": 1.7235093127255494
+        },
+        "selector_on_matched": {
+          "hit_rate": 51.076494208547615,
+          "mae": 1.7235127814890245,
+          "name": "same cases as above"
+        }
+      },
+      "sha256": "f01238f1b39e9561b083b77c8721c2aa92d879cb42526a3b242cb08bd2b53e85",
+      "train_on": "all",
+      "variable": "wind_speed_10m"
+    }
+  ],
+  "read_from": [
+    "public.snap_2026_12_18__training_cases",
+    "public.snap_2026_12_18__training_candidates",
+    "public.snap_2026_12_18__lattice_model_rolling",
+    "public.snap_2026_12_18__lattice_model_error_stats"
+  ],
+  "schema": null,
+  "snapshot_id": "S-2026-12-18",
+  "table_prefix": "snap_2026_12_18__",
+  "tables": {
+    "lattice_model_error_stats": {
+      "newest": "2026-12-18",
+      "rows": 3550300,
+      "rows_estimated": false,
+      "size": "648 MB"
+    },
+    "lattice_model_rolling": {
+      "newest": "2026-12-19",
+      "rows": 681198,
+      "rows_estimated": false,
+      "size": "101 MB"
+    },
+    "training_candidates": {
+      "newest": null,
+      "rows": 138710654,
+      "rows_estimated": false,
+      "size": "24 GB"
+    },
+    "training_cases": {
+      "newest": "2026-12-18 02:00:00-08",
+      "rows": 42779229,
+      "rows_estimated": false,
+      "size": "10 GB"
+    }
+  },
+  "trim": {
+    "applied": false,
+    "since": null,
+    "trimmed_tables": [],
+    "untrimmed_tables": [
+      "training_cases",
+      "training_candidates",
+      "lattice_model_rolling",
+      "lattice_model_error_stats"
+    ]
+  },
+  "model_provenance": {
+    "recorded_on": "2026-12-18",
+    "warning": "The model files under model_dir were copied when this snapshot was cut, which was BEFORE selector_wind_speed_10m_error.pkl was retrained on the corrected data. So this release pairs corrected TABLES with a selector trained on shifted hindcast features. Do not read the two as a matched set.",
+    "wind_speed_10m_selector": {
+      "in_this_release": "6c55e34d4c3e74511d2e6bb9eda7aac5 (trained 2026-12-10, pre-correction)",
+      "current_in_models": "1a5790f10fc0c94c6944108ee7e5e953 (retrained 2026-12-18 on corrected data, same 2026-09-01 holdout)",
+      "effect_measured": "On this snapshot's own tables, the pre-correction model scores +7.04 pct at ladder step S1 against always-GFS and the retrained one +10.78 pct, on an identical population of 625,605 matched cases. See docs/SELECTOR_CLAIMS.md section 2a."
+    },
+    "data_correction": "This snapshot's hindcast rows ARE corrected. It is S-2026-12-16 that carries the 7-8 h shift; see releases/S-2026-12-16.json."
+  }
+}
