@@ -43,6 +43,7 @@ import argparse
 import os
 import re
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -67,9 +68,19 @@ DEFAULT_KEEP_DAYS = int(os.getenv('RETENTION_GRID_DAYS', '10'))
 # If the lift has not finished a healthy run inside this window, drop nothing.
 DEFAULT_MAX_LIFT_LAG_H = 24.0
 
-# Never wait behind the collectors for a lock; a prune that blocks the firehose
-# is worse than a prune that waits for the next hour.
-LOCK_TIMEOUT = '30s'
+# Dropping a partition needs ACCESS EXCLUSIVE on the parent, which the
+# collectors never willingly release -- the first run found two backends
+# inserting and one idle in transaction, and both drops timed out. DETACH
+# PARTITION CONCURRENTLY is the usual answer and is unavailable here: Postgres
+# refuses it outright while a DEFAULT partition exists, which this table has.
+#
+# So: ask with a short timeout and ask repeatedly. The timeout must stay short
+# because a waiting ACCESS EXCLUSIVE request queues ahead of new inserts, so a
+# long wait would stall the firehose rather than just fail to drop. Ingest comes
+# in bursts, and a gap of a few seconds is all this needs.
+LOCK_TIMEOUT = '5s'
+RETRY_MINUTES = 45
+RETRY_INTERVAL = 20.0
 
 
 def classify(parts, keep_days, now, lift_through):
@@ -176,13 +187,17 @@ def main() -> int:
                     help='drop nothing if the lift is staler than this')
     ap.add_argument('--yes', action='store_true',
                     help='actually drop. Without this nothing is dropped.')
+    ap.add_argument('--retry-minutes', type=float, default=RETRY_MINUTES,
+                    help='keep asking for the lock for this long')
+    ap.add_argument('--lock-timeout', default=LOCK_TIMEOUT,
+                    help='how long each individual attempt waits')
     a = ap.parse_args()
 
     now = datetime.now(timezone.utc)
     with get_db_connection() as conn:
         conn.autocommit = True
         cur = conn.cursor()
-        cur.execute(f"SET lock_timeout = '{LOCK_TIMEOUT}'")
+        cur.execute(f"SET lock_timeout = '{a.lock_timeout}'")
 
         parts = read_partitions(cur)
         if not parts:
@@ -232,17 +247,36 @@ def main() -> int:
             return 0
 
         reclaimed = 0
+        deadline = time.monotonic() + a.retry_minutes * 60
         for p, _why in drop:
-            try:
-                # Its own statement, not a batch: a lock timeout on one
-                # partition must not abandon the rest.
-                cur.execute(f'DROP TABLE IF EXISTS {p["name"]}')   # noqa: S608
-            except Exception as exc:                              # noqa: BLE001
-                logger.error(f'could not drop {p["name"]}: {exc}')
-                continue
-            reclaimed += p['bytes']
-            logger.success(f'dropped {p["name"]} '
-                           f'({p["bytes"]/2**30:.1f} GiB reclaimed)')
+            attempts = 0
+            while True:
+                attempts += 1
+                try:
+                    # Its own statement, not a batch: a lock timeout on one
+                    # partition must not abandon the rest.
+                    cur.execute(f'DROP TABLE IF EXISTS {p["name"]}')  # noqa: S608
+                    break
+                except Exception as exc:                          # noqa: BLE001
+                    blocked = 'lock timeout' in str(exc).lower()
+                    if not blocked:
+                        logger.error(f'could not drop {p["name"]}: {exc}')
+                        break
+                    if time.monotonic() >= deadline:
+                        logger.warning(
+                            f'{p["name"]}: the parent lock stayed busy for '
+                            f'{a.retry_minutes:.0f} min over {attempts} '
+                            f'attempts. Nothing is lost -- it stays droppable '
+                            f'and the next run will try again.')
+                        break
+                    time.sleep(RETRY_INTERVAL)
+            # Confirm it is actually gone before counting the bytes.
+            cur.execute("SELECT to_regclass(%s) IS NULL", (p['name'],))
+            if (cur.fetchone() or [False])[0]:
+                reclaimed += p['bytes']
+                logger.success(
+                    f'dropped {p["name"]} ({p["bytes"]/2**30:.1f} GiB '
+                    f'reclaimed) after {attempts} attempt(s)')
         logger.success(f'reclaimed {reclaimed/2**30:.1f} GiB')
         cur.close()
     return 0
