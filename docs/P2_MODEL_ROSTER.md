@@ -149,3 +149,69 @@ Separately, **GFS delivers no `total_precipitation` at all**, though P2-3
 requires accumulated precipitation among its variables.
 
 Not fixed here.
+
+---
+
+## Addendum, 2026-12-22: the denominator moved, and why that is not a regression
+
+P2-3 resolved the Open-Meteo run metadata, and two roster figures changed as a
+direct result. Both are recorded here so a later reader does not read the drop
+as data loss.
+
+### `published_cycles` now comes from the vendor's cadence
+
+It previously came from our own delivery, because `om()` had no vendor source
+for it. What delivery actually showed, for **every** Open-Meteo model, was:
+
+```
+[0, 2, 8, 14, 20]
+```
+
+Those are not any vendor's cycle hours. They are **our cron in UTC** — the
+collector runs at 00:15, 06:15, 12:15 and 18:15 local (UTC−8), which is 08, 14,
+20 and 02 UTC. The roster was scoring these models against our own schedule
+while calling it their publication schedule.
+
+They now read the published cadence, taken from `update_interval_seconds` and
+the run phase in each model's `meta.json`:
+
+| model | was (our cron) | now (vendor) |
+|---|---|---|
+| CMC_GDPS | `[0, 2, 8, 14, 20]` | `[0, 12]` |
+| DWD_ICON_GLOBAL, JMA_GSM, MF_ARPEGE_WORLD, OM_ECMWF_IFS, UKMO_GLOBAL | `[0, 2, 8, 14, 20]` | `[0, 6, 12, 18]` |
+| CMC_HRDPS, OM_ECMWF_AIFS | `[2, 8, 14, 20]` | `[0, 6, 12, 18]` |
+
+So most Open-Meteo denominators fall from 5 cycles to 4, and CMC_GDPS from 5 to
+2. **Expect the per-model case counts to drop accordingly.**
+
+`spec_source` deliberately stays `observed`. The cycles are now a vendor
+statement, but the **leads** still come from our delivery, and `spec_source`
+gates `model_denominator_trust` for the whole `published_*` set. Promoting the
+row to `vendor_doc` on the strength of the cycle list alone would switch on
+completeness scoring against a lead schedule we inferred from ourselves — the
+circularity this roster exists to prevent. P2-4 therefore reports every
+Open-Meteo model as `UNSCORED` rather than giving it a figure.
+
+### `native_step_hours` corrected for CMC_GDPS
+
+Recorded as 3 h, from `cmc_gem_gdps` — a directory Open-Meteo stopped updating
+on 2026-05-26. The live `cmc_gem_gdps_15km` stores hourly, so it is 1 h.
+
+Note what `temporal_resolution_seconds` does and does not establish. A value
+above one hour proves the hourly series we receive is mostly interpolation, and
+bounds how much of it is model output (JMA_GSM and OM_ECMWF_AIFS: at most
+16.7%). A value **of** one hour proves nothing either way — it says the dataset
+is stored hourly, and most of these models switch to a coarser step at long
+leads (ICON global is hourly to 78 h, 3-hourly after), which this field does not
+show.
+
+### Models that were never in this roster, and should not be
+
+`DWD_ICON_EU`, `MF_ARPEGE_EU` and `BOM_ACCESS_G` are configured in the collector
+but absent here, because the roster was seeded from observed delivery and they
+have never delivered. That absence turned out to be the right record for a
+reason beyond coverage: every row stored under those three names was another
+model's forecast, written there by the cross-key defect in
+`docs/P2_3_POINT_EXTRACTION.md`. Had they been seeded from the collector's
+configuration instead, the roster would have given three fabricated series a
+place in the comparison.

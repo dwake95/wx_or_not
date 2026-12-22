@@ -107,6 +107,35 @@ def om_cycles_from_interval(meta):
     return sorted(range(phase, 24, interval_h))
 
 
+# Availability lag for the NOAA/ECMWF grid models, hours after the cycle.
+#
+# Read from Open-Meteo's mirror of each model (ncep_gfs025, ncep_hrrr_conus,
+# ncep_nbm_conus, ncep_gefs025, ecmwf_ifs025, ecmwf_aifs025_single,
+# ncep_gfswave025) rather than from a vendor page, because that is a measured
+# number from a party that ingests the model operationally. Each is therefore
+# an UPPER bound on the true NOMADS lag -- Open-Meteo has to fetch and convert
+# before it records availability -- which is the safe direction for the purpose
+# these serve.
+#
+# They exist for P2-4's availability gate, which refuses to count a run as
+# missing before it could have been published. Without them every grid model
+# fell back to a flat 12 h, which on the first real pass excluded the 12Z GFS
+# cycle from its own denominator -- conservative, but crude enough to make the
+# figure hard to read.
+GRID_RUN_LAG_HOURS = {
+    'GFS':        6.1,
+    'HRRR':       1.5,
+    'RAP':        1.5,
+    'NBM':        1.0,
+    'GEFS_MEAN':  5.7,
+    'GEFS_SPREAD': 5.7,
+    'NAM':        2.7,
+    'ECMWF_IFS':  8.1,
+    'ECMWF_AIFS': 6.1,
+    'WW3':        5.3,
+    'HYCOM':     12.0,   # not mirrored by Open-Meteo; left at the default
+}
+
 OM_ARCHIVE = (
     "Open-Meteo Historical Forecast API, plus the Previous Runs API. "
     "Open-Meteo keeps at most one run per model per 3 hours, so a specific "
@@ -421,7 +450,8 @@ def main():
         meta = res.meta if res else None
         r['om_slug'] = meta.slug if meta else None
         r['native_step_hours'] = meta.native_step_hours if meta else None
-        r['run_lag_hours'] = round(meta.lag_hours, 1) if meta else None
+        r['run_lag_hours'] = (round(meta.lag_hours, 1) if meta
+                              else GRID_RUN_LAG_HOURS.get(r['model_name']))
         r['run_meta_checked_at'] = now if meta else None
         if res is not None:
             # P2-3 resolved these: the run time is read from the vendor's own
@@ -490,6 +520,15 @@ def main():
         [tuple(r[c] for c in cols) for r in rows])
     conn.commit()
     logger.success(f'wrote {len(rows)} roster rows')
+
+    # site_model_domain caches the per-(site, model) domain test and is built
+    # from this table. Leaving it stale after a roster write would silently
+    # score models against the previous roster's domains -- a denominator that
+    # disagrees with the registry it claims to come from.
+    with conn.cursor() as cur:
+        cur.execute('REFRESH MATERIALIZED VIEW site_model_domain')
+    conn.commit()
+    logger.success('refreshed site_model_domain')
     return 0
 
 

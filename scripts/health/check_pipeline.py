@@ -791,10 +791,150 @@ def check_time_alignment(cur) -> list:
     return out
 
 
+# P2-4: completeness against what each model publishes.
+#
+# The window the summary table is allowed to be behind before the check calls
+# it stale. The producer runs daily, so 30 h gives one missed run's grace
+# before a silent producer becomes a visible failure -- a stale table that is
+# never policed is how a green check comes to mean nothing.
+P2_COVERAGE_MAX_AGE_HOURS = 30
+P2_COVERAGE_FLOOR_PCT = 95.0
+
+
+def check_expected_case_coverage(cur) -> list:
+    """Each model's share of the cases the ROSTER says it should deliver.
+
+    This is the lead-aware replacement for check_model_coverage, which counts
+    presence at a station-hour and so lets a short-horizon model score ~97 pct
+    by being hourly over the few leads it does provide.
+
+    The figures are read from p2_coverage_summary rather than computed here.
+    One pass over ~9.8M expected cases takes minutes on this disk, and this
+    check runs hourly inside a 600 s statement timeout shared with 77 others;
+    computing it here is how check_model_coverage timed out on 2026-12-17 and
+    took nine unrelated checks down with it. scripts/p2_coverage.py is the
+    producer.
+
+    FAIL below 95 pct on the new path, WARN on the old. The split is not
+    leniency: a model still on the grid-lift path CANNOT reach 95 pct however
+    healthy it is, because the old collectors fetch a hand-picked slice of
+    leads -- GFS fetched 6 of 209. Failing those models would be failing them
+    for the very thing P2-3 is fixing, and a check that is red for a known
+    reason stops being read.
+    """
+    cur.execute("SELECT to_regclass('p2_coverage_summary')")
+    if cur.fetchone()[0] is None:
+        return [_warn('expected_case_coverage',
+                      'p2_coverage_summary does not exist yet; run '
+                      'scripts/p2_coverage.py', None)]
+
+    cur.execute("""
+        SELECT model_name, path, expected, collected, out_of_domain, missing,
+               pct_present, denominator_trusted, verdict,
+               extract(epoch FROM (now() - computed_at)) / 3600.0 AS age_hours
+        FROM p2_coverage_summary
+        ORDER BY model_name
+    """)
+    rows = cur.fetchall()
+    if not rows:
+        return [_warn('expected_case_coverage',
+                      'p2_coverage_summary is empty', None)]
+
+    out = []
+    age = max(float(r[9]) for r in rows)
+    if age > P2_COVERAGE_MAX_AGE_HOURS:
+        out.append(_fail(
+            'expected_case_coverage[freshness]',
+            f'p2_coverage_summary is {age:.1f} h old, past the '
+            f'{P2_COVERAGE_MAX_AGE_HOURS} h limit; the figures below are not '
+            f'current and the producer has probably stopped',
+            {'age_hours': round(age, 1)}))
+    else:
+        out.append(_ok('expected_case_coverage[freshness]',
+                       f'summary is {age:.1f} h old',
+                       {'age_hours': round(age, 1)}))
+
+    for (model, path, expected, collected, ood, missing, pct,
+         trusted, verdict, _age) in rows:
+        measured = {'expected': int(expected), 'collected': int(collected),
+                    'out_of_domain': int(ood), 'missing': int(missing),
+                    'pct_present': float(pct), 'path': path,
+                    'denominator_trusted': bool(trusted)}
+        name = f'expected_case_coverage[{model}]'
+        detail = (f'{model} on the {path} path: {collected:,} of '
+                  f'{expected:,} expected cases ({float(pct):.1f}%), '
+                  f'{missing:,} missing, {ood:,} out of domain')
+        if verdict == 'UNSCORED':
+            # P2-2's rule: a denominator the vendor never stated is not a
+            # denominator. Scoring against an inferred one reports our own
+            # guess back to us, so no verdict is issued for these.
+            out.append(_ok(name, detail + ' -- denominator not vendor-stated, '
+                                         'so not scored', measured))
+        elif verdict == 'FAIL':
+            out.append(_fail(name, detail + f' -- below the '
+                                            f'{P2_COVERAGE_FLOOR_PCT:.0f}% floor '
+                                            f'on the new path', measured))
+        elif verdict == 'WARN':
+            out.append(_warn(name, detail + ' -- still on the old path, where '
+                                            'the collector fetches a slice of '
+                                            'the published leads', measured))
+        else:
+            out.append(_ok(name, detail, measured))
+    return out
+
+
+# Models configured in open_meteo_collector that return nothing at any registry
+# site: two Europe-domain models whose key the API omits entirely here, and
+# ACCESS-G, whose upstream directory last recorded a run in June 2025.
+#
+# They are the canary for the cross-key defect. Every row ever stored under
+# these three names was another model's forecast, written there because the
+# parser accepted Open-Meteo's bare, unsuffixed response key -- which the API
+# returns only when exactly one model was requested -- for every entry of its
+# model map. A row appearing here again means that fallback is back.
+NEVER_DELIVERING_MODELS = ['BOM_ACCESS_G', 'DWD_ICON_EU', 'MF_ARPEGE_EU']
+
+
+def check_cross_written_models(cur) -> list:
+    """No row may exist under a model that cannot deliver one.
+
+    A cheap, exact canary rather than a broad duplicate hunt: comparing every
+    model's values against every other model's is a self-join over 2 billion
+    rows, while this is an indexed lookup on three names. It cannot catch every
+    form of cross-writing, but it catches THIS one, which is the one that
+    happened -- and it catches it on the first run rather than after fourteen
+    days and 3.7M rows.
+    """
+    cur.execute("""
+        SELECT model_name, count(*), max(init_time)
+        FROM model_forecasts
+        WHERE model_name = ANY(%s)
+          AND init_time > now() - interval '36 hours'
+        GROUP BY 1 ORDER BY 1
+    """, (NEVER_DELIVERING_MODELS,))
+    rows = cur.fetchall()
+    if not rows:
+        return [_ok('cross_written_models',
+                    f'no rows under {len(NEVER_DELIVERING_MODELS)} models that '
+                    f'cannot deliver any', {'models': NEVER_DELIVERING_MODELS})]
+    out = []
+    for model, n, latest in rows:
+        out.append(_fail(
+            f'cross_written_models[{model}]',
+            f'{n:,} rows exist under {model}, which returns nothing at any '
+            f'registry site -- latest {latest:%Y-%m-%d %HZ}. These are another '
+            f'model\'s values written under this name; the bare-response-key '
+            f'fallback in the Open-Meteo parser has returned.',
+            {'rows': int(n)}))
+    return out
+
+
 CHECKS = [
     check_live_picks,
     check_time_alignment,
     check_model_coverage,
+    check_expected_case_coverage,
+    check_cross_written_models,
     check_feature_store_freshness,
     check_resolved_cases,
     check_collector_freshness,

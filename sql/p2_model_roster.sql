@@ -290,3 +290,74 @@ CREATE OR REPLACE VIEW model_native_share AS
            run_lag_hours
     FROM model_roster
     WHERE collected_leads IS NOT NULL;
+
+-- ---------------------------------------------------------------------------
+-- P2-4 performance: evaluate domain membership once per (site, model)
+-- ---------------------------------------------------------------------------
+-- expected_case_template put the domain test in its target list, so
+-- site_in_domain() -- a ray-casting polygon test in SQL -- was evaluated once
+-- per EXPANDED row: site x model x variable x cycle x lead. For one day that
+-- is ~9.8M calls where 80 sites x 21 models needs 1,680. Measured: a 6-hour
+-- coverage window did not finish in 10 minutes, CPU-bound with no I/O wait.
+--
+-- A materialised view, not a plain one. Inlining a plain view lets the planner
+-- lift the CASE back into the outer target list and re-evaluate it per output
+-- row, which is the behaviour being fixed; materialising it makes "once per
+-- (site, model)" a property of the storage rather than a hope about the plan.
+--
+-- It must be refreshed whenever sites or model_roster change.
+-- scripts/seed_model_roster.py does so after it writes.
+DROP MATERIALIZED VIEW IF EXISTS site_model_domain CASCADE;
+CREATE MATERIALIZED VIEW site_model_domain AS
+    SELECT s.site_id,
+           s.platform,
+           r.model_name,
+           CASE
+             WHEN r.applies_to_platforms IS NOT NULL
+                  AND NOT (s.platform = ANY (r.applies_to_platforms))
+               THEN 'out_of_domain'
+             WHEN NOT site_in_domain(r.model_name, s.lat, s.lon)
+               THEN 'out_of_domain'
+             ELSE 'expected'
+           END AS case_status
+    FROM sites s
+    CROSS JOIN model_roster r
+    WHERE s.active_to IS NULL
+      AND r.status <> 'retired'
+      AND r.selectable;
+
+CREATE UNIQUE INDEX IF NOT EXISTS site_model_domain_pk
+    ON site_model_domain (model_name, site_id);
+
+-- Rebuilt on top of the materialised membership. Same columns, same order, so
+-- expected_cases() and every reader are unchanged.
+DROP VIEW IF EXISTS expected_case_template CASCADE;
+CREATE VIEW expected_case_template AS
+    SELECT d.site_id,
+           d.model_name,
+           v.variable,
+           c.cycle_hour,
+           l.lead_time_hours,
+           d.case_status
+    FROM site_model_domain d
+    JOIN model_roster r USING (model_name)
+    CROSS JOIN LATERAL unnest(r.published_vars) AS v(variable)
+    CROSS JOIN LATERAL unnest(r.published_cycles) AS c(cycle_hour)
+    CROSS JOIN LATERAL expand_leads(r.published_leads) AS l(lead_time_hours);
+
+CREATE OR REPLACE FUNCTION expected_cases(p_from timestamptz, p_to timestamptz)
+RETURNS TABLE (site_id text, model_name text, variable text,
+               init_time timestamptz, lead_time_hours int,
+               valid_time timestamptz, case_status text)
+LANGUAGE sql STABLE AS $$
+    SELECT t.site_id, t.model_name, t.variable,
+           d.day + make_interval(hours => t.cycle_hour) AS init_time,
+           t.lead_time_hours,
+           d.day + make_interval(hours => t.cycle_hour + t.lead_time_hours) AS valid_time,
+           t.case_status
+    FROM expected_case_template t
+    CROSS JOIN generate_series(date_trunc('day', p_from),
+                               date_trunc('day', p_to), interval '1 day') AS d(day)
+    WHERE d.day + make_interval(hours => t.cycle_hour) >= p_from
+      AND d.day + make_interval(hours => t.cycle_hour) <  p_to;
+$$;
