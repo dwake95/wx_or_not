@@ -122,7 +122,9 @@ ROSTER = [
          selectable=True, status='degraded',
          status_note='Fetched at 6 of 73 lead hours to 72 h '
                      '(FORECAST_HOURS at gfs_collector.py:113) against a published '
-                     '384 h. The always-GFS baseline rests on this slice.',
+                     '384 h. The always-GFS baseline rests on this slice. '
+                     'Delivers NO total_precipitation at all, though P2-3 requires '
+                     'accumulated precipitation.',
          applies_to_platforms=None, notes=None),
 
     dict(model_name='GEFS_MEAN', family='GEFS', collector='gefs_collector', source='NODD_AWS',
@@ -156,16 +158,16 @@ ROSTER = [
          published_cycles=list(range(24)), published_leads=HRRR_SCHED,
          published_vars=SURFACE + ['cape'], spec_source='vendor_doc',
          init_time_method="Cycle directory hrrr.YYYYMMDD/conus/hrrr.tHHz on NODD.",
-         init_time_exact=False,
+         init_time_exact=True,
          archive_available=True, archive_location='s3://noaa-hrrr-bdp-pds',
          archive_note='NODD public bucket. Not available through NOMADS.',
          selectable=True, status='degraded',
-         status_note='About 8% of rows carry an init_time one hour later than the '
-                     'true cycle, which puts those cases in the wrong lead bin. '
-                     'Evidence: fetched leads are [0,1,3,6,12,18] but delivery '
-                     'also shows 2, 5, 11 and 17 at roughly a twelfth of the '
-                     'volume -- the shifted runs, with their f00 row discarded as '
-                     'lead -1. Extended 48 h runs at 00/06/12/18 are not fetched.',
+         status_note='total_precipitation is stamped at the START of its '
+                     'accumulation window, so it sits one hour earlier than every '
+                     'other variable of the same run (leads 2, 5, 11, 17 against '
+                     '3, 6, 12, 18) and is scored against the wrong valid hour. '
+                     'The init time itself is correct. Extended 48 h runs at '
+                     '00/06/12/18 are not fetched.',
          applies_to_platforms=None, notes=None),
 
     dict(model_name='RAP', family='RAP', collector='rap_collector', source='NODD_AWS',
@@ -173,14 +175,14 @@ ROSTER = [
          published_cycles=list(range(24)), published_leads=RAP_SCHED,
          published_vars=SURFACE + ['cape'], spec_source='vendor_doc',
          init_time_method="Cycle directory rap.YYYYMMDD/rap.tHHz on NODD.",
-         init_time_exact=False,
+         init_time_exact=True,
          archive_available=True, archive_location='s3://noaa-rap-pds',
          archive_note='NODD public bucket; also NOMADS.',
          selectable=True, status='degraded',
-         status_note='Same one-hour init_time shift as HRRR, same evidence '
-                     '(delivery shows 2, 5, 9, 15, 20 beside the fetched '
-                     '[0,1,3,6,12,18,21]). Extended 51 h runs at 03/09/15/21 UTC '
-                     'are not fetched.',
+         status_note='Same accumulation-window defect as HRRR: '
+                     'total_precipitation lands at leads 0, 2, 5, 9, 11, 15, 17, '
+                     '20 against temperature at 0, 1, 3, 6, 12, 18, 21. Extended '
+                     '51 h runs at 03/09/15/21 UTC are not fetched.',
          applies_to_platforms=None, notes=None),
 
     dict(model_name='NAM', family='NAM', collector='nam_collector', source='NODD_AWS',
@@ -210,7 +212,9 @@ ROSTER = [
          archive_note='NODD public bucket.',
          selectable=True, status='active',
          status_note='Delivered at 21 of 24 cycles in the window, so three cycles '
-                     'are being missed.',
+                     'are being missed. total_precipitation carries the same '
+                     'accumulation-window defect as HRRR and RAP, with an offset '
+                     'that varies by interval length (1 h, 3 h, then 6 h).',
          applies_to_platforms=None,
          notes='A blend, not a model: it already consumes GFS, HRRR, NAM and '
                'others. Treating it as a peer double-counts them, and a selector '

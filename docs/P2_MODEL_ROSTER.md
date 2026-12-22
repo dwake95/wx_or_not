@@ -119,18 +119,33 @@ The HRRR and NBM CONUS boxes currently exclude nothing in this registry.
 - GEFS_MEAN is an ensemble mean; comparing it against deterministic members is
   not like for like.
 
-## Defect 4 — a one-hour init_time shift in HRRR and RAP
+## Defect 4 — accumulated precipitation is stamped an hour early
 
-About 8% of HRRR and RAP rows carry an `init_time` one hour later than the true
-cycle, which files those cases in the wrong lead bin.
+`total_precipitation` is timestamped at the **start** of its accumulation
+window rather than the end, so it sits in a different lead bin from every other
+variable of the same run. The init times are correct; the valid times are not.
 
-Evidence: HRRR fetches `[0, 1, 3, 6, 12, 18]`, but delivery also contains leads
-2, 5, 11 and 17 at roughly a twelfth of the volume (about 1,000 rows against
-11,000). Shifting one run's init an hour late turns its fetched set into
-`{-1, 0, 2, 5, 11, 17}`; the −1 row is discarded as invalid, which reproduces
-the observed pattern exactly. RAP shows the same signature at 2, 5, 9, 15 and
-20. `lead_time_hours` always equals `valid_time - init_time`, so the arithmetic
-is sound and the stamped cycle is what is wrong.
+| model | `temperature_2m` leads | `total_precipitation` leads |
+|---|---|---|
+| HRRR | 0, 1, 3, 6, 12, 18 | 0, 2, 5, 11, 17 |
+| RAP | 0, 1, 3, 6, 12, 18, 21 | 0, 2, 3, 5, 9, 11, 15, 17, 18, 20 |
+| NBM | 1, 3, 6, 12, 24, 48, 72, 120, 168 | 0, 2, 5, 6, 11, 12, 18, 23, 36, 42, 47, … |
 
-Not fixed here. It matters for P2-4 because it scatters a lead band's cases into
-its neighbour, and for any verification binned by lead.
+Within one HRRR run at lead 3, all thirteen variables return 582 rows across the
+same 26 sites; twelve of them are filed at lead 3 and `total_precipitation`
+alone at lead 2. One variable in thirteen is 7.7% of rows, which is where the
+"about 8%" in the first draft of this document came from — that draft attributed
+it to a one-hour `init_time` shift, which is wrong. The init time is sound.
+
+The offset tracks the accumulation interval, so it is one hour for HRRR and RAP
+and varies for NBM as its interval widens from 1 h to 3 h to 6 h.
+
+**Consequence:** any precipitation skill figure is being scored against the
+wrong valid hour, and precipitation cannot be compared across models whose
+accumulation intervals differ. Precipitation should be held out of published
+skill until the valid time is fixed to the end of the accumulation window.
+
+Separately, **GFS delivers no `total_precipitation` at all**, though P2-3
+requires accumulated precipitation among its variables.
+
+Not fixed here.
