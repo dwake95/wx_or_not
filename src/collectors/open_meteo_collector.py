@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.utils.database import get_db_connection
 from src.config import settings
+from src.collectors import om_run_meta, om_run_ledger
 
 # Open-Meteo base URL
 OPEN_METEO_BASE_URL = "https://api.open-meteo.com/v1/forecast"
@@ -67,6 +68,37 @@ OPEN_METEO_MODELS = {
     # which is what makes 80 pct reachable at all.
     'ecmwf_aifs025_single': 'OM_ECMWF_AIFS',
 }
+
+# Models left out of the default request, 2026-12-22.
+#
+# All three were probed at a North American site (45.62, -122.65) and returned
+# nothing usable:
+#   icon_eu                    -- key absent from the response entirely
+#   meteofrance_arpege_europe  -- key absent from the response entirely
+#   bom_access_global          -- key present, 48 of 48 hours null
+#
+# The first two are Europe-domain models, so no registry site of ours is inside
+# them; asking for them at a US coordinate is a request that can only ever come
+# back empty. ACCESS-G is different and worse: Open-Meteo's own metadata
+# directory for it (bom_access_global) last recorded a run on 2025-06-26, so the
+# model appears to have been abandoned upstream rather than merely missing here.
+#
+# None of the three has ever written a row -- they are absent from the P2-2
+# roster, which was seeded from observed delivery and logs an error for any
+# model that delivers without a roster row. They are kept in
+# OPEN_METEO_MODELS so the name mapping still resolves for any historical row,
+# and excluded from what we ask for: three of eleven models is 27 pct of the
+# request volume spent on guaranteed-empty responses.
+#
+# --all-models restores them for re-checking whether a domain or an upstream
+# outage has changed.
+NON_DELIVERING_MODELS = {
+    'icon_eu',
+    'meteofrance_arpege_europe',
+    'bom_access_global',
+}
+
+DEFAULT_MODELS = [m for m in OPEN_METEO_MODELS if m not in NON_DELIVERING_MODELS]
 
 # Variables to request from Open-Meteo
 HOURLY_VARIABLES = [
@@ -142,8 +174,60 @@ OBSERVATION_STATIONS = {
 }
 
 
+# Open-Meteo's forecast window is anchored to 00Z of the current day, not to
+# the run. Asking for 7 days therefore returns 168 hours starting at today 00Z,
+# and from a 12Z run the first 12 of those are BEFORE the run -- they are the
+# previous run's output, not this run's forecast, so they are dropped. That
+# left 156 usable lead hours where the old clock-stamped code appeared to
+# deliver 168, purely because it measured leads from the wrong origin.
+#
+# Eight days restores the range without changing the request count: from a 12Z
+# run it yields leads 0-179, so correcting the origin does not read as a drop
+# in lead coverage. Models whose own range stops short return nulls past it,
+# which are skipped, so the extra day costs response bytes and nothing else.
+FORECAST_DAYS = 8
+
+
+def model_values(hourly: Dict, om_var: str, om_model: str,
+                 requested: Optional[List[str]] = None):
+    """The series for one (variable, model), or None if this model is absent.
+
+    Open-Meteo suffixes every key with the model id -- temperature_2m_jma_gsm --
+    EXCEPT when exactly one model was asked for, where it returns the bare
+    `temperature_2m`. The old code handled that with
+    `hourly.get(key, hourly.get(om_var))`, a fallback that is only correct for
+    the model actually requested.
+
+    It was not harmless. The parser iterates every entry of OPEN_METEO_MODELS
+    regardless of what was requested, so on a single-model response all eleven
+    models matched the bare key and that one model's numbers were written
+    eleven times over, once under each name. Verified by causing it: a
+    one-model run produced 4,080 rows apiece for ten other models, every single
+    value identical to the requested model's.
+
+    This is not a hypothetical path. fetch_open_meteo's recovery from a 400 --
+    one unsupported model id fails the whole batch -- retries the batch ONE
+    MODEL AT A TIME, so every 400 in production took this route.
+
+    `requested` is the model id list the response was asked for. When it names
+    exactly one model, the bare key belongs to that model and to nothing else.
+    """
+    suffixed = hourly.get(f"{om_var}_{om_model}")
+    if suffixed is not None:
+        return suffixed
+    if requested is not None and len(requested) == 1 and requested[0] == om_model:
+        return hourly.get(om_var)
+    if requested is None:
+        # No request context: accept the bare key only if the response carries
+        # no suffixed keys at all for this variable, which means it was a
+        # single-model response -- and then only if this is the sole model
+        # whose data it could be. Without knowing which, claim nothing.
+        return None
+    return None
+
+
 def fetch_open_meteo(lat: float, lon: float, models: List[str],
-                     forecast_days: int = 7) -> Optional[Dict]:
+                     forecast_days: int = FORECAST_DAYS) -> Optional[Dict]:
     """
     Fetch forecast data from Open-Meteo API for a single location.
 
@@ -177,7 +261,9 @@ def fetch_open_meteo(lat: float, lon: float, models: List[str],
 
 
 def parse_open_meteo_response(data: Dict, station_id: str,
-                              station_lat: float, station_lon: float) -> List[Dict]:
+                              station_lat: float, station_lon: float,
+                              runs: Optional[Dict] = None,
+                              requested: Optional[List[str]] = None) -> List[Dict]:
     """
     Parse Open-Meteo API response into database records.
 
@@ -209,16 +295,35 @@ def parse_open_meteo_response(data: Dict, station_id: str,
     if not times:
         return records
 
-    # Current time as approximate init_time (Open-Meteo doesn't expose exact init_time)
-    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    # The init_time comes from each model's published run metadata, not from
+    # the clock.
+    #
+    # This used to be `now = datetime.now(utc)` under a comment reading
+    # "Open-Meteo doesn't expose exact init_time". That was simply untrue --
+    # see src/collectors/om_run_meta.py -- and it cost two things. Every lead
+    # was understated by the model's availability lag, which differs per model
+    # (4.5 h for HRDPS, 9.6 h for JMA GSM), so a skill-vs-lead curve built on
+    # these rows was sheared by our cron and sheared differently for each
+    # model. And collecting four times a day from a model that publishes twice
+    # a day minted four init_times for one real run, so COUNT(DISTINCT
+    # init_time) measured our schedule rather than the vendor's.
+    #
+    # `runs` is resolved once per collector invocation and passed in. A model
+    # missing from it falls back to the old clock-stamped behaviour so a
+    # metadata outage degrades the provenance rather than stopping collection;
+    # such rows are recorded in om_run_state with exact = false.
+    fallback = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    runs = runs or {}
 
     for om_model, db_model_name in OPEN_METEO_MODELS.items():
-        for om_var, var_info in VARIABLE_MAP.items():
-            # Open-Meteo uses suffix for multi-model: variable_model
-            key = f"{om_var}_{om_model}"
-            # Sometimes the key is just the variable name if only one model
-            values = hourly.get(key, hourly.get(om_var))
+        resolution = runs.get(db_model_name)
+        if resolution is not None and resolution.init_time is not None:
+            init_time, init_exact = resolution.init_time, resolution.exact
+        else:
+            init_time, init_exact = fallback, False
 
+        for om_var, var_info in VARIABLE_MAP.items():
+            values = model_values(hourly, om_var, om_model, requested)
             if values is None:
                 continue
 
@@ -231,8 +336,11 @@ def parse_open_meteo_response(data: Dict, station_id: str,
                 except (ValueError, TypeError):
                     continue
 
-                lead_hours = int((valid_time - now).total_seconds() / 3600)
+                lead_hours = int((valid_time - init_time).total_seconds() / 3600)
                 if lead_hours < 0:
+                    # Open-Meteo serves hours before the run as well; those are
+                    # the previous run's output or an analysis, not this run's
+                    # forecast, so they are not this model's rows to claim.
                     continue
 
                 value = float(values[i])
@@ -242,7 +350,7 @@ def parse_open_meteo_response(data: Dict, station_id: str,
 
                 records.append({
                     'model_name': db_model_name,
-                    'init_time': now,
+                    'init_time': init_time,
                     'valid_time': valid_time,
                     'lead_time_hours': lead_hours,
                     'location_lat': station_lat,
@@ -322,7 +430,8 @@ def get_stations_from_db() -> Dict[str, Dict]:
     return OBSERVATION_STATIONS
 
 
-def collect_open_meteo(models: List[str] = None, max_stations: int = 0) -> int:
+def collect_open_meteo(models: List[str] = None,
+                       max_stations: int = 0) -> tuple:
     """
     Collect forecasts from Open-Meteo for all stations and models.
 
@@ -331,10 +440,13 @@ def collect_open_meteo(models: List[str] = None, max_stations: int = 0) -> int:
         max_stations: Maximum stations to query (0 = all)
 
     Returns:
-        Total number of records saved
+        (records saved, models skipped because their current run was already
+        collected). The second figure matters for the exit status: a sweep that
+        saved nothing because every run was already stored is a success, and
+        must not be reported to cron as a failure.
     """
     if models is None:
-        models = list(OPEN_METEO_MODELS.keys())
+        models = list(DEFAULT_MODELS)
 
     stations = get_stations_from_db()
     station_list = list(stations.items())
@@ -342,10 +454,53 @@ def collect_open_meteo(models: List[str] = None, max_stations: int = 0) -> int:
     if max_stations > 0:
         station_list = station_list[:max_stations]
 
+    # Resolve each model's current run ONCE, before any station is queried.
+    #
+    # Once per invocation, not once per station: the run does not change
+    # between stations, and resolving per station would both re-fetch the
+    # metadata 66 times and -- far worse -- let a run roll over mid-sweep, so
+    # the same run would be stored under two init_times for different halves of
+    # the station list.
+    db_names = [OPEN_METEO_MODELS[m] for m in models if m in OPEN_METEO_MODELS]
+    runs = om_run_meta.resolve_all(db_names)
+    for db_name, res in sorted(runs.items()):
+        if res.init_time is None:
+            logger.warning(f"{db_name}: no run metadata; falling back to the "
+                           f"collection hour (init_time_exact = false)")
+        else:
+            logger.info(f"{db_name}: run {res.init_time:%Y-%m-%d %HZ} "
+                        f"exact={res.exact} via {res.method}")
+
+    om_run_ledger.record_run_start(runs)
+
+    # Skip runs already taken in full.
+    #
+    # With a real init_time a repeat collection is a no-op at the database --
+    # ON CONFLICT DO NOTHING on (model, init, valid, lat, lon, variable) -- but
+    # it still spends the API calls. This collector runs every 6 h while most
+    # of these models publish every 6-12 h, so without this check roughly half
+    # of every sweep re-fetched a run already stored.
+    state = om_run_ledger.load_run_state(db_names)
+    wanted = len(station_list)
+    done = {m for m in db_names
+            if runs.get(m) is not None and runs[m].init_time is not None
+            and state.get((m, runs[m].init_time), {}).get('complete')
+            and state[(m, runs[m].init_time)].get('stations', 0) >= wanted}
+    if done:
+        logger.info(f"Already collected at all {wanted} stations, skipping: "
+                    f"{sorted(done)}")
+    pending_api = [m for m in models
+                   if OPEN_METEO_MODELS.get(m) not in done]
+    skipped_models = len(models) - len(pending_api)
+    if not pending_api:
+        logger.info("Every requested model's current run is already collected")
+        return 0, skipped_models
+
     total_records = 0
+    per_model_rows = {m: 0 for m in db_names}
 
     # Batch models into groups of 5 to reduce API calls
-    model_batches = [models[i:i + 5] for i in range(0, len(models), 5)]
+    model_batches = [pending_api[i:i + 5] for i in range(0, len(pending_api), 5)]
 
     for station_id, station_info in station_list:
         lat = station_info['lat']
@@ -367,15 +522,30 @@ def collect_open_meteo(models: List[str] = None, max_stations: int = 0) -> int:
                     if data is None:
                         logger.warning(f"Station {station_id}: model {sub[0]} unavailable, skipping")
                         continue
-                records = parse_open_meteo_response(data, station_id, lat, lon)
+                records = parse_open_meteo_response(data, station_id, lat, lon,
+                                                    runs=runs,
+                                                    requested=(sub or batch))
                 saved = save_to_database(records)
                 total_records += saved
+                for rec in records:
+                    per_model_rows[rec['model_name']] = \
+                        per_model_rows.get(rec['model_name'], 0) + 1
                 logger.info(f"Station {station_id}, models {sub or batch}: {saved} records")
 
             # Rate limiting
             time.sleep(REQUEST_DELAY_SECONDS)
 
-    return total_records
+    # Close the ledger only after the whole station sweep, so a run interrupted
+    # part-way is not recorded as complete and is retried next invocation.
+    for om_model in pending_api:
+        db_name = OPEN_METEO_MODELS.get(om_model)
+        if db_name and per_model_rows.get(db_name):
+            om_run_ledger.record_run_complete(
+                db_name, runs.get(db_name), len(station_list),
+                per_model_rows[db_name], complete=True)
+
+    logger.info(f"Runs skipped as already collected: {skipped_models}")
+    return total_records, skipped_models
 
 
 def main():
@@ -385,22 +555,36 @@ def main():
                         default=None, help='Specific models to collect (default: all)')
     parser.add_argument('--max-stations', type=int, default=0,
                         help='Maximum stations to query (0 = all)')
+    parser.add_argument('--all-models', action='store_true',
+                        help='Include the models that currently deliver nothing '
+                             '(icon_eu, meteofrance_arpege_europe, '
+                             'bom_access_global) to re-check them')
 
     args = parser.parse_args()
+
+    models = args.models
+    if models is None:
+        models = list(OPEN_METEO_MODELS) if args.all_models else list(DEFAULT_MODELS)
 
     logger.info("=" * 70)
     logger.info("OPEN-METEO MULTI-MODEL COLLECTOR")
     logger.info("=" * 70)
-    logger.info(f"Models: {len(OPEN_METEO_MODELS)} global models")
+    logger.info(f"Models: {len(models)} of {len(OPEN_METEO_MODELS)} configured")
     logger.info(f"Source: Open-Meteo API (free, no API key)")
 
-    total_collected = collect_open_meteo(models=args.models, max_stations=args.max_stations)
+    total_collected, skipped = collect_open_meteo(
+        models=models, max_stations=args.max_stations)
 
     logger.info("=" * 70)
-    logger.info(f"OPEN-METEO COLLECTION COMPLETE: {total_collected} total records")
+    logger.info(f"OPEN-METEO COLLECTION COMPLETE: {total_collected} total records, "
+                f"{skipped} model(s) skipped as already collected")
     logger.info("=" * 70)
 
-    return 0 if total_collected > 0 else 1
+    # Nothing saved is only a failure if there was nothing to skip. Since P2-3
+    # each run is collected once, so a sweep landing on an already-stored run
+    # legitimately saves zero rows; returning 1 there would have cron report a
+    # failure every other invocation.
+    return 0 if (total_collected > 0 or skipped > 0) else 1
 
 
 if __name__ == '__main__':

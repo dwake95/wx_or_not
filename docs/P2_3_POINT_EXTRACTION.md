@@ -45,74 +45,212 @@ Also noted: GFS's 0.25° cell at Leadville, Colorado (3,026 m) behaves like
 ~3,600 m, giving 656 hPa surface pressure. That is real terrain smoothing, not
 an extraction fault, and it is a known limit on mountain sites.
 
-## Open-Meteo run times — resolved
+## Open-Meteo run times — resolved and in use
 
-`open_meteo_collector.py:212` says "Open-Meteo doesn't expose exact init_time".
-**That is wrong.** Per-model run metadata is published at
-`https://api.open-meteo.com/data/<slug>/static/meta.json`:
+The old comment at `open_meteo_collector.py` read "Open-Meteo doesn't expose
+exact init_time", and the collector stamped `init_time = now()`. **The comment
+was wrong.** Per-model run metadata is published in Open-Meteo's public bucket:
 
-- `last_run_initialisation_time` — the exact run
+```
+https://openmeteo.s3.amazonaws.com/data/<slug>/static/meta.json
+```
+
+- `last_run_initialisation_time` — the run itself
 - `last_run_availability_time` — when it became fetchable
 - `update_interval_seconds` — the cycle cadence
-- `temporal_resolution_seconds` — the model's own publication step
+- `temporal_resolution_seconds` — the dataset's stored step
 
-The slug is **not** the API's `models=` parameter. Resolved on 2026-12-22:
+`src/collectors/om_run_meta.py` resolves it; both Open-Meteo collectors now use
+it, and `om_run_state` records per run what was resolved and how.
 
-| model | slug | native step | run → available |
-|---|---|---:|---:|
-| CMC_HRDPS | `cmc_gem_hrdps` | 1 h | +4.5 h |
-| DWD_ICON_GLOBAL | `dwd_icon` | 1 h | +5.2 h |
-| JMA_GSM | `jma_gsm` | 6 h | +9.5 h |
-| MF_ARPEGE_WORLD | `meteofrance_arpege_world025` | 1 h | +4.8 h |
-| OM_ECMWF_IFS | `ecmwf_ifs025` | 3 h | +7.1 h |
-| OM_ECMWF_AIFS | `ecmwf_aifs025_single` | 6 h | +6.1 h |
-| UKMO_GLOBAL | `ukmo_global_deterministic_10km` | 1 h | +6.9 h |
-| GFS_SEAMLESS | `ncep_gfs025` | 1 h | +6.0 h |
-| DWD_ICON_SEAMLESS | `dwd_icon` | 1 h | +5.2 h |
-| CMC_GDPS | *unresolved* | 3 h | — |
+### The slug is not the `models=` parameter, and some slugs are abandoned
 
-All update every 6 h except CMC_GDPS, which is 12-hourly.
+Resolved against the bucket's own listing
+(`?list-type=2&delimiter=/&prefix=data/`) rather than guessed, 2026-12-22:
 
-**CMC_GDPS has no live metadata.** The `cmc_gem_gdps` dataset ends 2026-05-26
-(`data_end_time` 2026-06-05) while the API still serves fresh GDPS, and no other
-slug resolves. Its data is genuine: checked pairwise against the other globals
-at KSAN over 24 h, it agrees with OM_ECMWF_IFS on 1.8% of values and with
-MF_ARPEGE_WORLD on 0.4%, which is rounding coincidence, not duplication. Its
-exact run time stays underived until the live slug is found.
+| model | `models=` id | bucket slug | stored step | run → available | runs |
+|---|---|---|---:|---:|---:|
+| OM_ECMWF_IFS | `ecmwf_ifs` | `ecmwf_ifs025` | 3 h | +8.1 h | 6 h |
+| OM_ECMWF_AIFS | `ecmwf_aifs025_single` | `ecmwf_aifs025_single` | 6 h | +6.1 h | 6 h |
+| DWD_ICON_GLOBAL | `icon_global` | `dwd_icon_global_native` | 1 h | +5.2 h | 6 h |
+| DWD_ICON_EU | `icon_eu` | `dwd_icon_eu_native` | 1 h | +3.5 h | 3 h |
+| CMC_GDPS | `gem_global` | `cmc_gem_gdps_15km` | 1 h | +5.9 h | 12 h |
+| CMC_HRDPS | `gem_hrdps_continental` | `cmc_gem_hrdps` | 1 h | +4.5 h | 6 h |
+| MF_ARPEGE_WORLD | `arpege_world` | `meteofrance_arpege_world025` | 1 h | +4.8 h | 6 h |
+| MF_ARPEGE_EU | `meteofrance_arpege_europe` | `meteofrance_arpege_europe` | 1 h | +4.5 h | 6 h |
+| JMA_GSM | `jma_gsm` | `jma_gsm` | 6 h | +9.6 h | 6 h |
+| UKMO_GLOBAL | `ukmo_global_deterministic_10km` | *same* | 1 h | +7.2 h | 6 h |
+| BOM_ACCESS_G | `bom_access_global` | `bom_access_global` | — | *stale* | — |
 
-## The finding that matters most: interpolated leads
+**Four directories answer 200 OK and are no longer updated.** This is the trap
+worth recording, because a stale file is worse than a missing one — it answers
+confidently:
 
-`temporal_resolution_seconds` shows several of these models are published 3- or
-6-hourly and interpolated to hourly by Open-Meteo **before we ever see them**.
+| slug | last run it reports | reality |
+|---|---|---|
+| `dwd_icon` | 2026-11-30 12Z | migrated to `dwd_icon_global_native` |
+| `cmc_gem_gdps` | 2026-05-26 00Z | migrated to `cmc_gem_gdps_15km` |
+| `bom_access_global` | 2025-06-26 18Z | model appears abandoned upstream |
+| `ncep_nam_conus` | 2026-11-03 06Z | consistent with NAM never delivering |
 
-| model | native step | leads stored per run | share that is model output |
+An earlier pass of this work recorded `dwd_icon` and `cmc_gem_gdps` as the
+sources for DWD_ICON_GLOBAL and CMC_GDPS. Both were wrong, and neither error
+was visible in the fetched value. Two corrections follow from finding the live
+slugs:
+
+- **CMC_GDPS is resolved**, not unresolved as previously reported. The 15 km
+  GDPS runs 00Z/12Z with a 5.9 h lag.
+- **CMC_GDPS is stored hourly, not 3-hourly.** The 3-hourly figure came from the
+  abandoned 25 km directory.
+
+So every resolution is freshness-gated: a run is called *exact* only if the
+file's own last run is within `interval + lag + 6 h`. Past that, the cadence is
+still used — a directory can stop updating while the model keeps running on the
+same clock — but the result is marked inexact. ACCESS-G is the only model now
+resolving that way.
+
+### What the fix changed
+
+The old code's `init_time` was the collection hour, which cost three things:
+
+1. **Leads were understated by each model's availability lag**, and by a
+   different amount per model (4.5 h for HRDPS, 9.6 h for JMA GSM). A
+   skill-vs-lead curve built on those rows was sheared by our cron, differently
+   for every model.
+2. **One real run was stored as up to four runs.** Collecting four times a day
+   from a model that publishes twice a day minted four init_times, so
+   `COUNT(DISTINCT init_time)` measured our schedule, not the vendor's. The
+   roster's "collected cycles" for every Open-Meteo model read
+   `[0, 2, 8, 14, 20]` — which is exactly our cron in UTC, not any vendor's
+   cycle list. They now read the vendor's `[0, 6, 12, 18]` (or `[0, 12]` for
+   GDPS).
+3. **Repeat collection was invisible.** `om_run_state` now records each
+   (model, run) with its exactness, resolution method, stored step, station
+   count and row count; a run already taken at every station is skipped. On the
+   first re-run this skipped 7 of 8 models.
+
+`published_cycles` for these models now comes from the vendor's cadence rather
+than from our delivery. **Expect the Open-Meteo denominators to move**, and note
+the direction: for most models it fell from 5 observed cycles to 4 published
+ones, and for CMC_GDPS from 5 to 2. `spec_source` deliberately stays `observed`
+— the cycles are now a vendor statement but the *leads* still come from our own
+delivery, and `spec_source` gates `model_denominator_trust` for the whole
+`published_*` set.
+
+### The forecast window had to grow with the fix
+
+Open-Meteo's window is anchored to 00Z of the current day, not to the run. At
+`forecast_days=7` a 12Z run yields leads 0–155 after the 12 pre-run hours are
+dropped, where the old code *appeared* to deliver 0–168 by measuring from the
+wrong origin. `FORECAST_DAYS` is now 8, giving leads 0–179 from a 12Z run, so
+correcting the origin does not read as a loss of lead coverage. Same request
+count; models whose range stops short return nulls, which are skipped.
+
+## A cross-writing defect found while testing this
+
+`parse_open_meteo_response` resolved each variable with
+`hourly.get(f"{var}_{model}", hourly.get(var))`. Open-Meteo suffixes keys with
+the model id **except** when exactly one model is requested, where it returns
+the bare `temperature_2m`. The parser iterates its whole eleven-model map
+regardless of what was requested, so on a single-model response **every** model
+matched the bare key, and that one model's numbers were written eleven times
+over, once under each model name.
+
+Reproduced against the live API: a `--models jma_gsm` run wrote 4,080 rows
+apiece under ten models that had not been requested, every value identical to
+JMA's. Those 40,800 rows were deleted after confirming the identity.
+
+This was not a hypothetical path. `collect_open_meteo`'s recovery from an HTTP
+400 — one unsupported model id fails the whole batch — **retries the batch one
+model at a time**, so every 400 in production took this route. Fixed in
+`model_values()`, which accepts the bare key only for the one model actually
+requested, with five regression tests. The same unguarded fallback existed in
+`ai_models_collector.py` and is fixed there too.
+
+## Three models were being requested that deliver nothing
+
+Probed at (45.62, −122.65):
+
+| `models=` id | result |
+|---|---|
+| `icon_eu` | key absent from the response entirely |
+| `meteofrance_arpege_europe` | key absent from the response entirely |
+| `bom_access_global` | key present, 48 of 48 hours null |
+
+The first two are Europe-domain models, so no registry site of ours is inside
+them. ACCESS-G is different: its metadata directory last recorded a run in June
+2025, so it appears abandoned upstream. None has ever written a row — all three
+are absent from the P2-2 roster, which was seeded from observed delivery.
+
+They are excluded from the default request (`DEFAULT_MODELS`, 8 of 11) and kept
+in `OPEN_METEO_MODELS` so historical rows still resolve by name. That is 27% of
+request volume recovered. `--all-models` restores them for re-checking.
+
+## Interpolated leads: what the metadata does and does not establish
+
+`temporal_resolution_seconds` is the **dataset's stored step**. Where it exceeds
+one hour, the hourly series we receive must be mostly interpolation, and that is
+a firm upper bound on how much of it is model output:
+
+| model | stored step | leads per run | at most this much is model output |
 |---|---:|---:|---:|
-| JMA_GSM | 6 h | 168 | **16.7%** |
-| OM_ECMWF_AIFS | 6 h | 166 | **16.7%** |
-| CMC_GDPS | 3 h | 168 | 33.3% |
-| OM_ECMWF_IFS | 3 h | 168 | 33.3% |
-| ICON, ARPEGE, UKMO, HRDPS, seamless | 1 h | 165–168 | 100% |
+| JMA_GSM | 6 h | ~168 | **16.7%** |
+| OM_ECMWF_AIFS | 6 h | ~166 | **16.7%** |
+| OM_ECMWF_IFS | 3 h | ~168 | 33.3% |
 
-So JMA_GSM appears to supply 168 lead hours a run when about 28 are forecasts
-and the rest are interpolation. This compounds the lead-count asymmetry already
-recorded in P2-2: GFS supplied 6 real lead hours per run against an apparent
-168, and now some of that 168 is not forecast at all.
+**Correction to the earlier version of this table.** It listed CMC_GDPS at 3 h
+(from the abandoned directory; the live one is hourly) and claimed the 1-hourly
+models are "100% model output". The second claim is not established by this
+field: a 1 h stored step only means the *dataset* is hourly. Most of these
+models switch to a coarser step at longer leads — ICON global is hourly to 78 h
+and 3-hourly after — and that switch is invisible here. So the honest statement
+is: a step above 1 h proves interpolation; a step of 1 h proves nothing either
+way, and the long-lead share still needs checking per model.
 
-Two consequences for P2-4 and P2-7:
+Two consequences stand for P2-4 and P2-7:
 
-1. A completeness or win-rate figure computed over stored hourly rows counts
+1. A completeness or win-rate figure over stored hourly rows counts
    interpolation as forecast. `model_native_share` exposes the ratio; native and
-   interpolated cases should be counted apart.
+   interpolated cases must be counted apart.
 2. Interpolated values carry less variance than the model's own output, which
-   **flatters error metrics** — a 6-hourly model smoothed to hourly will tend to
+   **flatters error metrics** — a 6-hourly model smoothed to hourly tends to
    score better on MAE at the intervening hours than it deserves. Any claim that
-   such a model beats GFS needs to be made on native steps only.
+   such a model beats GFS has to rest on native steps only.
+
+## Where exactness is recorded, and why not on the row
+
+`om_run_state` (one row per model per run), not a column on `model_forecasts`.
+
+Exactness is a property of a **run**: every row sharing a
+(model_name, init_time) was written under one resolution, so a per-row boolean
+would store one fact several million times. It would also have needed
+`ALTER TABLE` on a 17-partition parent — ACCESS EXCLUSIVE on every partition of
+a 2-billion-row table. That was attempted first and **found no window in 25
+minutes** of retrying at a 5 s `lock_timeout`, because the HRRR and NBM
+collectors each hold an open transaction on `model_forecasts` for their whole
+run (HRRR sleeps 60 s between regions inside it; NBM runs for hours).
+
+> That open-transaction pattern is a separate defect and a real one: it also
+> pins the xmin horizon, holding off vacuum on the largest table in the
+> database. **Not fixed here.**
+
+`init_time_trusted(model_name, init_time)` is the accessor. It reads the ledger
+first and falls back to `model_roster.init_time_exact` for rows written before
+the ledger existed. The fallback can under-claim — every historical Open-Meteo
+row reads inexact, which is correct — but it cannot over-claim.
 
 ## Still to do in this wave
 
-- Switch `open_meteo_collector.py` to read `last_run_initialisation_time` and
-  stop stamping `init_time = now`; collect each new run once.
-- Mark existing Open-Meteo rows `init_time_exact = false` (done: the column is
-  in place and defaults false, with the 2.9M cycle-derived rows corrected up).
-- Re-fetch true runs from the previous-runs API where it can supply them.
+- Re-fetch true runs from the Previous Runs API where it can supply them, so the
+  rows already stored under a collection-hour `init_time` can be re-filed.
 - Retire the 6-station seamless path after three days running in parallel.
+- Find whether the 1-hourly datasets switch to a coarser step at long leads, per
+  model, so `model_native_share` is right at every lead and not just at the
+  models whose stored step already exceeds an hour.
+
+## Carried into P2-4
+
+- The two seamless blends (`GFS_SEAMLESS`, `DWD_ICON_SEAMLESS`) can never
+  resolve exactly: each splices several models by lead and the members have
+  different run times. They keep `exact = false` by design. P2-7 must score them
+  per lead segment or leave them out — not treat them as one run.

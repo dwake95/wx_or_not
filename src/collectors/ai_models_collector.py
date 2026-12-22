@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.collectors.open_meteo_collector import get_stations_from_db  # noqa: E402
 from src.utils.database import get_db_connection
+from src.collectors import om_run_meta, om_run_ledger
 from src.utils.storage import get_storage_path, check_available_space
 from src.config import settings
 
@@ -308,7 +309,28 @@ def collect_seamless_blends() -> int:
     total_records = 0
     models = list(OPEN_METEO_SEAMLESS_MODELS.keys())
 
-    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    # The run times, resolved once per invocation from Open-Meteo's published
+    # metadata rather than stamped from the clock. See om_run_meta.
+    #
+    # Both of these stay init_time_exact = false, and that is not a
+    # shortcoming of the lookup. gfs_seamless and icon_seamless are not models;
+    # each splices several models by lead (ICON-D2 out to ~48 h, then ICON-EU,
+    # then ICON global), and those members have different run times. There is
+    # no single init_time that is correct for the whole lead range, so the
+    # resolver returns the cadence of the member that spans it and refuses to
+    # call the result exact. P2-7 must either score these per lead segment or
+    # leave them out; it must not treat them as one run.
+    runs = om_run_meta.resolve_all(list(OPEN_METEO_SEAMLESS_MODELS.values()))
+    for db_name, res in sorted(runs.items()):
+        logger.info(f"{db_name}: run "
+                    f"{res.init_time:%Y-%m-%d %HZ} exact={res.exact} "
+                    f"via {res.method}" if res.init_time else
+                    f"{db_name}: no run metadata; using the collection hour")
+
+    om_run_ledger.record_run_start(runs)
+    seamless_rows: Dict[str, int] = {}
+
+    fallback = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
 
     # The SAME station source as open_meteo_collector, deliberately.
     #
@@ -368,9 +390,18 @@ def collect_seamless_blends() -> int:
 
         records = []
         for om_model, db_model_name in OPEN_METEO_SEAMLESS_MODELS.items():
+            res = runs.get(db_model_name)
+            init_time = res.init_time if (res and res.init_time) else fallback
+            init_exact = bool(res.exact) if res else False
+
             for om_var, var_info in VARIABLE_MAP.items():
-                key = f"{om_var}_{om_model}"
-                values = hourly.get(key, hourly.get(om_var))
+                # Same guard as open_meteo_collector.model_values: the bare,
+                # unsuffixed key belongs only to the model actually requested.
+                # Accepting it for every entry of the map writes one model's
+                # numbers under every name.
+                values = hourly.get(f"{om_var}_{om_model}")
+                if values is None and len(models) == 1 and models[0] == om_model:
+                    values = hourly.get(om_var)
                 if values is None:
                     continue
 
@@ -382,14 +413,14 @@ def collect_seamless_blends() -> int:
                     except (ValueError, TypeError):
                         continue
 
-                    lead_hours = int((valid_time - now).total_seconds() / 3600)
+                    lead_hours = int((valid_time - init_time).total_seconds() / 3600)
                     if lead_hours < 0:
                         continue
 
                     records.append({
                         'model_name': db_model_name,
-                        'init_time': now,
-                        'valid_time': valid_time,
+                        'init_time': init_time,
+                            'valid_time': valid_time,
                         'lead_time_hours': lead_hours,
                         'location_lat': lat,
                         'location_lon': lon,
@@ -400,7 +431,14 @@ def collect_seamless_blends() -> int:
 
         saved = save_to_database(records)
         total_records += saved
+        for rec in records:
+            seamless_rows[rec['model_name']] = seamless_rows.get(rec['model_name'], 0) + 1
         time.sleep(1.1)
+
+    for db_name, res in runs.items():
+        om_run_ledger.record_run_complete(db_name, res, len(stations),
+                                          seamless_rows.get(db_name, 0),
+                                          complete=True)
 
     logger.info(f"Seamless blends: {total_records} total records")
     return total_records

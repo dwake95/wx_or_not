@@ -25,6 +25,10 @@ import psycopg2.extras
 from dotenv import load_dotenv
 from loguru import logger
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+
+from src.collectors import om_run_meta
+
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
 
 # Lead schedules as segment lists: {"from": h, "to": h, "step": h}.
@@ -72,23 +76,36 @@ OM_INIT_METHOD = (
     "init_time is stamped at collection (P2-0 defect 2). The Previous Runs API "
     "and the Single Runs API do expose it; P2-3 switches to one of those."
 )
-# Measured from /data/<slug>/static/meta.json on 2026-12-22. The slug is not
-# the same string as the API's `models=` parameter, and for CMC_GDPS no live
-# slug resolves at all: cmc_gem_gdps stops at 2026-05-26 while the API still
-# serves fresh GDPS, so its run time stays underived for now.
-#   slug, native step (h), availability lag after the run (h)
-OM_RUN_META = {
-    'CMC_GDPS':          (None,                             3.0, None),
-    'CMC_HRDPS':         ('cmc_gem_hrdps',                   1.0, 4.5),
-    'DWD_ICON_GLOBAL':   ('dwd_icon',                        1.0, 5.2),
-    'JMA_GSM':           ('jma_gsm',                         6.0, 9.5),
-    'MF_ARPEGE_WORLD':   ('meteofrance_arpege_world025',     1.0, 4.8),
-    'OM_ECMWF_IFS':      ('ecmwf_ifs025',                    3.0, 7.1),
-    'OM_ECMWF_AIFS':     ('ecmwf_aifs025_single',            6.0, 6.1),
-    'UKMO_GLOBAL':       ('ukmo_global_deterministic_10km',  1.0, 6.9),
-    'GFS_SEAMLESS':      ('ncep_gfs025',                     1.0, 6.0),
-    'DWD_ICON_SEAMLESS': ('dwd_icon',                        1.0, 5.2),
-}
+# The Open-Meteo run metadata is resolved LIVE, not transcribed.
+#
+# An earlier pass hardcoded a slug table here, and two of its entries were
+# wrong in a way a static table cannot catch: `dwd_icon` and `cmc_gem_gdps`
+# both answer 200 OK with a well-formed run time, and both are directories
+# Open-Meteo stopped updating when it migrated the model (to
+# dwd_icon_global_native and cmc_gem_gdps_15km respectively). A transcribed
+# figure from an abandoned directory reads exactly like a current one.
+#
+# src/collectors/om_run_meta.py holds the slug registry the collectors
+# themselves use, and freshness-gates every answer. Seeding from the same
+# module means the roster cannot drift from what the collectors actually
+# stamp -- the drift being the thing that makes a denominator unfalsifiable.
+OM_RUN_META_MODELS = sorted(list(om_run_meta.SLUGS) + list(om_run_meta.SEAMLESS_BACKING))
+
+
+def om_cycles_from_interval(meta):
+    """The vendor's run hours, from the interval and phase it publishes.
+
+    update_interval_seconds plus the phase of the last run is a vendor
+    statement about cadence, which is a stronger basis for published_cycles
+    than our own delivery: delivery can only ever show the cycles our cron
+    happened to be awake for. ICON-EU publishes 3-hourly (8 cycles) and we see
+    4 of them; scoring it against 4 would credit it for the runs we slept
+    through.
+    """
+    interval_h = max(int(meta.interval.total_seconds() // 3600), 1)
+    phase = meta.init_time.hour % interval_h
+    return sorted(range(phase, 24, interval_h))
+
 
 OM_ARCHIVE = (
     "Open-Meteo Historical Forecast API, plus the Previous Runs API. "
@@ -377,6 +394,12 @@ def main():
 
     now = datetime.now(timezone.utc)
     rows = []
+    run_meta = om_run_meta.resolve_all(OM_RUN_META_MODELS)
+    for name, res in sorted(run_meta.items()):
+        logger.info(f"run metadata {name:<18} slug="
+                    f"{(res.meta.slug if res.meta else '-'):<32} "
+                    f"exact={res.exact} via {res.method}")
+
     for r in ROSTER:
         r = dict(r)
         o = obs.get(r['model_name'])
@@ -394,11 +417,46 @@ def main():
                                f"cycles; skipped")
                 continue
             r['published_cycles'] = o['cycles']
-        slug, step, lag = OM_RUN_META.get(r['model_name'], (None, None, None))
-        r['om_slug'] = slug
-        r['native_step_hours'] = step
-        r['run_lag_hours'] = lag
-        r['run_meta_checked_at'] = now if slug else None
+        res = run_meta.get(r['model_name'])
+        meta = res.meta if res else None
+        r['om_slug'] = meta.slug if meta else None
+        r['native_step_hours'] = meta.native_step_hours if meta else None
+        r['run_lag_hours'] = round(meta.lag_hours, 1) if meta else None
+        r['run_meta_checked_at'] = now if meta else None
+        if res is not None:
+            # P2-3 resolved these: the run time is read from the vendor's own
+            # metadata, not stamped at collection. A blend keeps exact=False --
+            # its members have different run times, so no single init_time is
+            # right for its whole lead range.
+            r['init_time_exact'] = bool(res.exact)
+            r['init_time_method'] = (
+                f"Open-Meteo {meta.slug}/static/meta.json, "
+                f"last_run_initialisation_time; availability lag "
+                f"{meta.lag_hours:.1f} h, runs every "
+                f"{meta.interval.total_seconds() / 3600:.0f} h."
+                if res.exact and meta else
+                f"Cadence derived from {meta.slug}/static/meta.json, whose own "
+                f"last run is stale or which backs a lead-spliced blend; the "
+                f"run time is inferred, not published."
+                if meta else r['init_time_method'])
+            if meta is not None and res.exact:
+                vendor_cycles = om_cycles_from_interval(meta)
+                if vendor_cycles != sorted(r['published_cycles'] or []):
+                    logger.info(
+                        f"{r['model_name']}: published_cycles "
+                        f"{sorted(r['published_cycles'] or [])} -> {vendor_cycles} "
+                        f"(vendor cadence, was delivery-derived)")
+                r['published_cycles'] = vendor_cycles
+                # spec_source deliberately stays 'observed'.
+                #
+                # The CYCLES are now a vendor statement, but the LEADS still
+                # come from our own delivery, and spec_source governs the whole
+                # published_* set -- it is what model_denominator_trust reads
+                # to decide whether completeness may be scored at all.
+                # Promoting the row to vendor_doc on the strength of the cycle
+                # list alone would switch on completeness scoring against a
+                # lead schedule we inferred from ourselves, which is the
+                # circularity P2-2 exists to prevent.
         r['published_leads'] = json.dumps(r['published_leads'])
         r['domain_polygon'] = None
         rows.append(r)
