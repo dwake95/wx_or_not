@@ -72,6 +72,24 @@ OM_INIT_METHOD = (
     "init_time is stamped at collection (P2-0 defect 2). The Previous Runs API "
     "and the Single Runs API do expose it; P2-3 switches to one of those."
 )
+# Measured from /data/<slug>/static/meta.json on 2026-12-22. The slug is not
+# the same string as the API's `models=` parameter, and for CMC_GDPS no live
+# slug resolves at all: cmc_gem_gdps stops at 2026-05-26 while the API still
+# serves fresh GDPS, so its run time stays underived for now.
+#   slug, native step (h), availability lag after the run (h)
+OM_RUN_META = {
+    'CMC_GDPS':          (None,                             3.0, None),
+    'CMC_HRDPS':         ('cmc_gem_hrdps',                   1.0, 4.5),
+    'DWD_ICON_GLOBAL':   ('dwd_icon',                        1.0, 5.2),
+    'JMA_GSM':           ('jma_gsm',                         6.0, 9.5),
+    'MF_ARPEGE_WORLD':   ('meteofrance_arpege_world025',     1.0, 4.8),
+    'OM_ECMWF_IFS':      ('ecmwf_ifs025',                    3.0, 7.1),
+    'OM_ECMWF_AIFS':     ('ecmwf_aifs025_single',            6.0, 6.1),
+    'UKMO_GLOBAL':       ('ukmo_global_deterministic_10km',  1.0, 6.9),
+    'GFS_SEAMLESS':      ('ncep_gfs025',                     1.0, 6.0),
+    'DWD_ICON_SEAMLESS': ('dwd_icon',                        1.0, 5.2),
+}
+
 OM_ARCHIVE = (
     "Open-Meteo Historical Forecast API, plus the Previous Runs API. "
     "Open-Meteo keeps at most one run per model per 3 hours, so a specific "
@@ -292,7 +310,14 @@ ROSTER = [
          applies_to_platforms=['buoy'],
          notes='Ocean model: expected at buoys only.'),
 
-    om('CMC_GDPS', 167),
+    om('CMC_GDPS', 167,
+       n_sites_note='No live run metadata: the cmc_gem_gdps dataset on '
+                    'Open-Meteo ends 2026-05-26 while the API still serves '
+                    'fresh GDPS, and no other slug resolves. Its exact run time '
+                    'is therefore still underived, unlike the other nine. '
+                    'Values are genuine and distinct from the other models -- '
+                    'checked pairwise, 1.8% identical to OM_ECMWF_IFS, which is '
+                    'rounding coincidence rather than duplication.'),
     om('CMC_HRDPS', 165, domain=CANADA_N_US,
        n_sites_note='Reaches 20 sites; the rest of the registry is outside its '
                     'continental domain and is out_of_domain, not missing.'),
@@ -369,6 +394,11 @@ def main():
                                f"cycles; skipped")
                 continue
             r['published_cycles'] = o['cycles']
+        slug, step, lag = OM_RUN_META.get(r['model_name'], (None, None, None))
+        r['om_slug'] = slug
+        r['native_step_hours'] = step
+        r['run_lag_hours'] = lag
+        r['run_meta_checked_at'] = now if slug else None
         r['published_leads'] = json.dumps(r['published_leads'])
         r['domain_polygon'] = None
         rows.append(r)

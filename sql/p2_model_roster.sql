@@ -255,3 +255,38 @@ $$;
 
 -- Some models only ever apply to part of the registry: WW3 and HYCOM are ocean
 -- models and a METAR site inland is not a gap in them. NULL means all platforms.
+-- ---------------------------------------------------------------------------
+-- P2-3 findings: upstream run metadata
+-- ---------------------------------------------------------------------------
+-- Open-Meteo publishes per-model run metadata at
+-- /data/<slug>/static/meta.json: last_run_initialisation_time (the exact run),
+-- last_run_availability_time, update_interval_seconds and
+-- temporal_resolution_seconds. The collector's claim that "Open-Meteo doesn't
+-- expose exact init_time" is wrong, and this is what replaces init_time = now.
+--
+-- native_step_hours is the finding that matters for fair comparison: several of
+-- these models are published 3- or 6-hourly and Open-Meteo interpolates them to
+-- hourly. Stored as hourly, JMA_GSM looks like 168 lead hours a run when only
+-- about 28 are model output. Interpolated values also carry less variance than
+-- the model's own, which flatters error metrics.
+ALTER TABLE model_roster
+    ADD COLUMN IF NOT EXISTS om_slug text,
+    ADD COLUMN IF NOT EXISTS native_step_hours numeric,
+    ADD COLUMN IF NOT EXISTS run_lag_hours numeric,
+    ADD COLUMN IF NOT EXISTS run_meta_checked_at timestamptz;
+
+COMMENT ON COLUMN model_roster.native_step_hours IS
+  'Publication step of the model itself. Where this exceeds 1 and the rows are '
+  'hourly, the intervening values are interpolated upstream, not forecast.';
+
+-- Native cases against stored cases, per model. A completeness or win-rate
+-- figure computed over stored hourly rows counts interpolation as forecast.
+CREATE OR REPLACE VIEW model_native_share AS
+    SELECT model_name,
+           native_step_hours,
+           cardinality(collected_leads) AS stored_leads,
+           CASE WHEN native_step_hours IS NULL THEN NULL
+                ELSE round(100.0 / native_step_hours, 1) END AS pct_native,
+           run_lag_hours
+    FROM model_roster
+    WHERE collected_leads IS NOT NULL;
