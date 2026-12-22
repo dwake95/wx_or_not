@@ -83,32 +83,33 @@ def with_lock_retry(conn, label, sql, deadline):
 
 
 def backfill_exact(conn, models):
-    """Correct the cycle-derived rows upward, in batches.
+    """Correct the cycle-derived rows upward, in one sequential pass.
 
-    Batched because a single UPDATE over millions of rows holds one long
-    transaction and bloats the table while ingest continues. ctid-ranged so each
-    batch is a bounded scan rather than a repeated index probe.
+    Not per model and not in batches. Both of those produce scattered reads:
+    the rows of any one model are spread across the whole 8.6 GB table, so a
+    bitmap index scan turns into ~84k random page reads per model, and on a
+    7200 RPM disk that is about eleven minutes for even a small model -- which
+    is how this first hit the 5 min statement_timeout. One sequential scan
+    reads the table once and writes the 2.9M row versions as it goes.
+
+    The index scans are disabled explicitly rather than hoped against: the
+    planner's estimate is reasonable, it is the disk that makes random access
+    the wrong choice here, and random_page_cost on this database is still set
+    for an SSD.
     """
-    total = 0
-    while True:
-        with conn.cursor() as cur:
-            cur.execute("""
-                WITH todo AS (
-                    SELECT ctid FROM forecast_station_points
-                    WHERE model_name = ANY(%s) AND NOT init_time_exact
-                    LIMIT %s
-                )
-                UPDATE forecast_station_points f
-                SET init_time_exact = true
-                FROM todo WHERE f.ctid = todo.ctid
-            """, (models, BATCH))
-            n = cur.rowcount
-        conn.commit()
-        total += n
-        if n:
-            logger.info(f'  corrected {total:,} rows')
-        if n < BATCH:
-            return total
+    with conn.cursor() as cur:
+        cur.execute("SET LOCAL statement_timeout = '45min'")
+        cur.execute("SET LOCAL enable_bitmapscan = off")
+        cur.execute("SET LOCAL enable_indexscan = off")
+        cur.execute("SET LOCAL lock_timeout = '10s'")
+        cur.execute("""
+            UPDATE forecast_station_points
+            SET init_time_exact = true
+            WHERE model_name = ANY(%s) AND NOT init_time_exact
+        """, (models,))
+        n = cur.rowcount
+    conn.commit()
+    return n
 
 
 def main():
