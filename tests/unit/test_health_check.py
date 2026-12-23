@@ -225,3 +225,47 @@ class TestInitTimeTrust:
     def test_the_check_is_registered(self):
         m = _check_pipeline_module()
         assert m.check_init_time_trust in m.CHECKS
+
+
+class _RangeCursor:
+    """Cursor returning a (count, latest_init) pair per execute, in order."""
+
+    def __init__(self, rows):
+        self._rows = list(rows)
+        self._next = None
+
+    def execute(self, *a, **k):
+        self._next = self._rows.pop(0)
+
+    def fetchone(self):
+        return self._next
+
+
+class TestPointStoreLeadRange:
+    """The table the first quarantine missed."""
+
+    def test_clean_point_store_passes_for_every_model(self):
+        m = _check_pipeline_module()
+        res = m.check_point_store_lead_range(
+            _RangeCursor([(0, None)] * len(m.POINT_LEAD_LIMIT)))
+        assert len(res) == len(m.POINT_LEAD_LIMIT)
+        assert all(r['status'] == 'OK' for r in res)
+
+    def test_rows_past_the_range_fail(self):
+        from datetime import datetime, timezone
+        m = _check_pipeline_module()
+        latest = datetime(2026, 12, 22, 20, tzinfo=timezone.utc)
+        rows = [(425470, latest)] + [(0, None)] * (len(m.POINT_LEAD_LIMIT) - 1)
+        res = m.check_point_store_lead_range(_RangeCursor(rows))
+        failed = [r for r in res if r['status'] == 'FAIL']
+        assert len(failed) == 1
+        assert failed[0]['measured']['rows'] == 425470
+
+    def test_both_limits_match_the_measured_ranges(self):
+        """48 h and 102 h are confirmed twice: roster and probe_native_step."""
+        m = _check_pipeline_module()
+        assert m.POINT_LEAD_LIMIT == {'CMC_HRDPS': 48, 'MF_ARPEGE_WORLD': 102}
+
+    def test_the_check_is_registered(self):
+        m = _check_pipeline_module()
+        assert m.check_point_store_lead_range in m.CHECKS

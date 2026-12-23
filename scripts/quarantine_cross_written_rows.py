@@ -202,8 +202,95 @@ WHERE a.model_name = %(src)s
 """
 
 
+# --- the point store ---------------------------------------------------------
+#
+# The first pass of this script cleaned model_forecasts only, and that was
+# incomplete: retain_station_forecasts.py lifts rows into
+# forecast_station_points, so the fabricated values were copied into the table
+# that P2-3 and P2-4 actually read. Deleting the sources left 931,742 orphaned
+# copies behind -- 425,470 CMC_HRDPS rows past 48 h and 506,272
+# MF_ARPEGE_WORLD rows past 102 h, every one of them extraction_method
+# 'grid_lift'. Coverage reads this table, so leaving them would have scored a
+# model against values it never produced.
+#
+# Only rule B applies here. The three never-delivering models have no rows in
+# the point store at all, because they never reached a lift.
+
+POINT_QUARANTINE = """
+CREATE TABLE IF NOT EXISTS point_cross_written_quarantine
+    (LIKE forecast_station_points INCLUDING DEFAULTS)
+"""
+
+FIND_POINT_BEYOND = """
+SELECT count(*), min(init_time), max(init_time), count(DISTINCT init_time)
+FROM forecast_station_points
+WHERE model_name = %(model)s AND lead_time_hours > %(limit)s
+"""
+
+COPY_POINT_BEYOND = """
+INSERT INTO point_cross_written_quarantine
+SELECT * FROM forecast_station_points
+WHERE model_name = %(model)s AND lead_time_hours > %(limit)s
+"""
+
+DELETE_POINT_BEYOND = """
+DELETE FROM forecast_station_points
+WHERE model_name = %(model)s AND lead_time_hours > %(limit)s
+"""
+
+
+def clean_point_store(conn, dry_run):
+    """Apply rule B to forecast_station_points. Returns rows removed."""
+    logger.info('--- rule B in the point store ---')
+    plan = []
+    with conn.cursor() as cur:
+        cur.execute("SET statement_timeout = '3h'")
+        cur.execute("SET TIME ZONE 'UTC'")
+        for model, limit in LEAD_LIMIT.items():
+            cur.execute(FIND_POINT_BEYOND, {'model': model, 'limit': limit})
+            n, lo, hi, runs = cur.fetchone()
+            if not n:
+                logger.info(f'{model:18s} clean past {limit}h')
+                continue
+            logger.info(f'{model:18s} {n:>9,} rows  {runs:>3} runs  '
+                        f'lead > {limit}h  {lo:%Y-%m-%d %HZ} .. {hi:%Y-%m-%d %HZ}')
+            plan.append((model, limit, n))
+
+    total = sum(n for _, _, n in plan)
+    logger.info(f'TO REMOVE from the point store {total:>12,} rows')
+    if dry_run or not plan:
+        return 0
+
+    with conn.cursor() as cur:
+        cur.execute(POINT_QUARANTINE)
+    conn.commit()
+
+    removed = 0
+    for model, limit, _n in plan:
+        with conn.cursor() as cur:
+            cur.execute("SET statement_timeout = '3h'")
+            params = {'model': model, 'limit': limit}
+            cur.execute(COPY_POINT_BEYOND, params)
+            copied = cur.rowcount
+            cur.execute(DELETE_POINT_BEYOND, params)
+            deleted = cur.rowcount
+        conn.commit()
+        removed += deleted
+        logger.success(f'{model} (point store): quarantined {copied:,}, '
+                       f'deleted {deleted:,}')
+    return removed
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--point-store-only', action='store_true',
+                    help='skip the model_forecasts pass entirely. Its scan of '
+                         'the untouched models costs about eight minutes and '
+                         'is wasted once that table is clean')
+    ap.add_argument('--point-store', action='store_true',
+                    help='also apply rule B to forecast_station_points, '
+                         'where retain_station_forecasts.py copied the '
+                         'same fabricated rows')
     ap.add_argument('--since', default=DEFECT_START,
                     help='earliest init_time to examine')
     ap.add_argument('--yes', action='store_true',
@@ -217,6 +304,11 @@ def main():
     with conn.cursor() as cur:
         cur.execute("SET statement_timeout = '3h'")
         cur.execute("SET TIME ZONE 'UTC'")
+        if args.point_store_only:
+            clean_point_store(conn, dry_run=not args.yes)
+            conn.close()
+            return 0
+
         logger.info(f'scanning from {args.since}')
 
         logger.info('--- rule A: models that deliver nothing at any site ---')
@@ -250,6 +342,8 @@ def main():
     logger.info(f'{"TO REMOVE":<18} {total:>9,} rows')
 
     if not args.yes:
+        if args.point_store:
+            clean_point_store(conn, dry_run=True)
         logger.info('report only; re-run with --yes to quarantine and delete')
         conn.close()
         return 0
@@ -276,6 +370,9 @@ def main():
         conn.commit()
         logger.success(f'{model} ({kind}): quarantined {copied:,}, '
                        f'deleted {deleted:,}')
+
+    if args.point_store:
+        clean_point_store(conn, dry_run=not args.yes)
 
     conn.close()
     return 0

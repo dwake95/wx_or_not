@@ -929,6 +929,46 @@ def check_cross_written_models(cur) -> list:
     return out
 
 
+# A model's own published maximum lead. A row past it did not come from that
+# model: the Open-Meteo parser used to fill a null -- a lead past the model's
+# range, or a site outside its domain -- with whichever model's values were in
+# hand. These two limits are confirmed twice over, from the roster and
+# independently from probe_native_step.py.
+POINT_LEAD_LIMIT = {'CMC_HRDPS': 48, 'MF_ARPEGE_WORLD': 102}
+
+
+def check_point_store_lead_range(cur) -> list:
+    """No point row may sit past its own model's published lead range.
+
+    This table was missed the first time. The quarantine cleaned
+    model_forecasts, but retain_station_forecasts.py had already lifted the
+    same fabricated rows into forecast_station_points -- the table P2-3 and
+    P2-4 actually read -- leaving 931,742 orphaned copies whose sources were
+    gone. Coverage reads this table, so they would have scored two models
+    against values neither produced.
+    """
+    out = []
+    for model, limit in sorted(POINT_LEAD_LIMIT.items()):
+        cur.execute("""
+            SELECT count(*), max(init_time)
+            FROM forecast_station_points
+            WHERE model_name = %s AND lead_time_hours > %s
+        """, (model, limit))
+        n, latest = cur.fetchone()
+        name = f'point_store_lead_range[{model}]'
+        if not n:
+            out.append(_ok(name, f'no rows past {limit}h', {'limit_h': limit}))
+            continue
+        out.append(_fail(
+            name,
+            f'{n:,} point rows sit past {model}\'s published {limit}h range -- '
+            f'latest init {latest:%Y-%m-%d %HZ}. A lead past a model\'s own '
+            f'range cannot hold its output; these are another model\'s values. '
+            f'Check the Open-Meteo parser and retain_station_forecasts.py.',
+            {'rows': int(n), 'limit_h': limit}))
+    return out
+
+
 # Rows whose init_time is the hour the collector ran rather than the hour the
 # model ran. Their valid_time is still right -- it came from the API response --
 # so verification pairs them correctly; what is wrong is lead_time_hours, and
@@ -979,6 +1019,7 @@ CHECKS = [
     check_expected_case_coverage,
     check_cross_written_models,
     check_init_time_trust,
+    check_point_store_lead_range,
     check_feature_store_freshness,
     check_resolved_cases,
     check_collector_freshness,

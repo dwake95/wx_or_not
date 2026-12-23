@@ -373,3 +373,29 @@ is recorded here rather than left to be remembered. In the meantime
 rather than a FAIL, so a collector going back to stamping the collection hour
 shows up on the first run instead of after weeks — which is how this was missed
 the first time.
+
+### Addendum: the quarantine cleaned one table; the fabrication reached two
+
+Reported complete and was not. `quarantine_cross_written_rows.py` operated on
+`model_forecasts`, but `retain_station_forecasts.py` lifts rows into
+`forecast_station_points` — the table P2-3 and P2-4 actually read. Deleting the
+sources left **931,742 orphaned copies** of the same fabricated values:
+
+| model | rows | runs | span |
+|---|---:|---:|---|
+| CMC_HRDPS past 48 h | 425,470 | 36 | 2026-12-09 20Z – 2026-12-22 20Z |
+| MF_ARPEGE_WORLD past 102 h | 506,272 | 41 | 2026-12-08 14Z – 2026-12-22 20Z |
+
+All `extraction_method = 'grid_lift'`, so all copies rather than fresh
+collection. The three never-delivering models have none here, because nothing
+of theirs ever reached a lift.
+
+Removed under the same rule, quarantined to `point_cross_written_quarantine`
+first; both models now read zero past their range. `check_point_store_lead_range`
+watches this table from now on, which is the actual lesson: the original check
+was written against the table the defect was *found* in rather than every table
+the defect could reach.
+
+The two limits are now confirmed twice over — from the roster, and
+independently from `probe_native_step.py`, which measured CMC_HRDPS at ≥ 48 h
+and MF_ARPEGE_WORLD at ≥ 102 h from the API itself.
