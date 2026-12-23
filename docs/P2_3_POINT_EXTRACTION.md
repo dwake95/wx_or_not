@@ -323,3 +323,53 @@ support it. The measurement replaces an inference with an observation for the
 one axis it can settle, and names precisely what is still unsettled. Both parts
 matter: a weaker claim that is true is worth more here than a strong one that a
 reviewer can dismantle with one request to the API.
+
+### Addendum: `init_time_trusted` was answering the wrong question
+
+The function added with the run ledger fell back to
+`model_roster.init_time_exact` whenever the ledger held no row for a run. That
+column is a claim about a *collector's capability* — "this model's run time can
+be resolved exactly" — and using it as the answer for a specific run makes every
+historical row inherit a property the row does not have.
+
+Measured before the fix: **2,854,872 of 3,063,996** Open-Meteo rows in the
+preceding 48 hours reported as trusted, including every row written before the
+exact-run-time path existed. After the fix: **413,670**, which is exactly the
+12Z and 18Z runs collected since.
+
+The distinction that actually holds is not per model but per *source*:
+
+* An **Open-Meteo** model's run time comes from the vendor's metadata and is
+  recorded per run in `om_run_state`. No ledger row means no evidence, and no
+  evidence means not trusted. After the cutover a missing ledger row is itself
+  a finding — some path wrote the row without recording the run.
+* A **grid** model's run time is in the file's own name (`gfs.t12z…`). There is
+  nothing per-run to record and the ledger will never have a row, so the
+  roster's claim is the right answer there.
+
+`om_slug` is the discriminator: a model fetched from Open-Meteo has one.
+
+#### What is and is not affected
+
+`valid_time` was always read from the API response, so it was never wrong, and
+verification pairs forecast to observation on `valid_time`. **Pairing is
+therefore unaffected.** What is wrong for these rows is `lead_time_hours`
+(= `valid_time − init_time`), and so is every number reported *by lead* — skill
+curves, the lead feature the selector consumes, and the matched-case ranking.
+The error is bounded by the gap between the cron hours (0, 2, 8, 14, 20) and
+the real run hours (0, 6, 12, 18), so up to about six hours of lead.
+
+#### Why live serving is not filtered on it
+
+Filtering the candidate query on `init_time_trusted` would, today, exclude most
+rows and stop picks — and keeping picks flowing is a standing constraint. The
+window self-heals instead: the last pre-fix run was 2026-12-22 20Z, so a
+24-hour window is clean by 2026-12-23 20Z.
+
+What does not self-heal is history, which is what P2-5's backfill and P2-7's
+matched-case ranking read. **Both must filter on `init_time_trusted`**, and that
+is recorded here rather than left to be remembered. In the meantime
+`check_init_time_trust` in stage 9 reports the trusted share each run, as a WARN
+rather than a FAIL, so a collector going back to stamping the collection hour
+shows up on the first run instead of after weeks — which is how this was missed
+the first time.

@@ -929,12 +929,56 @@ def check_cross_written_models(cur) -> list:
     return out
 
 
+# Rows whose init_time is the hour the collector ran rather than the hour the
+# model ran. Their valid_time is still right -- it came from the API response --
+# so verification pairs them correctly; what is wrong is lead_time_hours, and
+# therefore every number reported BY LEAD. This is a visibility check, not a
+# gate: filtering the live candidate query on trust would stop picks flowing,
+# which is the one thing that must not happen. The filter belongs in the
+# backfill and the matched-case ranking, which key on lead.
+INIT_TRUST_WINDOW_HOURS = 24
+INIT_TRUST_FLOOR_PCT = 90.0
+
+
+def check_init_time_trust(cur) -> list:
+    """What share of recent Open-Meteo rows carry a real run time.
+
+    Expected to climb to ~100% as pre-fix runs age out of the window. A fall
+    means a collector has gone back to stamping the collection hour -- which is
+    how this was missed for weeks the first time, because nothing reported it.
+    """
+    cur.execute("""
+        SELECT count(*) FILTER (WHERE init_time_trusted(model_name, init_time)),
+               count(*)
+        FROM model_forecasts
+        WHERE init_time >= now() - make_interval(hours => %s)
+          AND model_name IN (SELECT model_name FROM model_roster
+                              WHERE om_slug IS NOT NULL)
+    """, (INIT_TRUST_WINDOW_HOURS,))
+    trusted, total = cur.fetchone()
+    if not total:
+        return [_ok('init_time_trust',
+                    'no Open-Meteo rows in the window to judge', {})]
+    pct = 100.0 * trusted / total
+    detail = {'trusted': int(trusted), 'total': int(total), 'pct': round(pct, 1)}
+    msg = (f'{trusted:,} of {total:,} Open-Meteo rows in {INIT_TRUST_WINDOW_HOURS}h '
+           f'carry a resolved run time ({pct:.1f}%)')
+    if pct >= INIT_TRUST_FLOOR_PCT:
+        return [_ok('init_time_trust', msg, detail)]
+    return [_warn('init_time_trust',
+                  msg + f' -- below {INIT_TRUST_FLOOR_PCT:.0f}%. Rows without one '
+                  f'have a wrong lead_time_hours, so anything reported by lead '
+                  f'is wrong for them. Pairing is unaffected: valid_time comes '
+                  f'from the API response.', detail)]
+
+
 CHECKS = [
     check_live_picks,
     check_time_alignment,
     check_model_coverage,
     check_expected_case_coverage,
     check_cross_written_models,
+    check_init_time_trust,
     check_feature_store_freshness,
     check_resolved_cases,
     check_collector_freshness,

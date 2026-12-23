@@ -161,3 +161,67 @@ class TestHealthCheckIntegration:
 
 if __name__ == '__main__':
     pytest.main([__file__, '-v'])
+
+
+# --- init_time trust (P2-3) --------------------------------------------------
+
+class _TrustCursor:
+    """Minimal cursor returning one (trusted, total) pair."""
+
+    def __init__(self, trusted, total):
+        self._row = (trusted, total)
+
+    def execute(self, *a, **k):
+        pass
+
+    def fetchone(self):
+        return self._row
+
+
+def _check_pipeline_module():
+    import importlib.util
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent.parent
+    spec = importlib.util.spec_from_file_location(
+        'check_pipeline_for_tests', root / 'scripts' / 'health' / 'check_pipeline.py')
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class TestInitTimeTrust:
+    """It must warn, never fail: filtering live serving on trust stops picks."""
+
+    def test_a_clean_window_passes(self):
+        m = _check_pipeline_module()
+        res = m.check_init_time_trust(_TrustCursor(1000, 1000))
+        assert len(res) == 1
+        assert res[0]['status'] == 'OK'
+        assert res[0]['measured']['pct'] == 100.0
+
+    def test_a_contaminated_window_warns_and_does_not_fail(self):
+        m = _check_pipeline_module()
+        res = m.check_init_time_trust(_TrustCursor(273, 1000))
+        assert res[0]['status'] == 'WARN'
+        assert res[0]['measured']['pct'] == 27.3
+
+    def test_it_says_pairing_is_unaffected(self):
+        """The distinction that matters: valid_time came from the response."""
+        m = _check_pipeline_module()
+        res = m.check_init_time_trust(_TrustCursor(0, 1000))
+        assert 'valid_time comes' in res[0]['detail']
+        assert 'by lead' in res[0]['detail']
+
+    def test_an_empty_window_is_not_a_zero_percent_failure(self):
+        m = _check_pipeline_module()
+        res = m.check_init_time_trust(_TrustCursor(0, 0))
+        assert res[0]['status'] == 'OK'
+
+    def test_the_floor_boundary_passes(self):
+        m = _check_pipeline_module()
+        res = m.check_init_time_trust(_TrustCursor(900, 1000))
+        assert res[0]['status'] == 'OK'
+
+    def test_the_check_is_registered(self):
+        m = _check_pipeline_module()
+        assert m.check_init_time_trust in m.CHECKS
