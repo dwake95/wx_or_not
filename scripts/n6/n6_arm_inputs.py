@@ -19,7 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import VARIABLES, Release, blend, load_cases, pick, score, selector  # noqa: E402
+from common import VARIABLES, Release, blend, load_cases, parse_overrides, pick, score, selector  # noqa: E402
 
 STATION = 'KSAN'
 LEADS = list(range(24, 121, 3))
@@ -30,7 +30,10 @@ def main() -> int:
     ap.add_argument('--inits', required=True)
     ap.add_argument('--out-dir', required=True)
     ap.add_argument('--release', required=True, help='snapshot id, e.g. S-2026-12-16')
+    ap.add_argument('--selector-override', action='append', default=[],
+                    help='EXPLORATORY only: <variable>=<path>@<sha256>, a selector file outside the release')
     a = ap.parse_args()
+    ov = parse_overrides(a.selector_override)
     rel = Release(a.release)
     inits = [pd.Timestamp(s, tz='UTC') for s in a.inits.split(',')]
     out = Path(a.out_dir).expanduser()
@@ -42,7 +45,7 @@ def main() -> int:
         # The candidates both arms were built from (observed value excluded), for audit.
         snap.append(df[['case_id', 'init', 'lead_time_hours', 'canonical_model', 'forecast_value', 'mae_7d']]
                     .assign(variable=v))
-        sel = selector(v, rel)
+        sel = selector(v, rel, ov.get(v))
         sha[v] = sel['sha256']
         df = score(df, sel)
         b = pick(df)
@@ -70,7 +73,8 @@ def main() -> int:
     (out / 'n6_pick_shares.json').write_text(json.dumps(
         {'station': STATION, 'snapshot_id': rel.id,
          'note': 'share of arm-B cases (every 3 h, leads 24-120) won by each model',
-         'selector_sha256': sha, 'shares': shares}, indent=1))
+         'selector_sha256': sha, 'shares': shares,
+         'selector_overrides': {v: dict(path=str(f), sha256=h) for v, (f, h) in ov.items()} or None}, indent=1))
     return 0
 
 

@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import VARIABLES, Release, blend, get_db_connection, load_cases, pick, score, selector  # noqa: E402
+from common import VARIABLES, Release, blend, get_db_connection, load_cases, parse_overrides, pick, score, selector  # noqa: E402
 
 LEAD_BINS = ['0-6h', '7-24h', '25-48h', '49-72h', '73-120h', '121-168h', '169-240h', '241-360h']
 UNITS = {'temperature_2m': 'K', 'dewpoint_2m': 'K', 'wind_speed_10m': 'm s-1', 'cloud_cover': 'fraction'}
@@ -67,12 +67,12 @@ def check_stations(stations, rel):
     return dist
 
 
-def arm_errors(arm, v, stations, t0, t1, rel):
+def arm_errors(arm, v, stations, t0, t1, rel, overrides=None):
     df = load_cases(v, stations, t0, t1, rel)
     if arm == 'gfs':
         x = df[df.canonical_model == 'GFS']
     elif arm == 'selector':
-        x = pick(score(df, selector(v, rel)))
+        x = pick(score(df, selector(v, rel, (overrides or {}).get(v))))
     else:
         x = blend(df)
     x = x[['station_id', 'valid_time', 'lead_time_hours', 'forecast_value', 'observed_value']].copy()
@@ -100,12 +100,17 @@ def main() -> int:
     ap.add_argument('--t1', default='2026-12-01')
     ap.add_argument('--out', required=True)
     ap.add_argument('--release', required=True, help='snapshot id, e.g. S-2026-12-16')
+    ap.add_argument('--selector-override', action='append', default=[],
+                    help='EXPLORATORY only: <variable>=<path>@<sha256>, a selector file outside the release')
     a = ap.parse_args()
+    ov = parse_overrides(a.selector_override)
+    if ov and a.arm != 'selector':
+        raise SystemExit('--selector-override applies to --arm selector only')
     stations = a.stations.split(',')
     rel = Release(a.release)
     dist = check_stations(stations, rel)
     key = MODEL_KEY[a.arm]
-    E = {v: arm_errors(a.arm, v, stations, a.t0, a.t1, rel) for v in VARIABLES}
+    E = {v: arm_errors(a.arm, v, stations, a.t0, a.t1, rel, ov) for v in VARIABLES}
     stats, corrs = [], []
     for v, x in E.items():
         for b in LEAD_BINS:
@@ -127,7 +132,8 @@ def main() -> int:
                 snapshot_id=rel.id, source_db=f"weather_dev: {rel.table('training_cases')} x "
                 f"{rel.table('training_candidates')} (error = forecast - observed)",
                 window=[a.t0, a.t1], stations=stations, km_to_nearest_test_site=dist, test_sites=TEST_SITES,
-                exclude_km=EXCLUDE_KM, lead_bins=LEAD_BINS, min_n=MIN_N, site_type='coastal_land')
+                exclude_km=EXCLUDE_KM, lead_bins=LEAD_BINS, min_n=MIN_N, site_type='coastal_land',
+                selector_overrides={v: dict(path=str(f), sha256=h) for v, (f, h) in ov.items()} or None)
     Path(a.out).expanduser().write_text(json.dumps(dict(meta=meta, stats=stats, correlations=corrs), indent=1))
     print('wrote', a.out, len(stats), 'stat rows', len(corrs), 'correlation matrices')
     return 0

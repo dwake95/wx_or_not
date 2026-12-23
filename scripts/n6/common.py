@@ -4,6 +4,7 @@ committed selectors exactly as train_selector.population_report does."""
 import hashlib
 import json
 import pickle
+import re
 import sys
 from pathlib import Path
 
@@ -87,19 +88,44 @@ def load_cases(variable, stations, t0, t1, rel) -> pd.DataFrame:
     return featurise(df)
 
 
-def selector(variable, rel):
+def parse_overrides(items):
+    """EXPLORATORY: ['<variable>=<path>@<sha256>', ...] -> {variable: (Path, sha256)}."""
+    out = {}
+    for s in items or []:
+        v, _, rest = s.partition('=')
+        path, at, sha = rest.rpartition('@')
+        if v not in VARIABLES or not at or not path or not re.fullmatch(r'[0-9a-f]{64}', sha):
+            raise ValueError(f'override must be <variable>=<path>@<sha256>, got {s!r}')
+        out[v] = (Path(path), sha)
+    return out
+
+
+def selector(variable, rel, override=None):
     """Load a selector from the snapshot. Its sha256 must match both the release manifest and the
-    pre-registration; objective, labels and holdout are checked as pre-registered."""
-    f, sha = rel.model(f'selector_{variable}_error.pkl')
-    b = f.read_bytes()
-    got = hashlib.sha256(b).hexdigest()
-    if got != sha or got != PREREG_SHA256[variable]:
-        raise ValueError(f'{f}: sha256 {got}, manifest {sha}, pre-registration {PREREG_SHA256[variable]}')
+    pre-registration; objective, labels and holdout are checked as pre-registered.
+
+    override=(path, sha256) is EXPLORATORY only: it reads that one file instead (the release's file
+    is not read), requires the stated sha256, and keeps the objective, label and holdout checks."""
+    if override is not None:
+        f, sha = override
+        b = Path(f).read_bytes()
+        got = hashlib.sha256(b).hexdigest()
+        if got != sha:
+            raise ValueError(f'{f}: sha256 {got}, override names {sha}')
+        source = f'EXPLORATORY override {f}'
+    else:
+        f, sha = rel.model(f'selector_{variable}_error.pkl')
+        b = f.read_bytes()
+        got = hashlib.sha256(b).hexdigest()
+        if got != sha or got != PREREG_SHA256[variable]:
+            raise ValueError(f'{f}: sha256 {got}, manifest {sha}, pre-registration {PREREG_SHA256[variable]}')
+        source = f'release {rel.id}'
     d = pickle.loads(b)
     assert d['objective'] == 'error' and d['train_on'] == 'resolved', d
     assert str(d['holdout']) <= '2026-09-01', ('holdout after the test window start', d['holdout'])
     d['sha256'] = got
-    print(f'selector {variable}: {f} sha256 {got} holdout {d["holdout"]}', flush=True)
+    d['source'] = source
+    print(f'selector {variable}: {f} sha256 {got} holdout {d["holdout"]} ({source})', flush=True)
     return d
 
 
