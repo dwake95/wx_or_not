@@ -34,9 +34,8 @@ import time
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from psycopg2.extras import execute_values
 
-from src.utils.database import get_db_connection
+from src.utils.database import get_db_connection, bulk_insert_forecasts
 from src.config import settings
 
 try:
@@ -381,62 +380,12 @@ def save_to_database(records: List[Dict], batch_size: int = 10000) -> int:
     """
     Bulk-insert forecast records.
 
-    Uses psycopg2's execute_values rather than cursor.executemany. executemany
-    issues one server round-trip PER ROW; at the ~160k rows/run the retired
-    expt_93.0 endpoint produced that was merely slow, but ESPC-D-V02 yields
-    ~1.9M rows for a single region (41 forecast steps instead of 1 analysis
-    step), where per-row round-trips would run for hours.
-
-    Commits in batches so a late failure does not discard the whole run and
-    peak memory stays bounded.
-
-    NOTE: the other 13 collectors in src/collectors/ still use executemany.
-    That is a known, separate performance item -- not changed here.
+    Thin wrapper over src.utils.database.bulk_insert_forecasts, which this
+    collector's implementation was extracted into so the other grid collectors
+    could stop using executemany as well. See that function for why per-row
+    round-trips in one long transaction are harmful, not merely slow.
     """
-    if not records:
-        logger.warning("No records to save")
-        return 0
-
-    insert_query = """
-        INSERT INTO model_forecasts (
-            model_name, init_time, valid_time, lead_time_hours,
-            location_lat, location_lon, variable, value, units
-        ) VALUES %s
-        ON CONFLICT (model_name, init_time, valid_time, location_lat, location_lon, variable)
-        DO NOTHING
-    """
-
-    cols = ('model_name', 'init_time', 'valid_time', 'lead_time_hours',
-            'location_lat', 'location_lon', 'variable', 'value', 'units')
-
-    inserted = 0
-    try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                for i in range(0, len(records), batch_size):
-                    chunk = records[i:i + batch_size]
-                    # page_size MUST match the chunk size. execute_values splits
-                    # the chunk into pages and issues one statement per page, and
-                    # cur.rowcount then reports only the LAST page -- so a chunk of
-                    # 50k at page_size 10k silently under-reports inserts by 5x.
-                    # One page per chunk keeps rowcount meaningful.
-                    execute_values(
-                        cur, insert_query,
-                        [tuple(r[c] for c in cols) for r in chunk],
-                        page_size=len(chunk),
-                    )
-                    conn.commit()
-                    inserted += max(cur.rowcount, 0)
-                    if (i // batch_size) % 20 == 0 or i + batch_size >= len(records):
-                        logger.info(
-                            f"  committed {min(i + batch_size, len(records)):,}/{len(records):,} rows"
-                        )
-        logger.info(f"Saved {inserted:,} records to database")
-        return inserted
-
-    except Exception as e:
-        logger.error(f"Database error after {inserted:,} rows: {e}")
-        return inserted
+    return bulk_insert_forecasts(records, batch_size=batch_size, logger=logger)
 
 
 def collect_hycom_region(region_id: str, run_time: datetime,

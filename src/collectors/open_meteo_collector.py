@@ -365,32 +365,7 @@ def parse_open_meteo_response(data: Dict, station_id: str,
 
 def save_to_database(records: List[Dict]) -> int:
     """Save forecast records to database."""
-    if not records:
-        return 0
-
-    try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                insert_query = """
-                    INSERT INTO model_forecasts (
-                        model_name, init_time, valid_time, lead_time_hours,
-                        location_lat, location_lon, variable, value, units
-                    ) VALUES (
-                        %(model_name)s, %(init_time)s, %(valid_time)s, %(lead_time_hours)s,
-                        %(location_lat)s, %(location_lon)s, %(variable)s, %(value)s, %(units)s
-                    )
-                    ON CONFLICT (model_name, init_time, valid_time, location_lat, location_lon, variable)
-                    DO NOTHING
-                """
-                cur.executemany(insert_query, records)
-                conn.commit()
-                inserted = cur.rowcount
-                logger.info(f"Saved {inserted} records to database")
-                return inserted
-
-    except Exception as e:
-        logger.error(f"Database error: {e}")
-        return 0
+    return bulk_insert_forecasts(records, logger=logger)
 
 
 def get_stations_from_db() -> Dict[str, Dict]:

@@ -15,7 +15,7 @@ import time
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.utils.database import get_db_connection
+from src.utils.database import get_db_connection, bulk_insert_forecasts
 from src.utils.storage import get_storage_path, check_available_space
 from src.config import settings
 
@@ -287,22 +287,11 @@ def extract_point_data(grib_file: Path, init_time: datetime, valid_time: datetim
 
         # Insert into database
         if records:
-            with get_db_connection() as conn:
-                cur = conn.cursor()
-                insert_query = """
-                    INSERT INTO model_forecasts
-                    (model_name, init_time, valid_time, lead_time_hours,
-                     location_lat, location_lon, variable, value, units)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (model_name, init_time, valid_time, location_lat, location_lon, variable)
-                    DO NOTHING
-                """
-                cur.executemany(insert_query, records)
-                inserted = cur.rowcount
-                cur.close()
-
-                logger.success(f"Inserted {inserted} new forecast records into database (duplicates skipped)")
-                return inserted
+            inserted = bulk_insert_forecasts(records, logger=logger)
+            logger.success(
+                f"Inserted {inserted:,} new forecast records into database "
+                f"(duplicates skipped)")
+            return inserted
 
         return 0
 

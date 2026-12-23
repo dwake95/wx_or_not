@@ -14,7 +14,7 @@ import os
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.utils.database import get_db_connection
+from src.utils.database import get_db_connection, bulk_insert_forecasts
 from src.config import settings
 
 
@@ -329,48 +329,17 @@ def insert_forecast_data(data_points: List[Dict], init_time: datetime,
     Returns:
         Number of records inserted
     """
-    if not data_points:
-        return 0
-
-    try:
-        with get_db_connection() as conn:
-            cur = conn.cursor()
-
-            # Prepare bulk insert
-            insert_query = """
-                INSERT INTO model_forecasts
-                (model_name, init_time, valid_time, lead_time_hours,
-                 location_lat, location_lon, variable, value, units)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (model_name, init_time, valid_time, location_lat, location_lon, variable)
-                DO NOTHING
-            """
-
-            records = [
-                (
-                    MODEL_NAME,
-                    init_time,
-                    valid_time,
-                    lead_time_hours,
-                    point['lat'],
-                    point['lon'],
-                    point['variable'],
-                    point['value'],
-                    point['units']
-                )
-                for point in data_points
-            ]
-
-            cur.executemany(insert_query, records)
-            inserted = cur.rowcount
-            cur.close()
-
-            logger.success(f"Inserted {inserted} forecast records into database")
-            return inserted
-
-    except Exception as e:
-        logger.error(f"Failed to insert data into database: {e}")
-        return 0
+    records = [
+        (
+            MODEL_NAME, init_time, valid_time, lead_time_hours,
+            point['lat'], point['lon'], point['variable'],
+            point['value'], point['units'],
+        )
+        for point in data_points
+    ]
+    inserted = bulk_insert_forecasts(records, logger=logger)
+    logger.success(f"Inserted {inserted:,} forecast records into database")
+    return inserted
 
 
 def collect_gfs_forecast(cycle_date: datetime = None, cycle_hour: int = None) -> Dict[str, int]:
