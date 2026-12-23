@@ -219,9 +219,50 @@ def test_no_matching_surface_anywhere_returns_nothing_rather_than_a_wrong_value(
 # --- lead schedule -----------------------------------------------------------
 
 def test_published_lead_schedule_is_hourly_then_three_hourly(g):
+    """Every lead GFS publishes: hourly to 120 h, then 3-hourly to 384 h.
+
+    Pinned at 209 because that is the figure the P2-2 roster states for GFS,
+    and P2-4 divides by it. A cap below the published schedule is not a
+    harmless shortcut there -- it is counted as missing, correctly. This was
+    capped at 240 h, leaving 48 published leads unfetched.
+    """
     assert 0 in g.LEADS and 120 in g.LEADS and 240 in g.LEADS
+    assert 384 in g.LEADS
     assert 121 not in g.LEADS and 122 not in g.LEADS
-    assert len(g.LEADS) == 121 + len(range(123, 241, 3))
+    assert 383 not in g.LEADS
+    assert len(g.LEADS) == 121 + len(range(123, 385, 3)) == 209
+
+
+def test_every_published_variable_is_fetched(g):
+    """All 15 variables the roster lists for GFS.
+
+    P2-4 scored GFS at 12 of 15 and the three absentees were visibility, CAPE
+    and precipitable water. wind_speed_10m and wind_direction_10m are not in
+    WANTED because they are derived from UGRD/VGRD, so 13 requested fields
+    yield 15 stored variables.
+    """
+    stored = {canon for canon, _units in g.WANTED.values()}
+    stored |= {'wind_speed_10m', 'wind_direction_10m'}
+    assert stored == {
+        'temperature_2m', 'dewpoint_2m', 'relative_humidity_2m',
+        'u_wind_10m', 'v_wind_10m', 'wind_speed_10m', 'wind_direction_10m',
+        'wind_gust_10m', 'surface_pressure', 'mslp', 'total_precipitation',
+        'cloud_cover', 'visibility', 'cape', 'precipitable_water',
+    }
+
+
+def test_the_two_level_strings_that_collide_are_kept_apart(g):
+    """CAPE is published at four levels and RH at two.
+
+    GFS carries both 'RH:2 m above ground' and 'RH:entire atmosphere
+    (considered as a single layer)', and CAPE at surface plus three
+    above-ground layers. Keying WANTED on (param, level) rather than param is
+    what stops a near-surface field being filled from a column-integrated one.
+    """
+    assert ('RH', '2 m above ground') in g.WANTED
+    assert ('RH', 'entire atmosphere (considered as a single layer)') not in g.WANTED
+    assert ('CAPE', 'surface') in g.WANTED
+    assert ('CAPE', '180-0 mb above ground') not in g.WANTED
 
 
 def test_lead_spec_parses_ranges_and_lists(g):

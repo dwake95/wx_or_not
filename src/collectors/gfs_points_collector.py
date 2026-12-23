@@ -68,6 +68,27 @@ WANTED = {
     ('PRES', 'surface'):               ('surface_pressure', 'Pa'),
     ('PRMSL', 'mean sea level'):       ('mslp', 'Pa'),
     ('APCP', 'surface'):               ('total_precipitation', 'kg/m^2'),
+    # Added 2026-12-22, closing the last three of the roster's 15 published
+    # variables. P2-4 scored GFS at 12 of 15 and the gap was these.
+    #
+    # The unit strings here are the spellings lattice_unit_norm ALREADY
+    # registers, not the tidier ones used above. That inconsistency is
+    # deliberate: forecast_station_points_canon inner-joins the norm table on
+    # (variable, units), so an unregistered pair is not flagged -- it is
+    # silently dropped from the view and from every downstream reader. The four
+    # pairs above were written before anyone checked, and 42,438 rows a day
+    # went nowhere until aliases were added for them (sql/p2_3_unit_aliases.sql).
+    # These three have no stored rows yet, so matching the registered spelling
+    # costs nothing and needs no alias at all.
+    #
+    # Note the level strings are read from a real .idx, not guessed. CAPE is
+    # published at four levels and RH at two; keying on (param, level) is what
+    # keeps 'RH:2 m above ground' apart from
+    # 'RH:entire atmosphere (considered as a single layer)'.
+    ('VIS', 'surface'):                ('visibility', 'm'),
+    ('CAPE', 'surface'):               ('cape', 'J kg**-1'),
+    ('PWAT', 'entire atmosphere (considered as a single layer)'):
+                                       ('precipitable_water', 'kg m**-2'),
 }
 MASK = ('LAND', 'surface')
 
@@ -76,7 +97,12 @@ MASK = ('LAND', 'surface')
 # same thing at every lead.
 INSTANTANEOUS_ONLY = {('TCDC', 'entire atmosphere')}
 
-LEADS = sorted(set(range(0, 121)) | set(range(123, 241, 3)))
+# The full published schedule: hourly to 120 h, then 3-hourly to 384 h.
+#
+# Was capped at 240 h, which left 48 of the 209 published leads unfetched --
+# and P2-4 counts a published lead we do not fetch as missing, correctly.
+# f384 was confirmed present on NODD before extending this.
+LEADS = sorted(set(range(0, 121)) | set(range(123, 385, 3)))
 
 # GFS publishes about 3h40m after the cycle; treat a cycle as ready at +4h.
 READY_AFTER = timedelta(hours=4)
