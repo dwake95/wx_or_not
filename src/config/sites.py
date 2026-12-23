@@ -41,6 +41,7 @@ import os
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from pathlib import Path
+from collections.abc import Mapping
 from typing import Dict, Iterable, List, Optional
 
 from loguru import logger
@@ -255,11 +256,16 @@ def _bounds(region: Dict) -> Dict:
 
 
 def region_box_drift() -> Dict[str, Dict]:
-    """Where the ten copies of REGIONS disagree, box by box.
+    """Where any remaining copy of REGIONS disagrees with the config, box by box.
 
     Asserting 'they have drifted' is not actionable; this says which key in
     which module differs from the canonical config, so the fix is a list rather
     than an audit.
+
+    Since P2-1 the ten collectors share the registry-derived mapping, so they
+    report ``'registry'`` rather than a diff. That is reported explicitly rather
+    than by omission: an empty result would otherwise read the same whether the
+    copies agree, are gone, or were never examined.
     """
     import importlib
     canonical = importlib.import_module('src.config.regions').REGIONS
@@ -270,7 +276,14 @@ def region_box_drift() -> Dict[str, Dict]:
         except Exception as exc:  # noqa: BLE001
             drift[mod_name] = {'error': str(exc)}
             continue
+        if regions is None:
+            drift[mod_name] = {'source': 'no REGIONS attribute'}
+            continue
+        if isinstance(regions, LazyRegions):
+            drift[mod_name] = {'source': 'registry'}
+            continue
         if not isinstance(regions, dict):
+            drift[mod_name] = {'source': f'not a mapping: {type(regions).__name__}'}
             continue
         diffs = {}
         for key, cfg in canonical.items():
@@ -293,6 +306,120 @@ def sites_missed_by(regions: Dict, sites: Optional[Iterable[Site]] = None) -> Li
     return [s for s in (sites if sites is not None else load_sites())
             if not any(b['lat_min'] <= s.lat <= b['lat_max']
                        and b['lon_min'] <= s.lon <= b['lon_max'] for b in boxes)]
+
+
+REGION_HALO_DEG = 0.5
+
+
+def regions_from_registry(sites: Optional[Iterable[Site]] = None,
+                          halo_deg: float = REGION_HALO_DEG) -> Dict:
+    """The collectors' REGIONS dict, derived from the registry.
+
+    A drop-in for the hand-written literal that each of the ten grid collectors
+    carries its own copy of. Same shape, same keys, so nothing downstream of
+    ``REGIONS`` changes -- including the region count, which matters because
+    HRRR sleeps between regions and the run time is budgeted around it.
+
+    How the boxes are built, and why not simply widened by hand:
+
+    * The legacy boxes supply only the *names and seed centres*. Every active
+      site is assigned to the nearest seed by centroid distance, so no site can
+      fall outside every box the way three Gulf buoys do today -- the
+      assignment is total by construction rather than by someone remembering to
+      extend an edge.
+    * Each box is then the tight bounding box of the sites assigned to it, plus
+      ``halo_deg`` so bilinear interpolation has cells on all four sides. This
+      usually *shrinks* a box rather than widening it, which matters while grid
+      retention is the binding constraint.
+    * ``pacific_nw.lon_max`` is fixed as a side effect, not as a special case:
+      KGEG and SFF at -117.5 are assigned to that seed and the box grows to
+      hold them. No edge is written down anywhere, so it cannot drift again.
+
+    The one thing this does not do is make a grid collector correct for a site
+    the model's own domain excludes. A box is about what to download; the
+    roster's domain is about what the model can answer for. They are different
+    questions and ``site_model_domain`` answers the second.
+    """
+    from src.config.regions import REGIONS as LEGACY
+
+    sites = [s for s in (sites if sites is not None else load_sites())]
+    if not sites:
+        raise ValueError('no sites to build regions from')
+
+    seeds = {}
+    for name, region in LEGACY.items():
+        b = _bounds(region)
+        if b is None:
+            continue
+        seeds[name] = ((b['lat_min'] + b['lat_max']) / 2.0,
+                       (b['lon_min'] + b['lon_max']) / 2.0)
+    if not seeds:
+        raise RuntimeError('config/regions.py defines no usable region boxes')
+
+    members: Dict[str, List[Site]] = {name: [] for name in seeds}
+    for site in sites:
+        nearest = min(seeds, key=lambda n: ((site.lat - seeds[n][0]) ** 2 +
+                                            (site.lon - seeds[n][1]) ** 2))
+        members[nearest].append(site)
+
+    out = {}
+    for name, group in members.items():
+        if not group:
+            continue          # a legacy box no registry site is nearest to
+        box = bounding_box(group, pad_deg=halo_deg)
+        box['name'] = LEGACY[name].get('name', name)
+        box['site_count'] = len(group)
+        out[name] = box
+    return out
+
+
+class LazyRegions(Mapping):
+    """``REGIONS`` as a mapping that builds itself on first use.
+
+    The collectors read ``REGIONS[region_id]`` from inside their own module, so
+    a PEP 562 module ``__getattr__`` does not help: a plain global lookup never
+    reaches it and would raise NameError. A mapping does work, and keeps the
+    load lazy, which matters because a collector should fail when it *runs*
+    without a registry, not when something merely imports it -- import-time
+    database access would break the test suite and every tool that reads a
+    constant out of these modules.
+    """
+
+    __slots__ = ('_cache', '_halo')
+
+    def __init__(self, halo_deg: float = None):
+        self._cache = None
+        self._halo = halo_deg
+
+    def _load(self) -> Dict:
+        if self._cache is None:
+            kw = {} if self._halo is None else {'halo_deg': self._halo}
+            self._cache = regions_from_registry(**kw)
+        return self._cache
+
+    def refresh(self) -> Dict:
+        """Drop the cache, for a long-lived process that outlives a site edit."""
+        self._cache = None
+        return self._load()
+
+    def __getitem__(self, key):
+        return self._load()[key]
+
+    def __iter__(self):
+        return iter(self._load())
+
+    def __len__(self):
+        return len(self._load())
+
+    def __repr__(self):
+        if self._cache is None:
+            return '<LazyRegions: not yet loaded>'
+        return f'<LazyRegions: {len(self._cache)} regions from the site registry>'
+
+
+# The singleton every collector imports. One instance, so the registry is read
+# once per process however many collectors a script pulls in.
+REGIONS = LazyRegions()
 
 
 def main():  # pragma: no cover - operator convenience

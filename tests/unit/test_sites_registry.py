@@ -159,3 +159,92 @@ class TestPlatformFilter:
     def test_is_marine_follows_the_platform(self):
         assert site('42001', 25.9, -89.6, platform='buoy').is_marine
         assert not site('KSAN', 32.7, -117.2).is_marine
+
+
+# --- P2-1: the collectors' region boxes, derived from the registry -----------
+
+class TestRegionsFromRegistry:
+    """What regions_from_registry must guarantee, stated as the properties.
+
+    These run against fake site lists, not the live registry, so they assert
+    the construction rather than today's data.
+    """
+
+    def _sites(self, coords):
+        return [S.Site(site_id=f'S{i}', name=f'site {i}', lat=lat, lon=lon,
+                       platform='airport', elevation_m=0.0)
+                for i, (lat, lon) in enumerate(coords)]
+
+    def test_every_site_lands_in_a_box(self):
+        """Totality is the point: assignment is nearest-seed, so none is left out."""
+        pts = [(47.6, -122.3), (25.42, -89.67), (39.86, -104.67), (34.05, -118.24),
+               (41.98, -87.90), (47.62, -117.53)]
+        regions = S.regions_from_registry(self._sites(pts))
+        assert S.sites_missed_by(regions, self._sites(pts)) == []
+
+    def test_a_box_is_the_tight_bound_of_its_members_plus_the_halo(self):
+        pts = [(45.0, -122.0), (46.0, -121.0)]
+        regions = S.regions_from_registry(self._sites(pts), halo_deg=0.5)
+        box = next(iter(regions.values()))
+        assert box['lat_min'] == pytest.approx(44.5)
+        assert box['lat_max'] == pytest.approx(46.5)
+        assert box['lon_min'] == pytest.approx(-122.5)
+        assert box['lon_max'] == pytest.approx(-120.5)
+
+    def test_an_empty_box_is_dropped_not_kept_at_zero_size(self):
+        """A legacy region no site is nearest to must not survive as a box."""
+        regions = S.regions_from_registry(self._sites([(47.6, -122.3)]))
+        assert len(regions) == 1
+        assert all(b['site_count'] > 0 for b in regions.values())
+
+    def test_site_counts_sum_to_the_input(self):
+        pts = [(47.6, -122.3), (25.42, -89.67), (39.86, -104.67), (34.05, -118.24)]
+        regions = S.regions_from_registry(self._sites(pts))
+        assert sum(b['site_count'] for b in regions.values()) == len(pts)
+
+    def test_no_sites_is_an_error_not_an_empty_dict(self):
+        with pytest.raises(ValueError):
+            S.regions_from_registry([])
+
+    def test_region_names_come_from_the_legacy_keys(self):
+        """The five names are load-bearing: cron, logs and partitions use them."""
+        pts = [(47.6, -122.3), (25.42, -89.67), (39.86, -104.67),
+               (34.05, -118.24), (41.98, -87.90)]
+        regions = S.regions_from_registry(self._sites(pts))
+        from src.config.regions import REGIONS as LEGACY
+        assert set(regions) <= set(LEGACY)
+
+
+class TestLazyRegions:
+    def test_it_does_not_touch_the_registry_until_subscripted(self):
+        lazy = S.LazyRegions()
+        assert 'not yet loaded' in repr(lazy)
+
+    def test_it_reads_once_and_caches(self, monkeypatch):
+        calls = []
+
+        def fake(**kw):
+            calls.append(kw)
+            return {'only': {'lat_min': 1, 'lat_max': 2, 'lon_min': 3,
+                             'lon_max': 4, 'name': 'Only', 'site_count': 1}}
+
+        monkeypatch.setattr(S, 'regions_from_registry', fake)
+        lazy = S.LazyRegions()
+        assert lazy['only']['name'] == 'Only'
+        assert len(lazy) == 1
+        assert list(lazy) == ['only']
+        assert len(calls) == 1
+
+    def test_refresh_rereads(self, monkeypatch):
+        calls = []
+        monkeypatch.setattr(S, 'regions_from_registry',
+                            lambda **kw: (calls.append(kw), {'a': {}})[1])
+        lazy = S.LazyRegions()
+        lazy['a']
+        lazy.refresh()
+        assert len(calls) == 2
+
+    def test_a_missing_region_raises_keyerror_not_a_silent_none(self, monkeypatch):
+        monkeypatch.setattr(S, 'regions_from_registry', lambda **kw: {'a': {}})
+        with pytest.raises(KeyError):
+            S.LazyRegions()['nope']

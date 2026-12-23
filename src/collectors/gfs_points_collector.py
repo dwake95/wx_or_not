@@ -44,6 +44,8 @@ from loguru import logger
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from src.collectors import latlon_grid  # noqa: E402
+
 load_dotenv(Path(__file__).parent.parent.parent / '.env')
 
 MODEL_NAME = 'GFS'
@@ -53,8 +55,10 @@ UA = 'wx-model-selector/1.0 (point extraction)'
 TIMEOUT = 60
 
 # GFS 0.25 degree regular lat/lon grid: 90..-90 by 0.25, 0..359.75 by 0.25.
-DLAT = DLON = 0.25
-NLAT, NLON = 721, 1440
+GRID = latlon_grid.GFS_025
+haversine_km = latlon_grid.haversine_km
+DLAT, DLON = GRID.dlat, GRID.dlon
+NLAT, NLON = GRID.nlat, GRID.nlon
 
 # (grib param, grib level) -> (canonical variable, units)
 WANTED = {
@@ -231,72 +235,19 @@ def fetch_grib(session, base, cycle, lead, chosen):
 
 
 def grid_indices(lat, lon):
-    """Surrounding grid indices and the bilinear weights, on the regular grid."""
-    y = (90.0 - lat) / DLAT
-    x = (lon % 360.0) / DLON
-    y0, x0 = int(np.floor(y)), int(np.floor(x))
-    fy, fx = y - y0, x - x0
-    y1, x1 = min(y0 + 1, NLAT - 1), (x0 + 1) % NLON
-    corners = [(y0, x0, (1 - fy) * (1 - fx)), (y0, x1, (1 - fy) * fx),
-               (y1, x0, fy * (1 - fx)),       (y1, x1, fy * fx)]
-    return corners
+    return latlon_grid.grid_indices(GRID, lat, lon)
 
 
 def cell_latlon(iy, ix):
-    return 90.0 - iy * DLAT, ((ix * DLON + 180.0) % 360.0) - 180.0
-
-
-def haversine_km(a_lat, a_lon, b_lat, b_lon):
-    r = 6371.0
-    p1, p2 = np.radians(a_lat), np.radians(b_lat)
-    dp, dl = p2 - p1, np.radians(b_lon - a_lon)
-    h = np.sin(dp / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2
-    return 2 * r * np.arcsin(np.sqrt(h))
+    return GRID.cell_latlon(iy, ix)
 
 
 def nearest_matching(lat, lon, mask, want_land, radius=3):
-    """Nearest cell whose surface type matches, searched outward."""
-    y0 = int(round((90.0 - lat) / DLAT))
-    x0 = int(round((lon % 360.0) / DLON))
-    best = None
-    for dy in range(-radius, radius + 1):
-        for dx in range(-radius, radius + 1):
-            iy, ix = y0 + dy, (x0 + dx) % NLON
-            if not (0 <= iy < NLAT):
-                continue
-            if (mask[iy, ix] >= 0.5) != want_land:
-                continue
-            clat, clon = cell_latlon(iy, ix)
-            d = haversine_km(lat, lon, clat, clon)
-            if best is None or d < best[0]:
-                best = (d, iy, ix)
-    return best
+    return latlon_grid.nearest_matching(GRID, lat, lon, mask, want_land, radius)
 
 
 def extract(values, mask, site):
-    """One site's value, with the method and the distance it came from.
-
-    Bilinear where the four surrounding cells share the site's surface type;
-    otherwise the nearest cell of the matching type. Interpolating across a
-    coastline averages sea-surface and land-surface values into a number that
-    describes neither, which matters most at exactly the coastal and buoy sites
-    this registry is full of.
-    """
-    lat, lon = site['lat'], site['lon']
-    want_land = site['platform'] != 'buoy'
-    corners = grid_indices(lat, lon)
-
-    if all((mask[iy, ix] >= 0.5) == want_land for iy, ix, _ in corners):
-        val = sum(values[iy, ix] * w for iy, ix, w in corners)
-        iy, ix, _ = max(corners, key=lambda c: c[2])
-        clat, clon = cell_latlon(iy, ix)
-        return val, 'bilinear', haversine_km(lat, lon, clat, clon)
-
-    hit = nearest_matching(lat, lon, mask, want_land)
-    if hit is None:
-        return None, None, None
-    d, iy, ix = hit
-    return values[iy, ix], 'nearest_same_surface', d
+    return latlon_grid.extract(GRID, values, mask, site)
 
 
 def load_sites(cur):

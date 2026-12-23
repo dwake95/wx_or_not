@@ -65,33 +65,20 @@ PARAM_MAP = {
 FORECAST_STEPS = [0, 6, 12, 24, 48, 72, 96, 120]
 
 # Regional boundaries (same as other collectors)
-REGIONS = {
-    'southern_ca': {
-        'name': 'Southern California',
-        'lat_min': 30.0, 'lat_max': 36.0,
-        'lon_min': -122.0, 'lon_max': -114.0
-    },
-    'colorado': {
-        'name': 'Colorado Rockies',
-        'lat_min': 37.0, 'lat_max': 42.0,
-        'lon_min': -110.0, 'lon_max': -104.0
-    },
-    'great_lakes': {
-        'name': 'Great Lakes',
-        'lat_min': 40.0, 'lat_max': 48.0,
-        'lon_min': -92.0, 'lon_max': -78.0
-    },
-    'gulf_coast': {
-        'name': 'Gulf Coast',
-        'lat_min': 26.0, 'lat_max': 32.0,
-        'lon_min': -98.0, 'lon_max': -87.0
-    },
-    'pacific_nw': {
-        'name': 'Pacific Northwest',
-        'lat_min': 43.0, 'lat_max': 50.0,
-        'lon_min': -128.0, 'lon_max': -120.0
-    }
-}
+# P2-1: the region boxes come from the site registry, not from a literal here.
+#
+# Ten modules each carried a copy of the same dict and they had already drifted:
+# pacific_nw.lon_max disagreed with config/regions.py, which cost KGEG and SFF
+# every NOAA model, and three Gulf buoys at 25.4N sat outside every box in every
+# copy. Each box is now the tight bound of the registry sites nearest to it plus
+# a half-degree halo, so it cannot drift from the registry again -- the five
+# region names are unchanged, total grid area falls about 20%, and all 66 active
+# sites are inside a box instead of 63. See src.config.sites.regions_from_registry.
+#
+# REGIONS is a lazy mapping, not a dict: it reads the registry on first
+# subscript, so importing this module still costs nothing and needs no database.
+from src.config.sites import REGIONS  # noqa: F401,E402
+
 
 
 def get_latest_ecmwf_cycle() -> Tuple[datetime, int]:

@@ -58,7 +58,17 @@ MODEL_PATH = MODEL_DIR / "recommender.pkl"
 MAX_MODEL_AGE_DAYS = 7
 
 # Regions and seasons for encoding
-REGIONS = ['southern_ca', 'colorado', 'great_lakes', 'gulf_coast', 'pacific_nw']
+def known_regions():
+    """The region names the encoder must be able to represent.
+
+    Read from the site registry rather than written down here. A hard-coded
+    list is the quiet failure mode for a label encoder: add a region and every
+    row in it becomes an unseen category at predict time, which surfaces as a
+    transform error or, worse, as a silently wrong encoding -- not as "the
+    recommender does not know this region yet". See P2-1.
+    """
+    from src.config.sites import REGIONS as REGISTRY_REGIONS
+    return sorted(REGISTRY_REGIONS)
 SEASONS = ['winter', 'spring', 'summer', 'fall']
 ENSO_PHASES = ['el_nino', 'la_nina', 'neutral']
 
@@ -175,7 +185,7 @@ def train_model(training_df: pd.DataFrame) -> Dict[str, Any]:
     REGIMES = ['convective', 'frontal', 'marine_layer', 'heat_dome', 'tropical', 'quiescent']
 
     # Fit encoders with all possible values to handle unseen categories
-    region_encoder.fit(REGIONS + list(training_df['region'].unique()))
+    region_encoder.fit(known_regions() + list(training_df['region'].unique()))
     season_encoder.fit(SEASONS + list(training_df['season'].unique()))
     regime_encoder.fit(REGIMES + list(training_df['weather_regime'].unique()))
     variable_encoder.fit(list(training_df['variable'].unique()))
