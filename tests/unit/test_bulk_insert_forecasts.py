@@ -8,6 +8,7 @@ its own committed transaction, so what these tests pin down is the batching and
 commit behaviour, not just that rows arrive.
 """
 
+import importlib
 import sys
 from pathlib import Path
 
@@ -219,3 +220,18 @@ class TestCollectorsUseIt:
         src = (Path(__file__).parent.parent.parent /
                'src' / 'collectors' / f'{name}.py').read_text()
         assert 'bulk_insert_forecasts' in src, f'{name} does not use the helper'
+
+    @pytest.mark.parametrize('name', COLLECTORS)
+    def test_the_name_actually_resolves_in_the_module(self, name):
+        """Grepping for the name is not enough.
+
+        The first cut of this change inserted the CALL into eight collectors but
+        skipped their import line, because the guard that was supposed to add
+        the import checked whether the name appeared anywhere in the file -- and
+        the call it had just inserted made that true. Every string assertion
+        above passed. RAP then died in production with NameError on its next
+        cron run. Importing the module is the check that would have caught it.
+        """
+        mod = importlib.import_module(f'src.collectors.{name}')
+        assert hasattr(mod, 'bulk_insert_forecasts'), (
+            f'{name} calls bulk_insert_forecasts but never imports it')

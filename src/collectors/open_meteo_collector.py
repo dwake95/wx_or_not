@@ -32,7 +32,7 @@ import time
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.utils.database import get_db_connection
+from src.utils.database import get_db_connection, bulk_insert_forecasts
 from src.config import settings
 from src.collectors import om_run_meta, om_run_ledger
 

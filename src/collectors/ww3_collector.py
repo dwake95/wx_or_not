@@ -28,7 +28,7 @@ import time
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.utils.database import get_db_connection
+from src.utils.database import get_db_connection, bulk_insert_forecasts
 from src.utils.storage import get_storage_path, check_available_space
 from src.config import settings
 

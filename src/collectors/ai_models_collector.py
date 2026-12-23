@@ -27,7 +27,7 @@ import time
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.collectors.open_meteo_collector import get_stations_from_db  # noqa: E402
-from src.utils.database import get_db_connection
+from src.utils.database import get_db_connection, bulk_insert_forecasts
 from src.collectors import om_run_meta, om_run_ledger
 from src.utils.storage import get_storage_path, check_available_space
 from src.config import settings
