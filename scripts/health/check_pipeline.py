@@ -987,15 +987,29 @@ def check_init_time_trust(cur) -> list:
     means a collector has gone back to stamping the collection hour -- which is
     how this was missed for weeks the first time, because nothing reported it.
     """
+    # Deliberately not init_time_trusted() per row. Exactness is a property of
+    # a RUN -- every row sharing (model_name, init_time) was written under one
+    # resolution -- so the rows are folded to runs first and the ledger is
+    # joined once per run instead of called 1.6 million times. The per-row form
+    # took 25 s on an idle database, which is most of what stage 9 used to cost
+    # in total.
     cur.execute("""
-        SELECT count(*) FILTER (WHERE init_time_trusted(model_name, init_time)),
-               count(*)
-        FROM model_forecasts
-        WHERE init_time >= now() - make_interval(hours => %s)
-          AND model_name IN (SELECT model_name FROM model_roster
-                              WHERE om_slug IS NOT NULL)
+        WITH runs AS (
+            SELECT f.model_name, f.init_time, count(*) AS rows
+            FROM model_forecasts f
+            JOIN model_roster r ON r.model_name = f.model_name
+                               AND r.om_slug IS NOT NULL
+            WHERE f.init_time >= now() - make_interval(hours => %s)
+            GROUP BY 1, 2
+        )
+        SELECT coalesce(sum(runs.rows) FILTER (WHERE s.exact), 0),
+               coalesce(sum(runs.rows), 0)
+        FROM runs
+        LEFT JOIN om_run_state s USING (model_name, init_time)
     """, (INIT_TRUST_WINDOW_HOURS,))
     trusted, total = cur.fetchone()
+    # sum() returns Decimal; the rest of this function does float arithmetic.
+    trusted, total = int(trusted or 0), int(total or 0)
     if not total:
         return [_ok('init_time_trust',
                     'no Open-Meteo rows in the window to judge', {})]
