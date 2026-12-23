@@ -154,6 +154,67 @@ beside a step from the other compares different data, not different baselines.
 
 ---
 
+## 2b. The cross-written rows, 2026-12-16 to 2026-12-22
+
+**What happened.** `parse_open_meteo_response` resolved each variable with
+`hourly.get(f"{var}_{model}", hourly.get(var))`. Open-Meteo suffixes response
+keys with the model id **except** when exactly one model is requested, where it
+returns the bare `temperature_2m`. The parser iterates its whole eleven-model
+map regardless of what was requested, so on any single-model response every
+model matched the bare key, and that one model's numbers were written once
+under each name.
+
+Two production paths made single-model requests. The batching is
+`models[i:i+5]`; when `ecmwf_aifs025_single` was added as the **eleventh**
+model on 2026-12-16 that became `[5, 5, 1]`, so the final batch was one model
+on every sweep. The recovery from an HTTP 400 also retries a batch one model at
+a time. The measured first contaminated run is 2026-12-16 02Z, which is the
+mechanism confirming itself.
+
+**What it did.** Wherever a model returned null — because the site is outside
+its domain, or the lead is past its own range — the gap was filled with
+`OM_ECMWF_AIFS`'s forecast. Measured on `temperature_2m` at the 2026-12-22 20Z
+run, where exact float equality between two different models is essentially
+impossible by chance:
+
+| model | rows | identical to AIFS | why |
+|---|---:|---:|---|
+| BOM_ACCESS_G | 5,476 | 5,476 (100%) | delivers nothing at all |
+| DWD_ICON_EU | 5,476 | 5,476 (100%) | Europe domain |
+| MF_ARPEGE_EU | 5,476 | 5,476 (100%) | Europe domain |
+| CMC_HRDPS | 5,476 | 4,877 (89%) | publishes 48 h, filled to ~180 h |
+| MF_ARPEGE_WORLD | 5,476 | 2,055 (37%) | publishes 102 h, filled to ~180 h |
+| six others | 5,476 | 104–170 (2–3%) | genuine agreement at zero |
+
+**Why it matters for the claims.** CMC_HRDPS and MF_ARPEGE_WORLD are both in
+the selector roster, and CMC_GDPS — the baseline section 2 leans on — is a
+sibling of theirs. A 48-hour regional model handed a 180-hour forecast shows
+both apparent full lead coverage *and* another model's skill at leads it never
+produces. Any MAE or win rate computed over 2026-12-16 to 2026-12-22 that
+includes those two is not a measurement of them.
+
+**What was done.** 4,680,601 rows removed on 2026-12-22, copied to
+`om_cross_written_quarantine` first so the removal is reversible: all rows under
+the three models that deliver nothing, and rows past the published lead range
+for the other two. The six models whose own range covers the whole window were
+left alone — their nulls were few, so there was little fabrication to remove,
+and a value-identity rule would have cost more real rows than it saved. Their
+residual contamination is bounded by their null rate.
+
+**Not yet done.** No retraining or re-scoring has been run on the cleaned data.
+That is deliberate: it should run once, on clean data, rather than twice. Until
+it does, the figures in section 2 stand as measured — none of them covers this
+window, since the ladder predates it — but no NEW per-model figure may be drawn
+from 2026-12-16 onward without saying which models it includes.
+
+**The guard.** `check_cross_written_models` in the pipeline health check fails
+if any row appears under the three models that cannot deliver one. It is an
+indexed lookup on three names rather than a self-join over two billion rows, so
+it catches a recurrence on the first run rather than after fourteen days and
+six million rows.
+
+---
+
 ## 3. The finding that matters most
 
 On **67,339 cases** in 2026-12-09 to 12-14 at lead ≥ 24 h, the selector's MAE is
@@ -210,6 +271,8 @@ than a modelling problem.
 | Any **per-day** band or Marginal rate | Daily coverage spans 85.5–93.2% under the fitted factor. |
 | Any **prospective** claim from before 2026-12-16 18:17:48 UTC | Stage 9 had no driver before then. 4 prospective rows existed against 6,690 replayed ones. |
 | Any figure in this document **against a model trained before 2026-12-18** | Those features were computed on hindcast timestamps 7-8 h out. See section 2a: the damage was 3.5-4.2 pp against GFS. |
+| Any per-model figure for **CMC_HRDPS** or **MF_ARPEGE_WORLD** from 2026-12-16 02Z to 2026-12-22 20Z | Both were carrying another model's forecast past their own lead range — see section 2b. Removed 2026-12-22, but any skill computed over that window before the removal includes it. |
+| Any figure involving **BOM_ACCESS_G**, **DWD_ICON_EU** or **MF_ARPEGE_EU** | These three return nothing at any registry site. Every row ever stored under their names was another model's. They are not in the P2-2 roster and never should be. |
 | Ranker **confidence** in its own edge | It expected to beat always-GFS by 0.6576 and beat it by 0.0502 — over-confident by roughly 13×. Separate finding, separate cause, not addressed here. |
 
 ---
