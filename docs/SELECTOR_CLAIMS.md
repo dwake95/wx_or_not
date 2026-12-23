@@ -314,3 +314,20 @@ than a modelling problem.
 4. **Re-run the replay with the current selector.** S4 -> S5 stopped being a
    mechanism residual the moment the model was retrained, and will stay
    uninterpretable until a replay is served by the model now in `models/`.
+
+### 2c. Temporal resolution at long lead (added 2026-12-23)
+
+**May claim:** that no Open-Meteo model in the roster is served at a coarser
+temporal step at long lead. Measured, not assumed: `probe_native_step.py` tests
+each served hour against the linear fill its candidate step would produce, at
+every lead, for all eight models. All serve hourly to the end of their range
+and then null.
+
+**May claim:** that CMC_HRDPS reaches at least 48 h and MF_ARPEGE_WORLD at
+least 102 h, confirmed independently of the source those thresholds came from.
+
+| Do not claim | Why |
+|---|---|
+| That every stored value past the vendor's documented horizon is model output | The probe detects a *linear* fill. A spline or cubic fill passes as native. The claim supported is "no linear fill detected", which is weaker. |
+| A model's maximum lead as a measured figure | The API does not say which run a served hour came from, so each figure is a lower bound on some run's maximum lead, not the model's range. |
+| `OM`-sourced ICON global results as ICON global | `icon_global` is identical to `icon_seamless` across the whole overlap and serves past where an 18Z ICON global run (120 h) reaches. It is a spliced product; at minimum its tail is not ICON. Report it as the Open-Meteo ICON *blend*. |

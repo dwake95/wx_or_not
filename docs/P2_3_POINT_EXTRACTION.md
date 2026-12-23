@@ -254,3 +254,72 @@ row reads inexact, which is correct — but it cannot over-claim.
   resolve exactly: each splices several models by lead and the members have
   different run times. They keep `exact = false` by design. P2-7 must score them
   per lead segment or leave them out — not treat them as one run.
+
+---
+
+## Addendum, 2026-12-23: what the API actually serves at long lead
+
+The last open correctness item in P2-3's first wave was whether the 1-hourly
+Open-Meteo datasets switch to a coarser step at long leads, because
+`model_native_share` is wrong past such a break and
+`temporal_resolution_seconds` cannot express one — it is a single number for a
+whole dataset, so ICON global (hourly, then 3-hourly in the vendor's own
+output) looks identical to a model that never coarsens.
+
+`scripts/probe_native_step.py` answers it from the data. If an hourly value was
+filled in between two anchors of a coarser field, it *is* the linear
+interpolation of those anchors, so for each candidate step the probe brackets
+every non-anchor hour and asks whether the served value is what the fill would
+round to. Interpolated data matches essentially always; native hourly data
+matches only where the weather happens to be linear, which over a day is rare.
+
+**Result: no model is served at a coarser step at any lead.** All eight serve
+hourly to the end of their own range, then null. Measured at the 2026-12-22
+12Z/18Z runs:
+
+| model | run | window hours served | max lead (lower bound) | step |
+|---|---|---:|---:|---|
+| CMC_GDPS | 12Z | 0–228 | ≥ 240 h | hourly throughout |
+| CMC_HRDPS | 18Z | 0–42 | ≥ 48 h | hourly throughout |
+| DWD_ICON_GLOBAL | 18Z | 0–168 | ≥ 174 h | hourly throughout |
+| JMA_GSM | 12Z | 0–252 | ≥ 264 h | hourly throughout |
+| MF_ARPEGE_WORLD | 18Z | 0–96 | ≥ 102 h | hourly throughout |
+| OM_ECMWF_AIFS | 18Z | 0–354 | ≥ 360 h | hourly throughout |
+| OM_ECMWF_IFS | 18Z | 0–348 | ≥ 354 h | hourly throughout |
+| UKMO_GLOBAL | 18Z | 0–156 | ≥ 162 h | hourly throughout |
+
+Two of these are independent confirmation of thresholds already in use:
+**HRDPS at 48 h and ARPEGE world at 102 h are exactly the limits**
+`quarantine_cross_written_rows.py` applied, derived earlier from a different
+source. They agree.
+
+### Three things this does not establish
+
+**A non-linear fill would not be detected.** The test is for linear
+interpolation. A spline or cubic fill would pass as native, so the right
+reading is "no linear fill at any lead", not "model output at every lead".
+
+**The max lead is a lower bound, not the model's range.** The API's window
+starts at 00Z of the current day, not at the run, so a window index is not a
+lead; the offset is the gap from the run's init to that 00Z. And the API never
+says which run a given hour came from. Whichever run it was, it was initialised
+no later than the latest run, so the lead at that hour is *at least* the figure
+above.
+
+**`icon_global` is spliced and should not be cited as ICON global.** Its series
+is identical to `icon_seamless` across the entire overlap (72 of 72 hours at
+leads 0–71, 49 of 49 at 120–179), and it serves past where an 18Z ICON global
+run can reach — DWD runs 120 h at 06/18Z against 180 h at 00/12Z, yet the 18Z
+run served out to a lead of 174 h. At least the tail comes from somewhere else.
+This is the same *class* of defect as the one P2-3 fixed in our own parser —
+a gap filled from another model — except it happens upstream, where we cannot
+fix it, only label it.
+
+### Why this was worth the effort rather than reading a vendor page
+
+The earlier claim in this document that the 1-hourly models are "100% model
+output" rested on `temporal_resolution_seconds` alone, and that field cannot
+support it. The measurement replaces an inference with an observation for the
+one axis it can settle, and names precisely what is still unsettled. Both parts
+matter: a weaker claim that is true is worth more here than a strong one that a
+reviewer can dismantle with one request to the API.

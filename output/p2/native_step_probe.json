@@ -1,0 +1,1034 @@
+[
+  {
+    "model": "CMC_GDPS",
+    "api_model": "gem_global",
+    "slug": "cmc_gem_gdps_15km",
+    "leads_requested": 384,
+    "last_lead_served": 228,
+    "nulls": 155,
+    "last_time": "2027-01-01T12:00",
+    "run_init": "2026-12-22T12:00:00+00:00",
+    "window_offset_hours": 12,
+    "max_lead_lower_bound_h": 240,
+    "native_hourly_to": 228,
+    "coarsens_at_lead": null,
+    "tail_step_hours": [],
+    "windows": [
+      {
+        "lead_from": 0,
+        "lead_to": 23,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 24,
+        "lead_to": 47,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 48,
+        "lead_to": 71,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 72,
+        "lead_to": 95,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 96,
+        "lead_to": 119,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 120,
+        "lead_to": 143,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 144,
+        "lead_to": 167,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 168,
+        "lead_to": 191,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 192,
+        "lead_to": 215,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 216,
+        "lead_to": 239,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 13
+      },
+      {
+        "lead_from": 240,
+        "lead_to": 263,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 264,
+        "lead_to": 287,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 288,
+        "lead_to": 311,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 312,
+        "lead_to": 335,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 336,
+        "lead_to": 359,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 360,
+        "lead_to": 383,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      }
+    ]
+  },
+  {
+    "model": "CMC_HRDPS",
+    "api_model": "gem_hrdps_continental",
+    "slug": "cmc_gem_hrdps",
+    "leads_requested": 384,
+    "last_lead_served": 42,
+    "nulls": 341,
+    "last_time": "2026-12-24T18:00",
+    "run_init": "2026-12-22T18:00:00+00:00",
+    "window_offset_hours": 6,
+    "max_lead_lower_bound_h": 48,
+    "native_hourly_to": 42,
+    "coarsens_at_lead": null,
+    "tail_step_hours": [],
+    "windows": [
+      {
+        "lead_from": 0,
+        "lead_to": 23,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 24,
+        "lead_to": 47,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 19
+      },
+      {
+        "lead_from": 48,
+        "lead_to": 71,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 72,
+        "lead_to": 95,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 96,
+        "lead_to": 119,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 120,
+        "lead_to": 143,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 144,
+        "lead_to": 167,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 168,
+        "lead_to": 191,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 192,
+        "lead_to": 215,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 216,
+        "lead_to": 239,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 240,
+        "lead_to": 263,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 264,
+        "lead_to": 287,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 288,
+        "lead_to": 311,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 312,
+        "lead_to": 335,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 336,
+        "lead_to": 359,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 360,
+        "lead_to": 383,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      }
+    ]
+  },
+  {
+    "model": "DWD_ICON_GLOBAL",
+    "api_model": "icon_global",
+    "slug": "dwd_icon_global_native",
+    "leads_requested": 384,
+    "last_lead_served": 168,
+    "nulls": 215,
+    "last_time": "2026-12-30T00:00",
+    "run_init": "2026-12-22T18:00:00+00:00",
+    "window_offset_hours": 6,
+    "max_lead_lower_bound_h": 174,
+    "native_hourly_to": 168,
+    "coarsens_at_lead": null,
+    "tail_step_hours": [],
+    "windows": [
+      {
+        "lead_from": 0,
+        "lead_to": 23,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 24,
+        "lead_to": 47,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 48,
+        "lead_to": 71,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 72,
+        "lead_to": 95,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 96,
+        "lead_to": 119,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 120,
+        "lead_to": 143,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 144,
+        "lead_to": 167,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 168,
+        "lead_to": 191,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 1
+      },
+      {
+        "lead_from": 192,
+        "lead_to": 215,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 216,
+        "lead_to": 239,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 240,
+        "lead_to": 263,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 264,
+        "lead_to": 287,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 288,
+        "lead_to": 311,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 312,
+        "lead_to": 335,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 336,
+        "lead_to": 359,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 360,
+        "lead_to": 383,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      }
+    ]
+  },
+  {
+    "model": "JMA_GSM",
+    "api_model": "jma_gsm",
+    "slug": "jma_gsm",
+    "leads_requested": 384,
+    "last_lead_served": 252,
+    "nulls": 131,
+    "last_time": "2027-01-02T12:00",
+    "run_init": "2026-12-22T12:00:00+00:00",
+    "window_offset_hours": 12,
+    "max_lead_lower_bound_h": 264,
+    "native_hourly_to": 252,
+    "coarsens_at_lead": null,
+    "tail_step_hours": [],
+    "windows": [
+      {
+        "lead_from": 0,
+        "lead_to": 23,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 24,
+        "lead_to": 47,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 48,
+        "lead_to": 71,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 72,
+        "lead_to": 95,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 96,
+        "lead_to": 119,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 120,
+        "lead_to": 143,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 144,
+        "lead_to": 167,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 168,
+        "lead_to": 191,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 192,
+        "lead_to": 215,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 216,
+        "lead_to": 239,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 240,
+        "lead_to": 263,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 13
+      },
+      {
+        "lead_from": 264,
+        "lead_to": 287,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 288,
+        "lead_to": 311,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 312,
+        "lead_to": 335,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 336,
+        "lead_to": 359,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 360,
+        "lead_to": 383,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      }
+    ]
+  },
+  {
+    "model": "MF_ARPEGE_WORLD",
+    "api_model": "meteofrance_arpege_world025",
+    "slug": "meteofrance_arpege_world025",
+    "leads_requested": 384,
+    "last_lead_served": 96,
+    "nulls": 287,
+    "last_time": "2026-12-27T00:00",
+    "run_init": "2026-12-22T18:00:00+00:00",
+    "window_offset_hours": 6,
+    "max_lead_lower_bound_h": 102,
+    "native_hourly_to": 96,
+    "coarsens_at_lead": null,
+    "tail_step_hours": [],
+    "windows": [
+      {
+        "lead_from": 0,
+        "lead_to": 23,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 24,
+        "lead_to": 47,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 48,
+        "lead_to": 71,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 72,
+        "lead_to": 95,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 96,
+        "lead_to": 119,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 1
+      },
+      {
+        "lead_from": 120,
+        "lead_to": 143,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 144,
+        "lead_to": 167,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 168,
+        "lead_to": 191,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 192,
+        "lead_to": 215,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 216,
+        "lead_to": 239,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 240,
+        "lead_to": 263,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 264,
+        "lead_to": 287,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 288,
+        "lead_to": 311,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 312,
+        "lead_to": 335,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 336,
+        "lead_to": 359,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 360,
+        "lead_to": 383,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      }
+    ]
+  },
+  {
+    "model": "OM_ECMWF_AIFS",
+    "api_model": "ecmwf_aifs025_single",
+    "slug": "ecmwf_aifs025_single",
+    "leads_requested": 384,
+    "last_lead_served": 354,
+    "nulls": 29,
+    "last_time": "2027-01-06T18:00",
+    "run_init": "2026-12-22T18:00:00+00:00",
+    "window_offset_hours": 6,
+    "max_lead_lower_bound_h": 360,
+    "native_hourly_to": 354,
+    "coarsens_at_lead": null,
+    "tail_step_hours": [],
+    "windows": [
+      {
+        "lead_from": 0,
+        "lead_to": 23,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 24,
+        "lead_to": 47,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 48,
+        "lead_to": 71,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 72,
+        "lead_to": 95,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 96,
+        "lead_to": 119,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 120,
+        "lead_to": 143,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 144,
+        "lead_to": 167,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 168,
+        "lead_to": 191,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 192,
+        "lead_to": 215,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 216,
+        "lead_to": 239,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 240,
+        "lead_to": 263,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 264,
+        "lead_to": 287,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 288,
+        "lead_to": 311,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 312,
+        "lead_to": 335,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 336,
+        "lead_to": 359,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 19
+      },
+      {
+        "lead_from": 360,
+        "lead_to": 383,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      }
+    ]
+  },
+  {
+    "model": "OM_ECMWF_IFS",
+    "api_model": "ecmwf_ifs025",
+    "slug": "ecmwf_ifs025",
+    "leads_requested": 384,
+    "last_lead_served": 348,
+    "nulls": 35,
+    "last_time": "2027-01-06T12:00",
+    "run_init": "2026-12-22T18:00:00+00:00",
+    "window_offset_hours": 6,
+    "max_lead_lower_bound_h": 354,
+    "native_hourly_to": 348,
+    "coarsens_at_lead": null,
+    "tail_step_hours": [],
+    "windows": [
+      {
+        "lead_from": 0,
+        "lead_to": 23,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 24,
+        "lead_to": 47,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 48,
+        "lead_to": 71,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 72,
+        "lead_to": 95,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 96,
+        "lead_to": 119,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 120,
+        "lead_to": 143,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 144,
+        "lead_to": 167,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 168,
+        "lead_to": 191,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 192,
+        "lead_to": 215,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 216,
+        "lead_to": 239,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 240,
+        "lead_to": 263,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 264,
+        "lead_to": 287,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 288,
+        "lead_to": 311,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 312,
+        "lead_to": 335,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 336,
+        "lead_to": 359,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 13
+      },
+      {
+        "lead_from": 360,
+        "lead_to": 383,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      }
+    ]
+  },
+  {
+    "model": "UKMO_GLOBAL",
+    "api_model": "ukmo_global_deterministic_10km",
+    "slug": "ukmo_global_deterministic_10km",
+    "leads_requested": 384,
+    "last_lead_served": 156,
+    "nulls": 227,
+    "last_time": "2026-12-29T12:00",
+    "run_init": "2026-12-22T18:00:00+00:00",
+    "window_offset_hours": 6,
+    "max_lead_lower_bound_h": 162,
+    "native_hourly_to": 156,
+    "coarsens_at_lead": null,
+    "tail_step_hours": [],
+    "windows": [
+      {
+        "lead_from": 0,
+        "lead_to": 23,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 24,
+        "lead_to": 47,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 48,
+        "lead_to": 71,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 72,
+        "lead_to": 95,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 96,
+        "lead_to": 119,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 120,
+        "lead_to": 143,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 24
+      },
+      {
+        "lead_from": 144,
+        "lead_to": 167,
+        "step_hours": 1,
+        "lerp_match": null,
+        "hours_tested": 13
+      },
+      {
+        "lead_from": 168,
+        "lead_to": 191,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 192,
+        "lead_to": 215,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 216,
+        "lead_to": 239,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 240,
+        "lead_to": 263,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 264,
+        "lead_to": 287,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 288,
+        "lead_to": 311,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 312,
+        "lead_to": 335,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 336,
+        "lead_to": 359,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      },
+      {
+        "lead_from": 360,
+        "lead_to": 383,
+        "step_hours": null,
+        "lerp_match": null,
+        "hours_tested": 0
+      }
+    ]
+  }
+]
