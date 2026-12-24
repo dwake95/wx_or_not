@@ -61,6 +61,17 @@ CORR_VARIABLES = ['temperature_2m', 'dewpoint_2m', 'wind_speed_10m', 'cloud_cove
 
 MIN_N_DEFAULT = 200
 
+# Variables with only ONE forecast source. The verification lattice cannot carry
+# these at all: verify_live.py keeps "only cells two or more models can fill --
+# that is the whole point of the lattice", so a sole-source variable yields zero
+# cases however much it collects. That is right for a model selector and wrong
+# for an input-error table, which needs one model's error against truth and has
+# no use for a competitor. These are scored on a direct forecast-vs-observation
+# path instead, mirroring verify_live's own join conventions.
+DIRECT_VARIABLES = {
+    'water_temperature': ['HYCOM'],
+}
+
 
 # The server default is 5 min, which temperature_2m fits in and wind_speed_10m
 # does not: percentile_cont has to sort every error in a group, and the widest
@@ -254,6 +265,7 @@ def fetch_stats(conn, variable, models, sites, min_n):
                 'bias': _r(bias), 'std': _r(std),
                 'p05': _r(p05), 'p50': _r(p50), 'p95': _r(p95),
                 'mae': _r(mae), 'rmse': _r(rmse),
+                'source': 'lattice',
             })
     return rows
 
@@ -331,6 +343,97 @@ def fetch_correlations(conn, models, sites, min_n):
 
 # ---------------------------------------------------------------------------
 
+DIRECT_SQL = """
+WITH st AS (
+    SELECT * FROM (VALUES %s) AS t(station_id, site_type)
+),
+obs AS (
+    SELECT station_id, valid_time, value FROM (
+        SELECT o.station_id,
+               date_trunc('hour', o.obs_time + interval '30 minutes') AS valid_time,
+               o.value,
+               row_number() OVER (
+                   PARTITION BY o.station_id,
+                                date_trunc('hour', o.obs_time + interval '30 minutes')
+                   ORDER BY abs(extract(epoch FROM o.obs_time
+                            - date_trunc('hour', o.obs_time + interval '30 minutes')))
+               ) AS rn
+        FROM observations_canon o
+        JOIN lattice_obs_map m ON m.obs_variable = o.variable
+        WHERE m.canon_variable = %s
+    ) z WHERE rn = 1
+),
+fc AS (
+    SELECT station_id, model_name, valid_time, lead_time_hours, value FROM (
+        SELECT rp.station_id, f.model_name, f.valid_time, f.lead_time_hours,
+               f.value,
+               row_number() OVER (
+                   PARTITION BY f.model_name, rp.station_id, f.valid_time,
+                                f.lead_time_hours
+                   ORDER BY f.init_time DESC) AS rn
+        FROM forecast_station_points_canon f
+        JOIN lattice_model_map mm
+          ON mm.model_variable = f.variable AND mm.derivation = 'direct'
+        JOIN retention_points rp
+          ON rp.point_id = f.point_id AND rp.kind = 'station'
+        WHERE mm.canon_variable = %s
+          AND f.model_name = ANY(%s)
+          AND f.lead_time_hours BETWEEN 0 AND {max_lead}
+    ) z WHERE rn = 1
+),
+e AS (
+    SELECT fc.model_name, st.site_type,
+           {lead_bin_fc} AS lead_bin,
+           fc.value - obs.value AS error
+    FROM fc
+    JOIN obs ON obs.station_id = fc.station_id
+            AND obs.valid_time = fc.valid_time
+    JOIN st  ON st.station_id = fc.station_id
+)
+SELECT model_name, site_type, lead_bin,
+       count(*) AS n,
+       avg(error) AS bias,
+       stddev_samp(error) AS std,
+       percentile_cont(0.05) WITHIN GROUP (ORDER BY error) AS p05,
+       percentile_cont(0.50) WITHIN GROUP (ORDER BY error) AS p50,
+       percentile_cont(0.95) WITHIN GROUP (ORDER BY error) AS p95,
+       avg(abs(error)) AS mae,
+       sqrt(avg(error*error)) AS rmse
+FROM e
+WHERE lead_bin IS NOT NULL
+GROUP BY GROUPING SETS ((model_name, site_type, lead_bin), (site_type, lead_bin))
+"""
+
+
+def fetch_direct_stats(conn, variable, models, sites, min_n):
+    """Forecast-vs-observation statistics without the two-model requirement."""
+    values = ', '.join(
+        conn.cursor().mogrify('(%s,%s)', (s['station_id'], s['site_type'])).decode()
+        for s in sites.values())
+    sql = DIRECT_SQL.format(max_lead=LEAD_BINS[-1][1],
+                            lead_bin_fc=lead_bin_sql('fc.lead_time_hours')) % (
+        values, '%s', '%s', '%s')
+    rows = []
+    with conn.cursor() as cur:
+        cur.execute(sql, (variable, variable, models))
+        for (model, site_type, lead_bin, n, bias, std,
+             p05, p50, p95, mae, rmse) in cur.fetchall():
+            if n < min_n:
+                continue
+            rows.append({
+                'variable': variable,
+                'model': model if model is not None else 'POOLED',
+                'site_type': site_type,
+                'lead_bin': lead_bin,
+                'n': int(n),
+                'bias': _r(bias), 'std': _r(std),
+                'p05': _r(p05), 'p50': _r(p50), 'p95': _r(p95),
+                'mae': _r(mae), 'rmse': _r(rmse),
+                'source': 'direct',
+            })
+    return rows
+
+
 def coverage_note(conn):
     """What D-6 asked for and this table cannot yet supply."""
     gaps = []
@@ -347,6 +450,47 @@ def coverage_note(conn):
                         "WHERE canon_variable = %s", (var,))
             gaps.append({'variable': var, 'cases': int(cur.fetchone()[0]),
                          'status': why})
+    # Report how many SST pairs exist right now. A reader seeing no
+    # water_temperature rows needs to know whether the path is broken or merely
+    # young, and these counts answer that without lowering min_n to make the
+    # table look fuller than it is.
+    with conn.cursor() as cur:
+        cur.execute("""
+            WITH obs AS (
+              SELECT o.station_id,
+                     date_trunc('hour', o.obs_time + interval '30 minutes') AS valid_time,
+                     o.value
+              FROM observations_canon o
+              JOIN lattice_obs_map m ON m.obs_variable = o.variable
+              WHERE m.canon_variable = 'water_temperature'
+            )
+            SELECT rp.station_id, count(*),
+                   round(avg(f.value - obs.value)::numeric, 3),
+                   min(f.lead_time_hours), max(f.lead_time_hours)
+            FROM forecast_station_points_canon f
+            JOIN retention_points rp
+              ON rp.point_id = f.point_id AND rp.kind = 'station'
+            JOIN obs ON obs.station_id = rp.station_id
+                    AND obs.valid_time = f.valid_time
+            WHERE f.model_name = 'HYCOM' AND f.variable = 'water_temperature'
+            GROUP BY 1 ORDER BY 1
+        """)
+        sst_pairs = [{'station_id': r[0], 'pairs': int(r[1]),
+                      'bias_k': float(r[2]) if r[2] is not None else None,
+                      'lead_min_h': r[3], 'lead_max_h': r[4]}
+                     for r in cur.fetchall()]
+    gaps.append({
+        'variable': 'water_temperature_pairs_so_far',
+        'cases': sum(p['pairs'] for p in sst_pairs),
+        'status': 'HYCOM resumed collecting 2026-12-24 (southern_ca and '
+                  'pacific_nw only). These are the forecast/observation pairs '
+                  'that exist so far; they accumulate daily and will cross '
+                  'min_n within about a week. BUOY_46254 sits 1.7 km offshore '
+                  'and a 1/12 degree global ocean model cannot resolve '
+                  'nearshore SST, which is why its bias is far larger than the '
+                  'offshore buoys -- a real finding for the littoral case, not '
+                  'a processing error.',
+        'by_station': sst_pairs})
     gaps.append({
         'variable': 'air_sea_temperature_difference',
         'cases': 0,
@@ -398,9 +542,19 @@ def main():
 
     stats = []
     for v in args.variables:
-        logger.info(f'Scoring {v}')
+        logger.info(f'Scoring {v} (lattice)')
         rows = fetch_stats(conn, v, models, sites, args.min_n)
         logger.info(f'  {len(rows)} cells at n >= {args.min_n}')
+        stats.extend(rows)
+
+    for v, srcs in DIRECT_VARIABLES.items():
+        logger.info(f'Scoring {v} (direct, sole-source: {", ".join(srcs)})')
+        rows = fetch_direct_stats(conn, v, srcs, sites, args.min_n)
+        logger.info(f'  {len(rows)} cells at n >= {args.min_n}')
+        if not rows:
+            logger.warning(
+                f'  no {v} cells yet -- HYCOM only resumed collecting on '
+                '2026-12-24, so few forecast leads have a matured valid_time')
         stats.extend(rows)
 
     correlations = []
@@ -424,6 +578,7 @@ def main():
         'lead_bins': [f'{lo}-{hi}h' for lo, hi in LEAD_BINS],
         'min_n': args.min_n,
         'variables_scored': list(args.variables),
+        'direct_variables': DIRECT_VARIABLES,
         'partial_run': sorted(args.variables) != sorted(VARIABLES),
         'coastal_threshold_km': COAST_KM,
         'coastline_source': 'Natural Earth 1:10m coastline',
@@ -448,7 +603,8 @@ def main():
     with cs.open('w', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=['variable', 'model', 'site_type',
                                            'lead_bin', 'n', 'bias', 'std',
-                                           'p05', 'p50', 'p95', 'mae', 'rmse'])
+                                           'p05', 'p50', 'p95', 'mae', 'rmse',
+                                           'source'])
         w.writeheader()
         w.writerows(stats)
     logger.success(f'Wrote {cs} ({len(stats):,} rows)')

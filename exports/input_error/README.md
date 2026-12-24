@@ -25,9 +25,9 @@ positive `bias` means the model reads **high**: too warm, too windy, too moist.
 
 | Field | Meaning |
 |---|---|
-| `variable` | `temperature_2m` (K), `dewpoint_2m` (K), `relative_humidity_2m` (percent), `wind_speed_10m` (m s⁻¹), `wind_gust_10m` (m s⁻¹), `cloud_cover` (fraction 0–1), `visibility` (m), `mslp` (Pa) |
+| `variable` | `temperature_2m` (K), `dewpoint_2m` (K), `relative_humidity_2m` (percent), `wind_speed_10m` (m s⁻¹), `wind_gust_10m` (m s⁻¹), `cloud_cover` (fraction 0–1), `visibility` (m), `mslp` (Pa), `water_temperature` (K) |
 | `model` | the model, or `POOLED` |
-| `site_type` | `coastal_buoy`, `open_ocean`, `coastal_land`, `inland` |
+| `site_type` | `coastal_buoy`, `open_ocean`, `lacustrine_buoy`, `coastal_land`, `inland` |
 | `lead_bin` | `0-6h`, `7-24h`, `25-48h`, `49-72h`, `73-120h`, `121-192h`, `193-360h` |
 | `n` | paired forecast/observation cases in the cell |
 | `bias` | mean error |
@@ -35,6 +35,7 @@ positive `bias` means the model reads **high**: too warm, too windy, too moist.
 | `p05`, `p50`, `p95` | 5th, 50th and 95th percentile of the error |
 | `mae` | mean absolute error |
 | `rmse` | root mean squared error |
+| `source` | `lattice` (two-or-more-model cells) or `direct` (sole-source, see below) |
 
 A cell is omitted entirely when `n` is below `meta.min_n` (default 200) rather
 than reported with a wide, meaningless interval.
@@ -73,28 +74,55 @@ which the physics does not support.
 
 ## What this table does not cover — read before using it
 
-### Sea-surface temperature and air–sea temperature difference are missing
-
-This is the important one. `meta.coverage_gaps` records it in the file itself.
+### Sea-surface temperature is young; air–sea difference is still derived
 
 N-2 drives the marine surface layer from the **air–sea temperature
 difference**, and N-5 expects that difference to dominate the output variance.
-Its input error is therefore the single most consequential entry in this
-table — and it is **absent**.
+Its input error is therefore the most consequential entry in this table.
 
-The gap is entirely on the forecast side:
+**Why the lattice cannot carry it.** `scripts/verify_live.py` keeps "only cells
+two or more models can fill — that is the whole point of the lattice." HYCOM is
+the **only** sea-surface temperature source, so the lattice drops every SST row
+by design and would do so however long HYCOM collected. That is correct for a
+model selector and wrong for an input-error table, which needs one model's error
+against truth and has no use for a competitor.
 
-- **Observations exist.** NDBC `water_temperature` has ~181,000 rows through
-  2026-12-23, alongside `air_temperature_2m` at the same buoys, so the observed
-  difference is computable today.
-- **Forecasts do not.** HYCOM is the only SST source. Its cron was disabled on
-  2026-12-07 when the `GLBy0.08/expt_93.0` endpoint was found frozen at
-  2024-09-05. The collector was repointed to `ESPC-D-V02` the same day but the
-  cron was never switched back on, so only 246 forecast rows exist, last init
-  2026-12-06. Zero verification cases ever formed.
+`water_temperature` is therefore scored on a **direct** forecast-vs-observation
+path (`source = direct`), which mirrors `verify_live.py`'s own observation
+snapping and forecast-dedupe conventions so the two do not disagree about what
+a pair is. `meta.direct_variables` lists which variables take this path.
 
-Until HYCOM collects again, an EO/IR run that needs air–sea difference error
-has no measured distribution to draw from. Do not substitute a guessed one.
+**History.** HYCOM's cron was disabled on 2026-12-07 when the
+`GLBy0.08/expt_93.0` endpoint was found frozen at 2024-09-05. The collector was
+repointed to `ESPC-D-V02` the same day, but the cron was never switched back on,
+so until 2026-12-24 only 246 forecast rows existed. It now runs daily for
+`southern_ca` and `pacific_nw` — the N-7 maritime and littoral regions — and
+not for all five regions, which would add 5–9M rows/day to a table already over
+its alert threshold.
+
+**Read `meta.coverage_gaps.water_temperature_pairs_so_far` before using SST.**
+It carries the live per-buoy pair count and bias. The record began 2026-12-24,
+so early cells fall below `min_n` and are suppressed; they accumulate daily.
+First measured biases, from one run:
+
+| Buoy | Pairs | Bias (K) | Leads |
+|---|---|---|---|
+| BUOY_46029 | 53 | −0.350 | 0–24 h |
+| BUOY_46041 | 52 | −0.208 | 0–24 h |
+| BUOY_46086 | 24 | +0.302 | 0–12 h |
+| BUOY_46254 | 100 | **−2.443** | 0–192 h |
+
+BUOY_46254 sits 1.7 km offshore and a 1/12° global ocean model cannot resolve
+nearshore SST. Its bias is a **real finding for the littoral case**, not a
+processing error — do not average it in with the offshore buoys.
+
+**Air–sea difference is not yet a row here.** It combines HYCOM SST with an
+atmospheric model's 2 m temperature, so its error depends on which atmospheric
+model is paired. Note also that no San Diego buoy currently reports both air and
+water temperature (46086's SST stopped 2026-12-06; 46232 and 46254 have no air
+sensor), so the observed difference is presently computable only at the Pacific
+Northwest pair, **46029 and 46041** — both of which do match the ESPC-D-V02
+grid. Do not substitute a guessed distribution.
 
 ### Open-Meteo models are excluded
 
@@ -127,6 +155,13 @@ years and is worth reinstating once its source is confirmed.
 - **Site classification** uses distance to the Natural Earth 1:10 m coastline,
   threshold 25 km — the same rule as `docs/upperair/SITES.md`. Each station's
   `coast_km` is in `meta.sites` so any reclassification is auditable.
+- **Great Lakes buoys are `lacustrine_buoy`, not `open_ocean`.** That coastline
+  layer carries no lake shores, so a Lake Michigan buoy measures its distance to
+  the Atlantic and returns 912 km. N-4's marine aerosol model is driven by salt
+  production from breaking waves, so pooling freshwater into `open_ocean` would
+  bias precisely the maritime statistics this export exists to supply.
+  `coast_km` for these stations is ocean-only and should not be read as
+  distance to their own shore.
 - The period runs from 2024-03-31, but **only GFS, GEFS_MEAN and HRRR span it**.
   RAP, NBM and the ECMWF pair begin 2026-12-06. Check `n` per cell before
   comparing models to each other.
