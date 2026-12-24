@@ -1,0 +1,129 @@
+{
+ "name": "December 20 to 21, 2026: Oregon and Washington",
+ 
+ "window": [
+  "2026-12-20T12:00:00+00:00",
+  "2026-12-21T18:00:00+00:00"
+ ],
+ "box": {
+  "lat_min": 41.9,
+  "lat_max": 49.1,
+  "lon_min": -125.2,
+  "lon_max": -116.6,
+  "step": 0.1
+ },
+ "runs": [
+  {
+   "init": "2026-12-17T00:00:00+00:00",
+   "days": 4
+  },
+  {
+   "init": "2026-12-18T00:00:00+00:00",
+   "days": 3
+  },
+  {
+   "init": "2026-12-19T00:00:00+00:00",
+   "days": 2
+  },
+  {
+   "init": "2026-12-20T00:00:00+00:00",
+   "days": 1
+  }
+ ],
+ "models": [
+  "GFS",
+  "GEFS_MEAN",
+  "ECMWF_IFS",
+  "NBM",
+  "HRRR"
+ ],
+ "sites": [
+  {
+   "id": "KEUG",
+   "name": "Eugene",
+   "lat": 44.12,
+   "lon": -123.21
+  },
+  {
+   "id": "KPDX",
+   "name": "Portland",
+   "lat": 45.59,
+   "lon": -122.6
+  },
+  {
+   "id": "KSEA",
+   "name": "Seattle",
+   "lat": 47.45,
+   "lon": -122.31
+  },
+  {
+   "id": "KBLI",
+   "name": "Bellingham",
+   "lat": 48.79,
+   "lon": -122.54
+  },
+  {
+   "id": "KGEG",
+   "name": "Spokane",
+   "lat": 47.62,
+   "lon": -117.53
+  },
+  {
+   "id": "46050",
+   "name": "Buoy off Newport",
+   "lat": 44.67,
+   "lon": -124.53
+  },
+  {
+   "id": "46029",
+   "name": "Buoy off the Columbia",
+   "lat": 46.16,
+   "lon": -124.51
+  },
+  {
+   "id": "46041",
+   "name": "Buoy off Cape Elizabeth",
+   "lat": 47.35,
+   "lon": -124.74
+  }
+ ],
+ "reports": [
+  {
+   "value": "427,793",
+   "what": "Washington customers without power at 9:49 PM PST on Dec 20",
+   "source": "The Watchers, citing PowerOutage.com",
+   "url": "https://watchers.news/2026/12/21/over-427-000-customers-without-power-in-washington-as-winter-storm-hits-puget-sound-usa/"
+  },
+  {
+   "value": "117,000+",
+   "what": "Pacific Power customers who lost power in Oregon",
+   "source": "KLCC, Dec 21",
+   "url": "https://www.klcc.org/disasters-accidents/2026-12-21/thousands-of-oregonians-remain-without-power-after-sundays-powerful-storm"
+  },
+  {
+   "value": "85 mph",
+   "what": "top gust at Gold Beach Airport, Oregon",
+   "source": "Jefferson Public Radio, citing the National Weather Service",
+   "url": "https://www.ijpr.org/weather/2026-12-22/oregon-coast-winter-storm-power-outages-christmas-travel"
+  }
+ ],
+ "snow": {
+  "site": "KSEA",
+  "name": "Seattle-Tacoma Airport",
+  "six_hour_ends": [
+   "2026-12-21T00:00:00+00:00",
+   "2026-12-21T06:00:00+00:00"
+  ],
+  "reported_in": 3,
+  "reported_note": "by 5 PM PST Dec 20"
+ },
+ "land": {
+  "file": "pnw_states.json",
+  "states": [
+   "Oregon",
+   "Washington"
+  ],
+  "label": "Oregon and Washington"
+ },
+ "threshold_mph": 45
+}

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wx or 0 results</title>
+<meta name="claude:search" content="An internal dashboard with two views. Site results compares weather forecasts with what was observed at each airport site, by variable and lead time, and lists what to tune first. System shows each stage of the forecasting pipeline with its health, completeness and speed. Also called a forecast scorecard, verification dashboard or pipeline status page.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f1,#0f1830);--ink:light-dark(#14213d,#f1efe7);--soft:light-dark(#4a5568,#b4c0d0);--line:light-dark(#d9d4c7,#2c3a5c);--card:light-dark(#fdfcf9,#17223f);--accent:light-dark(#9a5508,#e8a33d);--on:light-dark(#14213d,#e8a33d);--onink:light-dark(#fff,#14213d);
+--c0:light-dark(#257de0,#338ced);--c1:light-dark(#d95c1c,#e76624);--c2:light-dark(#009a7c,#00a888);--c3:light-dark(#b87d00,#d28e05);--c4:light-dark(#d9588f,#e24d8b);--c5:light-dark(#008a17,#0aac23);--good:#0aac23;--warn:#fbb315;--bad:#dc3c3d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Arial,sans-serif;font-weight:700;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,3.4vw,38px)}h2{font-size:clamp(21px,2.3vw,27px)}h3{font-size:17px;font-weight:600}
+p{margin:0;max-width:72ch}.src{font-size:14px;color:var(--soft)}
+.band{padding:clamp(22px,3vw,40px) max(5vw,16px)}.in{max-width:1240px;margin:auto;display:grid;gap:18px}.alt{background:var(--card)}
+header{background:#14213d;color:#f7f6f1}header p{color:#c3cedc}header .top{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between}
+nav{display:flex;gap:6px}nav a{color:#f7f6f1;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:8px;min-height:44px;border:1px solid #44557c}nav a[aria-current]{background:#e8a33d;color:#14213d;border-color:#e8a33d}
+.note{background:#e8a33d;color:#14213d;padding:14px max(5vw,16px)}.note p{max-width:1240px;margin:auto}
+.bar{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end}label{display:grid;gap:4px;font-size:14px;font-weight:600}
+select{font:16px Inter,Arial,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{font:600 15px Inter,Arial,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}.seg button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:right;padding:8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}th{font-weight:600;vertical-align:bottom}
+th:first-child,td:first-child,.l{text-align:left!important}
+#grid td{padding:0;border:2px solid var(--bg);text-align:center;height:34px;vertical-align:middle}#grid td:first-child{text-align:left;padding-right:10px;white-space:nowrap}#grid th{text-align:center;font-size:14px}#grid th:first-child{text-align:left}
+#grid button,.pick{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}#grid tr[aria-selected=true] button{font-weight:600;text-decoration-color:var(--accent);text-decoration-thickness:3px}
+#grid .reg td{padding:12px 0 4px;font-weight:600;color:var(--soft);font-size:14px}#grid .best{font-weight:600;box-shadow:inset 0 0 0 2px var(--accent)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,44px);align-items:start}.two>div{display:grid;gap:12px}
+svg text{font:13px Inter,Arial,sans-serif;fill:var(--ink)}svg .s{fill:var(--soft)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+.big{font-size:clamp(28px,3.4vw,40px)}.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+ol.st{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 30px}ol.st li{display:grid;gap:4px;align-content:start;border-top:4px solid var(--c);padding-top:10px}ol.st b{font-family:"Space Grotesk",Arial,sans-serif;font-size:21px;line-height:1.2}
+.tag{font-size:14px;font-weight:600}.cov{display:grid;gap:8px}.cov div{display:grid;grid-template-columns:130px minmax(0,1fr) 58px;gap:10px;align-items:center}.cov i{display:block;height:18px;background:var(--c0);border-radius:0 4px 4px 0;min-width:2px}.cov span:nth-child(2){background:linear-gradient(90deg,transparent calc(95% - 2px),var(--ink) calc(95% - 2px),var(--ink) 95%,transparent 95%)}
+ul{margin:0;padding-left:20px;display:grid;gap:8px;max-width:80ch}
+#tip{position:fixed;pointer-events:none;background:#14213d;color:#fff;font-size:14px;line-height:1.4;padding:7px 10px;border-radius:6px;z-index:9;display:none;max-width:280px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}ol.st{grid-template-columns:repeat(2,minmax(0,1fr))}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){ol.st{grid-template-columns:minmax(0,1fr)}table{font-size:14px}#grid .n{display:none}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;text-align:left}.stack td::before{content:attr(data-l);float:left;width:8em;color:var(--soft)}}
+</style></head><body>
+<header class="band"><div class="in"><div class="top"><h1 id="title">Site results</h1><nav aria-label="Views"><a href="#sites">Sites</a><a href="#system">System</a></nav></div><p id="sub"></p></div></header>
+<div class="note"><p id="note"></p></div>
+
+<main id="v-sites">
+<section class="band"><div class="in">
+<div class="bar"><label>What to check <select id="var"></select></label><label>Forecast to check <select id="arm"></select></label><label>Region <select id="reg"></select></label></div>
+<div class="seg" id="lead" role="group" aria-label="How far ahead"></div>
+<h2 id="th"></h2>
+<div class="scroll"><table id="tune" class="stack"><thead><tr><th>Site</th><th>Usual miss</th><th>Runs</th><th>Checks</th><th class="l">What to try</th></tr></thead><tbody></tbody></table></div>
+<p class="src" id="tunenote"></p></div></section>
+
+<section class="band alt"><div class="in"><h2>Best forecast at each lead time, all sites in view</h2>
+<div class="scroll"><table id="pool"></table></div><p class="src">Average miss. The best in each column is marked. A star means that forecast covers only part of the span, so it isn't compared.<span id="soon"> Our pick and our blend get their own rows here once the page reads the pipeline.</span></p>
+<div id="h2h" hidden style="display:grid;gap:12px;margin-top:12px"><h2>Our pick against fixed choices, on the same cases</h2><div class="scroll"><table id="duel"></table></div><p class="src">Average miss for both sides on exactly the same forecasts, logged before the outcome was known. All sites together.</p></div></div></section>
+
+<section class="band"><div class="in"><h2>Every site against every forecast</h2>
+<div class="seg" id="mode" role="group" aria-label="Show"></div>
+<div class="scroll"><table id="grid" style="--bg:var(--bg)"></table></div><p class="src" id="gridnote"></p></div></section>
+
+<section class="band alt" id="site"><div class="in"><div class="bar"><h2 id="sh" style="flex:1 1 320px"></h2><label>Site <select id="pick"></select></label></div>
+<div class="leg" id="leg"></div>
+<div class="two"><div><h3>Miss by how far ahead</h3><svg id="c1" width="100%" height="270" role="img" aria-label="Average miss by lead time for each forecast"></svg></div>
+<div><h3 id="bh">Steady offset and scatter</h3><div class="scroll"><table id="bias"></table></div><p class="src">An offset is the same error every time, so a correction can remove it. Scatter is what would be left.</p></div></div>
+<div class="bar"><h3 id="tsh" style="flex:1 1 300px"></h3><div class="seg" id="slead" role="group" aria-label="Lead time of the line"></div></div>
+<svg id="c2" width="100%" height="250" role="img" aria-label="Forecast and observed over time"></svg></div></section>
+
+<section class="band"><div class="in"><h2>About these numbers</h2><ul id="src"></ul></div></section>
+</main>
+
+<main id="v-system" hidden>
+<section class="band"><div class="in"><div class="nums" id="nums"></div></div></section>
+<section class="band alt"><div class="in"><h2>The nine stages, in order</h2><ol class="st" id="stages"></ol></div></section>
+<section class="band"><div class="in two"><div><h2>How complete each model's data is</h2><div class="cov" id="cov"></div><p class="src" id="covnote"></p></div>
+<div><h2>What needs attention</h2><ul id="att"></ul></div></div></section>
+<section class="band alt"><div class="in"><h2>How long the work takes</h2><div class="scroll"><table id="speed" class="stack"></table></div></div></section>
+</main>
+<div id="tip"></div>
+<script type="application/json" id="sites"></script><script type="application/json" id="system"></script>
+<script>{
+const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
+const el=(t,a={},x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+const h=(t,p={},...k)=>{const e=document.createElement(t);for(const a in p)a in e&&a!=='style'?e[a]=p[a]:e.setAttribute(a,p[a]);e.append(...k);return e};
+const load=n=>{const t=$(n).textContent.trim();return t?Promise.resolve(JSON.parse(t)):fetch(n+'.json').then(r=>{if(!r.ok)throw 0;return r.json()})};
+const day=(t,o={month:'short',day:'numeric'})=>new Date(t).toLocaleDateString('en-US',{timeZone:'America/Los_Angeles',...o});
+const when=t=>new Date(t).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' PT';
+const tip=(e,rows)=>{const T=$('tip');T.replaceChildren(...rows.map(r=>h('div',{textContent:r})));T.style.display='block';T.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-T.offsetWidth-8))+'px';T.style.top=Math.min(e.clientY+14,innerHeight-T.offsetHeight-8)+'px'},untip=()=>$('tip').style.display='none';
+let subs={},notes={};
+const route=()=>{const v=location.hash==='#system'?'system':'sites';for(const k of['sites','system']){$('v-'+k).hidden=k!==v;document.querySelector(`nav a[href="#${k}"]`)[k===v?'setAttribute':'removeAttribute']('aria-current','page')}
+ $('title').textContent=v==='sites'?'Site results':'System status';$('sub').textContent=subs[v]||'';$('note').textContent=notes[v]||'';$('note').parentElement.hidden=!notes[v];if(v==='sites')dispatchEvent(new Event('redraw'))};
+addEventListener('hashchange',route);
+
+const sites=D=>{
+const S=D.sites,V=D.variables,B=D.buckets,A=D.models,X=new Map(D.cells.map(c=>[c.slice(0,4).join(),{n:c[4],mae:c[5],bias:c[6],sd:c[7]}]));
+const G=(s,v,b,m)=>X.get([s,v,b,m].join());
+// HRRR stops at 48 h, so in "2 to 4 days" it holds only the easy part. A forecast that covers part of
+// a span, or has under 30 checks, is shown but never called best.
+const part=new Set((D.partial||[]).map(String)),cut=(m,b)=>part.has(m+','+b),fair=(c,m,b)=>!!c&&c.n>=30&&!cut(m,b);
+const ours=A.findIndex(a=>a.id==='OUR_PICK');
+// Colour follows the forecast, never its rank. Past six, the site charts keep ours, the benchmark and the best.
+const color=m=>A[m].kind==='ours'?'var(--accent)':`var(--c${A.filter(a=>a.kind!=='ours').indexOf(A[m])%6})`;
+const st={v:0,b:Math.max(0,B.findIndex(b=>b.id===5)),m:ours,r:'',s:0,mode:'mae',sl:D.series_leads[0]};
+const U=()=>V[st.v],f=(x,d=1)=>(x*U().scale).toFixed(d),sgn=x=>{const y=x*U().scale;return Math.abs(y)<.05?'even':`${Math.abs(y).toFixed(1)} ${y>0?'high':'low'}`},inR=i=>!st.r||S[i].region===st.r;
+const pool=(v,b,m)=>{let n=0,a=0;S.forEach((_,s)=>{if(!inR(s))return;const c=G(s,v,b,m);if(c){n+=c.n;a+=c.mae*c.n}});return n?{n,mae:a/n}:null};
+const bestAll=()=>{let k=-1,z=1e9;A.forEach((_,m)=>{const p=pool(st.v,st.b,m);if(fair(p,m,st.b)&&p.mae<z){z=p.mae;k=m}});return k};
+V.forEach((v,i)=>$('var').append(h('option',{value:i,textContent:v.label})));
+$('reg').append(h('option',{value:'',textContent:'All regions'}),...[...new Set(S.map(s=>s.region))].map(r=>h('option',{value:r,textContent:r})));
+const seg=(id,items,get,set)=>{$(id).replaceChildren(...items.map(([k,t],i)=>{const b=h('button',{type:'button',id:id+i,textContent:t});b.setAttribute('aria-pressed',get()===k);b.onclick=()=>{set(k);all();$(id+i).focus()};return b}))};
+S.forEach((s,i)=>$('pick').append(h('option',{value:i,textContent:s.name})));
+const diag=s=>{const c=G(s,st.v,st.b,st.m);if(!c)return{t:'No data for this forecast here',g:-1};
+ const L=A.map((_,m)=>[m,G(s,st.v,st.b,m)]).filter(a=>fair(a[1],a[0],st.b));let k=-1,z=c.mae;L.forEach(([m,o])=>{if(o.mae<z){z=o.mae;k=m}});
+ const all1=L.length>2&&L.every(([,o])=>Math.sign(o.bias)===Math.sign(c.bias)&&Math.abs(o.bias)>=.4*o.mae);
+ // Error left after removing the offset, taken as 0.8 of the scatter (exact for a normal spread).
+ const fix=c.mae-Math.min(c.mae,.8*c.sd),sw=c.mae-z;
+ if(c.n<30)return{c,t:'Too few checks to judge yet',g:0};
+ if(all1)return{c,t:`Every forecast runs ${c.bias>0?'high':'low'} here. Check the site and its observations first`,g:Math.max(sw,fix)};
+ if(sw>=.15*c.mae&&sw>=fix)return{c,t:`Use ${A[k].label} here: it misses by ${f(z)} ${U().unit}`,g:sw};
+ if(fix>=.15*c.mae)return{c,t:`Correct the offset: could cut the miss to about ${f(c.mae-fix)} ${U().unit}`,g:fix};
+ return{c,t:'No steady error to remove. A blend is the next thing to test',g:.001*c.mae}};
+const go=i=>{st.s=i;all();$('site').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+const tune=()=>{const L=S.map((_,i)=>[i,diag(i)]).filter(a=>inR(a[0])&&a[1].c).sort((a,b)=>b[1].g-a[1].g),act=L.filter(a=>a[1].g>.1*a[1].c.mae);
+ $('th').textContent=act.length?`${A[st.m].label} has ${act.length} site${act.length>1?'s':''} worth tuning for ${U().label.toLowerCase()}, ${B[st.b].label.toLowerCase()} ahead`:`Nothing stands out for ${A[st.m].label} at this lead time`;
+ $('tune').tBodies[0].replaceChildren(...L.slice(0,8).map(([i,d])=>{const b=h('button',{className:'pick',type:'button',textContent:S[i].name});b.onclick=()=>go(i);
+  return h('tr',{},h('td',{'data-l':'Site'},b),h('td',{'data-l':'Usual miss',textContent:f(d.c.mae)+' '+U().unit}),h('td',{'data-l':'Runs',textContent:sgn(d.c.bias)}),h('td',{'data-l':'Checks',textContent:d.c.n}),h('td',{'data-l':'What to try',className:'l',textContent:d.t}))}));
+ $('tunenote').textContent=`Largest likely gain first. A site is listed as worth tuning when the change could cut its usual miss by 15% or more. With ${D.days.length} days of data, treat each one as a lead to look into.`};
+const poolT=()=>{const R=A.map((_,m)=>B.map((_,b)=>pool(st.v,b,m))),best=B.map((_,b)=>Math.min(...R.map((r,m)=>fair(r[b],m,b)?r[b].mae:1e9)));
+ $('pool').replaceChildren(h('thead',{},h('tr',{},h('th',{textContent:`${U().label}, ${U().unit}`}),...B.map(b=>h('th',{textContent:b.label})))),h('tbody',{},...A.map((a,m)=>h('tr',{},h('td',{textContent:a.label}),...R[m].map((c,b)=>{const t=h('td',{textContent:c?f(c.mae)+(cut(m,b)?'*':''):'–'});if(c){t.title=c.n.toLocaleString()+' checks';if(c.mae===best[b]&&fair(c,m,b)){t.style.cssText='font-weight:600;box-shadow:inset 0 -3px 0 var(--accent)'}}return t})))))};
+const duel=()=>{const L=(D.head_to_head||[]).filter(x=>x.variable===U().id).sort((a,b)=>a.bucket-b.bucket);$('h2h').hidden=!L.length;$('soon').hidden=D.source.kind==='live';
+ $('duel').replaceChildren(h('thead',{},h('tr',{},...['How far ahead','Against','Our pick','Theirs','Difference','Cases'].map((t,i)=>h('th',{className:i===1?'l':'',textContent:t})))),h('tbody',{},...L.map(x=>{const g=(1-x.pick_mae/x.other_mae)*100;return h('tr',{},h('td',{textContent:B.find(b=>b.id===x.bucket)?.label||''}),h('td',{className:'l',textContent:A.find(a=>a.id===x.against)?.label||x.against}),h('td',{textContent:f(x.pick_mae)}),h('td',{textContent:f(x.other_mae)}),h('td',{textContent:`${Math.abs(g).toFixed(1)}% ${g>=0?'better':'worse'}`}),h('td',{textContent:x.n.toLocaleString()}))})))};
+const SEQ=['#cce3fd','#9dc8f7','#6aabf1','#338ced','#2370cd','#0f4a96'],DIV=['#1f5fb0','#6aabf1','#c5dcf5','#efefef','#f8cfc9','#ee8f86','#c93a3b'];
+const grid=()=>{const vals=[];S.forEach((_,s)=>A.forEach((_,m)=>{const c=G(s,st.v,st.b,m);if(c)vals.push(st.mode==='mae'?c.mae:Math.abs(c.bias))}));vals.sort((a,b)=>a-b);
+ const hi=vals[Math.floor(vals.length*.95)]||1,lo=st.mode==='mae'?vals[0]:0,rows=[];
+ const paint=c=>{if(st.mode==='mae'){const k=Math.max(0,Math.min(5,Math.floor((c.mae-lo)/(hi-lo||1)*6)));return[SEQ[k],k>2?'#fff':'#14213d']}const k=Math.max(0,Math.min(6,3+Math.round(c.bias/hi*3)));return[DIV[k],k===0||k===6?'#fff':'#14213d']};
+ [...new Set(S.map(s=>s.region))].filter(r=>!st.r||r===st.r).forEach(r=>{rows.push(h('tr',{className:'reg'},h('td',{colSpan:A.length+1,textContent:r})));
+  S.forEach((s,i)=>{if(s.region!==r)return;const cs=A.map((_,m)=>G(i,st.v,st.b,m)),z=Math.min(...cs.map((c,m)=>fair(c,m,st.b)?c.mae:1e9)),b=h('button',{type:'button',textContent:s.name});b.onclick=()=>go(i);
+   const tr=h('tr',{},h('td',{},b),...cs.map((c,m)=>{const t=h('td',{textContent:c?(st.mode==='mae'?f(c.mae):(c.bias*U().scale>0?'+':'')+f(c.bias).replace('-','−'))+(cut(m,st.b)?'*':''):'–'});if(c){const[p,q]=paint(c);t.style.background=p;t.style.color=q;if(c.mae===z&&fair(c,m,st.b))t.className='best';t.onpointermove=e=>tip(e,[`${A[m].label} at ${s.name}`,`Usual miss ${f(c.mae)} ${U().unit}`,`Runs ${sgn(c.bias)}`,`Scatter ${f(c.sd)}`,`${c.n} checks`]);t.onpointerleave=untip}return t}));tr.setAttribute('aria-selected',i===st.s);rows.push(tr)})});
+ $('grid').replaceChildren(h('thead',{},h('tr',{},h('th',{textContent:U().unit}),...A.map(a=>h('th',{textContent:a.label})))),h('tbody',{},...rows));
+ $('gridnote').textContent=(st.mode==='mae'?'Average miss. Darker is worse.':'Average offset. Red runs high, blue runs low.')+` ${B[st.b].label} ahead. The outlined forecast had the smallest miss at that site. A star marks one that covers only part of the span. Choose a site to see more.`};
+const keep=()=>{const k=A.map((_,m)=>m).filter(m=>B.some((_,b)=>G(st.s,st.v,b,m)));if(k.length<=6)return k;const z=k.slice().sort((a,b)=>(G(st.s,st.v,st.b,a)?.mae??1e9)-(G(st.s,st.v,st.b,b)?.mae??1e9));const must=k.filter(m=>A[m].kind!=='model'||m===st.m);return[...new Set([...must,...z])].slice(0,6).sort((a,b)=>a-b)};
+const axes=(g,w,H,L,R,T,Bm,lo,hi,n=4)=>{const step=[1,2,5,10,20,25,50].find(s=>(hi-lo)/s<=n+1)||100,a=Math.floor(lo/step)*step,b=Math.ceil(hi/step)*step,Y=v=>T+(1-(v-a)/(b-a||1))*(H-T-Bm);for(let v=a;v<=b;v+=step)g.append(el('line',{x1:L,x2:w-R,y1:Y(v),y2:Y(v),stroke:'var(--line)'}),el('text',{x:L-7,y:Y(v)+4,'text-anchor':'end',class:'s'},v));return Y};
+const site=()=>{const s=S[st.s],K=keep(),O=D.observed.find(o=>o[0]===st.s&&o[1]===st.v);
+ $('pick').value=st.s;const c=G(st.s,st.v,st.b,st.m);$('sh').textContent=c?`${s.name}: ${A[st.m].label} misses ${U().label.toLowerCase()} by ${f(c.mae)} ${U().unit}, ${B[st.b].label.toLowerCase()} ahead`:s.name;
+ $('leg').replaceChildren(...K.map(m=>h('span',{},h('span',{className:'dot',style:`background:${color(m)}`}),A[m].label)));
+ {const g=$('c1'),w=g.clientWidth,H=270,L=34,R=14;g.replaceChildren();g.setAttribute('viewBox',`0 0 ${w} ${H}`);
+  const all=K.flatMap(m=>B.map((_,b)=>G(st.s,st.v,b,m)?.mae).filter(x=>x!=null)).map(x=>x*U().scale);if(all.length){const Y=axes(g,w,H,L,R,10,34,0,Math.max(...all)),Xx=b=>L+16+b/(B.length-1||1)*(w-L-R-40);
+  B.forEach((b,i)=>g.append(el('text',{x:Xx(i),y:H-10,'text-anchor':'middle',class:'s'},w<520?b.label.replace(' to ','–').replace(' days','d').replace(' h','h'):b.label)));
+  K.forEach(m=>{const p=B.map((_,b)=>[b,G(st.s,st.v,b,m)]).filter(a=>a[1]);g.append(el('path',{d:'M'+p.map(a=>Xx(a[0])+' '+Y(a[1].mae*U().scale)).join('L'),fill:'none',stroke:color(m),'stroke-width':m===st.m?3.5:2}));
+   p.forEach(([b,c])=>{const o=el('circle',{cx:Xx(b),cy:Y(c.mae*U().scale),r:b===st.b?6:4,fill:color(m),stroke:'var(--card)','stroke-width':2});o.onpointermove=e=>tip(e,[A[m].label+', '+B[b].label,`Usual miss ${f(c.mae)} ${U().unit}`,`Runs ${sgn(c.bias)}`,`${c.n} checks`]);o.onpointerleave=untip;g.append(o)})})}}
+ $('bh').textContent=`Steady offset and scatter, ${B[st.b].label.toLowerCase()} ahead`;
+ $('bias').replaceChildren(h('thead',{},h('tr',{},...['Forecast','Miss','Offset','Scatter','Checks'].map(t=>h('th',{textContent:t})))),h('tbody',{},...K.map(m=>[m,G(st.s,st.v,st.b,m)]).filter(a=>a[1]).sort((a,b)=>a[1].mae-b[1].mae).map(([m,c])=>h('tr',{},h('td',{},h('span',{className:'dot',style:`background:${color(m)}`}),A[m].label),h('td',{textContent:f(c.mae)}),h('td',{textContent:sgn(c.bias)}),h('td',{textContent:f(c.sd)}),h('td',{textContent:c.n})))));
+ {const g=$('c2'),w=g.clientWidth,H=250,L=38,R=12;g.replaceChildren();g.setAttribute('viewBox',`0 0 ${w} ${H}`);const F=D.series.find(x=>x[0]===st.s&&x[1]===st.v&&x[2]===st.sl&&x[3]===st.m),q=x=>x*U().scale+U().offset,band=(D.band||[]).find(x=>x[0]===st.s&&x[1]===st.v&&x[2]===st.sl);
+  $('tsh').textContent=F?`Observed, and ${A[st.m].label} issued ${st.sl} hours earlier`:`Observed. ${A[st.m].label} has no ${st.sl}-hour line here`;
+  if(O){const T=D.times,o=O[2],v=[...o,...(F?F[4]:[]),...(band?[...band[3],...band[4]]:[])].filter(x=>x!=null).map(q);const Y=axes(g,w,H,L,R,8,30,Math.min(...v),Math.max(...v)),t0=+new Date(T[0]),t1=+new Date(T[T.length-1]),Xx=i=>L+6+(new Date(T[i])-t0)/(t1-t0)*(w-L-R-12);
+   const line=(a,c,sw,dash,gap=0)=>{let d='',pen=0,miss=0;a.forEach((x,i)=>{if(x==null){if(++miss>gap)pen=0;return}miss=0;d+=(pen?'L':'M')+Xx(i)+' '+Y(q(x));pen=1});g.append(el('path',{d,fill:'none',stroke:c,'stroke-width':sw,'stroke-dasharray':dash||''}))};
+   if(band){const p=T.map((_,i)=>i).filter(i=>band[3][i]!=null&&band[4][i]!=null);g.append(el('path',{d:'M'+p.map(i=>Xx(i)+' '+Y(q(band[4][i]))).join('L')+'L'+p.reverse().map(i=>Xx(i)+' '+Y(q(band[3][i]))).join('L')+'Z',fill:color(st.m),'fill-opacity':.16}))}
+   let last='';T.forEach((t,i)=>{const d=day(t);if(d!==last){last=d;if(Xx(i)>L+10&&Xx(i)<w-40&&(w>620||new Date(t).getUTCDate()%2))g.append(el('text',{x:Xx(i),y:H-8,class:'s'},d))}});
+   line(o,'var(--ink)',2.5);if(F)line(F[4],color(st.m),2.5,'7 4',2);
+   const cur=el('line',{y1:8,y2:H-30,stroke:'var(--soft)',visibility:'hidden'});g.append(cur);
+   g.onpointermove=e=>{const x=(e.clientX-g.getBoundingClientRect().left);let i=0;T.forEach((_,k)=>{if(Math.abs(Xx(k)-x)<Math.abs(Xx(i)-x))i=k});cur.setAttribute('x1',Xx(i));cur.setAttribute('x2',Xx(i));cur.setAttribute('visibility','visible');const p=x=>x==null?'none':q(x).toFixed(1)+' '+U().unit;tip(e,[when(T[i]),'Observed '+p(o[i]),...(F?[A[st.m].label+' '+p(F[4][i])]:[])])};g.onpointerleave=()=>{cur.setAttribute('visibility','hidden');untip()}}}};
+const all=()=>{const has=A.map((a,m)=>m).filter(m=>pool(st.v,st.b,m));if(!has.includes(st.m))st.m=ours>=0&&has.includes(ours)?ours:bestAll();
+ $('arm').replaceChildren(...has.map(m=>h('option',{value:m,textContent:A[m].label})));$('arm').value=st.m;if(!inR(st.s))st.s=S.findIndex((_,i)=>inR(i));
+ seg('lead',B.map((b,i)=>[i,b.label]),()=>st.b,k=>st.b=k);seg('mode',[['mae','Average miss'],['bias','Offset']],()=>st.mode,k=>st.mode=k);seg('slead',D.series_leads.map(l=>[l,l+' hours ahead']),()=>st.sl,k=>st.sl=k);
+ tune();poolT();duel();grid();site()};
+$('var').onchange=e=>{st.v=+e.target.value;st.m=-1;all()};$('arm').onchange=e=>{st.m=+e.target.value;all()};$('reg').onchange=e=>{st.r=e.target.value;all()};$('pick').onchange=e=>{st.s=+e.target.value;all()};
+const n=D.cells.reduce((a,c)=>a+c[4],0);subs.sites=`${n.toLocaleString()} forecasts checked at ${S.length} sites, ${day(D.source.window[0])} to ${day(D.source.window[1],{month:'short',day:'numeric',year:'numeric'})}`;
+notes.sites=D.source.kind==='live'?'':'These are public archive forecasts, not our pipeline\'s picks. The page switches to our own results once it is connected to the ThinkStation.';
+$('src').append(...[`Forecasts: ${D.source.label}.`,`What was observed: ${D.source.truth}.`,...D.source.notes,`Built ${when(D.generated_at)}.`].map(t=>h('li',{textContent:t})));
+all();route();let w0=innerWidth;const re=()=>{if(!$('v-sites').hidden)site()};addEventListener('redraw',re);new ResizeObserver(()=>{if(innerWidth!==w0){w0=innerWidth;re()}}).observe(document.body)};
+
+const system=D=>{
+const C={ok:['var(--good)','✓ Running'],warn:['var(--warn)','! Watch'],bad:['var(--bad)','✕ Failing'],unknown:['var(--soft)','? Not known']};
+subs.system=D.headline;notes.system=D.source.kind==='live'?'':D.source.label;
+$('nums').append(...D.numbers.map(x=>h('div',{},h('div',{className:'big',textContent:x.value}),h('p',{textContent:x.what}),h('p',{className:'src',textContent:x.as_of}))));
+$('stages').append(...D.stages.map(s=>{const c=C[s.status]||C.unknown,l=h('li',{},h('span',{className:'tag',textContent:c[1]}),h('b',{textContent:s.name}),h('p',{textContent:s.detail}),h('p',{className:'src',textContent:s.as_of}));l.style.setProperty('--c',c[0]);return l}));
+$('cov').append(...D.coverage.rows.map(r=>h('div',{title:r.as_of||''},h('span',{textContent:r.model}),h('span',{},h('i',{style:`width:${Math.min(100,r.pct)}%`})),h('b',{textContent:r.pct+'%'}))));
+$('covnote').textContent=D.coverage.note;
+$('att').append(...(D.attention.length?D.attention:['Nothing is failing.']).map(t=>h('li',{textContent:t})));
+$('speed').append(h('thead',{},h('tr',{},...['Job','Time','What it did','Measured'].map((t,i)=>h('th',{className:i?'l':'',textContent:t})))),h('tbody',{},...D.speed.map(r=>h('tr',{},...[['Job',r.job],['Time',r.time],['What it did',r.did],['Measured',r.as_of]].map(([l,t])=>h('td',{className:'l','data-l':l,textContent:t}))))));route()};
+const fail=v=>()=>{$('v-'+v).replaceChildren(h('p',{className:'band',textContent:'This data did not load. Reload the page to try again.'}))};
+route();load('sites').then(sites).catch(e=>{console.error(e);fail('sites')()});load('system').then(system).catch(e=>{console.error(e);fail('system')()});
+}</script></body></html>
