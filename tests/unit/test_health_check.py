@@ -269,3 +269,93 @@ class TestPointStoreLeadRange:
     def test_the_check_is_registered(self):
         m = _check_pipeline_module()
         assert m.check_point_store_lead_range in m.CHECKS
+
+
+class _CoverageCursor:
+    """Cursor for check_expected_case_coverage.
+
+    First execute() is the to_regclass probe, second returns the summary rows.
+    """
+
+    COLS = ('model_name', 'path', 'expected', 'collected', 'out_of_domain',
+            'missing', 'pct_present', 'denominator_trusted', 'verdict',
+            'age_hours')
+
+    def __init__(self, rows, table_exists=True):
+        self._rows = rows
+        self._exists = table_exists
+        self._n = 0
+
+    def execute(self, *a, **k):
+        self._n += 1
+
+    def fetchone(self):
+        return ('p2_coverage_summary' if self._exists else None,)
+
+    def fetchall(self):
+        return self._rows
+
+
+def _cov_row(model, age_hours, pct=99.8, path='new', verdict='PASS'):
+    return (model, path, 620730, 619726, 0, 1004, pct, True, verdict,
+            age_hours)
+
+
+def _finding(out, name):
+    return next((f for f in out if f['check'] == name), None)
+
+
+class TestCoverageFreshness:
+    """The freshness check asks whether the PRODUCER stopped.
+
+    It used to take max(age) -- the oldest row -- but p2_coverage.py upserts one
+    row per model it finds in the window, so a model that stops delivering
+    leaves its last row behind to age forever. On 2026-12-24 one stale HYCOM row
+    (34.0 h, left from the day before while its cron was disabled) failed this
+    check even though the producer had run 1.2 h earlier.
+    """
+
+    def _run(self, rows):
+        m = _check_pipeline_module()
+        return m.check_expected_case_coverage(_CoverageCursor(rows))
+
+    def test_a_recent_run_is_fresh(self):
+        out = self._run([_cov_row('GFS', 1.2), _cov_row('HRRR', 1.2)])
+        assert _finding(out, 'expected_case_coverage[freshness]')['status'] == 'OK'
+
+    def test_one_stale_row_does_not_fail_freshness(self):
+        # The exact 2026-12-24 shape: producer ran 1.2 h ago, HYCOM left over.
+        out = self._run([_cov_row('GFS', 1.2), _cov_row('HYCOM', 34.0)])
+        assert _finding(out, 'expected_case_coverage[freshness]')['status'] == 'OK'
+
+    def test_a_stale_row_is_still_reported_separately(self):
+        out = self._run([_cov_row('GFS', 1.2), _cov_row('HYCOM', 34.0)])
+        f = _finding(out, 'expected_case_coverage[stale_rows]')
+        assert f['status'] == 'WARN'
+        assert 'HYCOM' in f['detail']
+
+    def test_a_genuinely_stopped_producer_still_fails(self):
+        # Every row old: nothing refreshed anything, which IS the failure.
+        out = self._run([_cov_row('GFS', 34.0), _cov_row('HRRR', 34.5)])
+        assert _finding(out, 'expected_case_coverage[freshness]')['status'] == 'FAIL'
+
+    def test_no_stale_warning_when_every_row_was_refreshed(self):
+        out = self._run([_cov_row('GFS', 1.2), _cov_row('HRRR', 1.3)])
+        assert _finding(out, 'expected_case_coverage[stale_rows]')['status'] == 'OK'
+
+    def test_small_spread_within_one_run_is_not_stale(self):
+        # A long producer run spreads its own rows; 2 h of slack covers it.
+        out = self._run([_cov_row('GFS', 1.0), _cov_row('HRRR', 2.5)])
+        assert _finding(out, 'expected_case_coverage[stale_rows]')['status'] == 'OK'
+
+    def test_the_boundary_is_exclusive(self):
+        m = _check_pipeline_module()
+        assert m.P2_COVERAGE_STALE_ROW_HOURS == 2.0
+        out = self._run([_cov_row('GFS', 1.0),
+                         _cov_row('HRRR', 1.0 + 2.0 + 0.01)])
+        assert _finding(out, 'expected_case_coverage[stale_rows]')['status'] == 'WARN'
+
+    def test_empty_summary_still_warns(self):
+        m = _check_pipeline_module()
+        out = m.check_expected_case_coverage(_CoverageCursor([]))
+        assert any('empty' in str(f['detail']) for f in out)

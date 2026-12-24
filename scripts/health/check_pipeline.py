@@ -798,6 +798,9 @@ def check_time_alignment(cur) -> list:
 # before a silent producer becomes a visible failure -- a stale table that is
 # never policed is how a green check comes to mean nothing.
 P2_COVERAGE_MAX_AGE_HOURS = 30
+# A row more than this far behind the newest one was not refreshed by the
+# latest producer run. Two hours of slack covers a long run's own spread.
+P2_COVERAGE_STALE_ROW_HOURS = 2.0
 P2_COVERAGE_FLOOR_PCT = 95.0
 
 
@@ -841,7 +844,17 @@ def check_expected_case_coverage(cur) -> list:
                       'p2_coverage_summary is empty', None)]
 
     out = []
-    age = max(float(r[9]) for r in rows)
+    # The NEWEST row dates the producer's last run, which is what "has the
+    # producer stopped" actually asks. This used to take max(age) -- the OLDEST
+    # row -- and so conflated two different failures: scripts/p2_coverage.py
+    # upserts one row per model it FINDS in the window, so a model that stops
+    # delivering leaves its last row behind untouched and ages forever. On
+    # 2026-12-24 a single stale HYCOM row (34.0 h, left from 2026-12-23 because
+    # HYCOM's cron was disabled and it had nothing in the window) failed this
+    # check while the producer had in fact run 1.2 h earlier. A model going
+    # quiet is a real signal, but it is not this one, and reporting it here
+    # would have hidden a genuinely stopped producer behind a known-stale model.
+    age = min(float(r[9]) for r in rows)
     if age > P2_COVERAGE_MAX_AGE_HOURS:
         out.append(_fail(
             'expected_case_coverage[freshness]',
@@ -853,6 +866,24 @@ def check_expected_case_coverage(cur) -> list:
         out.append(_ok('expected_case_coverage[freshness]',
                        f'summary is {age:.1f} h old',
                        {'age_hours': round(age, 1)}))
+
+    # The other half of what max(age) used to bundle in: rows the newest run did
+    # not refresh. Those models delivered nothing in the window, so their
+    # figures below are carried over and must not be read as current.
+    stale = sorted((r[0], float(r[9])) for r in rows
+                   if float(r[9]) - age > P2_COVERAGE_STALE_ROW_HOURS)
+    if stale:
+        out.append(_warn(
+            'expected_case_coverage[stale_rows]',
+            f'{len(stale)} model(s) were not refreshed by the latest run and '
+            f'delivered nothing in its window, so their figures below are '
+            f'carried over: '
+            + ', '.join(f'{m} ({a:.1f} h)' for m, a in stale),
+            {'models': [m for m, _ in stale]}))
+    else:
+        out.append(_ok('expected_case_coverage[stale_rows]',
+                       'every model row was refreshed by the latest run',
+                       {'models': []}))
 
     for (model, path, expected, collected, ood, missing, pct,
          trusted, verdict, _age) in rows:
