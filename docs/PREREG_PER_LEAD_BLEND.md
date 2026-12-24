@@ -134,3 +134,19 @@ Anything else done after seeing scores is labelled exploratory.
 - NBM changed version inside the long test.
 - Two valid hours a day beyond 48 h (00Z and 12Z): late afternoon and early
   morning over the US. Midday is not tested.
+
+## Clarifications made before scoring (2026-12-24)
+
+Settled while writing the code, before any arm was scored. The only errors seen by then
+were raw single-model MAEs on four inits (Dec 1-4), used to check units and times.
+
+- `pick_run` must serve the whole run, so its candidates are the singles that
+  reach 168 h. `blend_run` takes its weights from the taus that every single reaches and
+  re-normalises over the models present at each tau.
+- "Last 30 / 45 eligible inits" are the last 30 / 45 calendar days ending at the newest
+  verified run, averaged over the days present.
+- A model "reaches" a tau if it is present in more than half of all cases there.
+- Observations: codes 2, 3, 4, 6 and 7 are dropped, and so is a report more than 12 (deg C or
+  m/s) from both neighbouring hours. The archive has unflagged 30-45 m/s spikes.
+- ICON is read from its native grid, because the archive's regular-grid copy ends on
+  2026-11-30.
