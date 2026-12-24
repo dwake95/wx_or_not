@@ -1,0 +1,221 @@
+trigger,season,scope,arm,events,pod,far,csi,freq_bias,csi_diff,lo,hi,verdict
+as forecast,all,12-24 h,pick_run,164,0.1341,0.2903,0.1272,0.189,-0.1632,-0.2226,-0.1157,loss
+as forecast,all,12-24 h,pick_tau,164,0.2195,0.3571,0.1957,0.3415,-0.0947,-0.1395,-0.0603,loss
+as forecast,all,12-24 h,blend_equal,164,0.1646,0.2286,0.157,0.2134,-0.1333,-0.1591,-0.1018,loss
+as forecast,all,12-24 h,blend_run,164,0.1646,0.2286,0.157,0.2134,-0.1333,-0.1591,-0.1018,loss
+as forecast,all,12-24 h,blend_tau,164,0.1646,0.2286,0.157,0.2134,-0.1333,-0.1638,-0.0933,loss
+as forecast,all,12-24 h,blend_tau_plus,164,0.1646,0.2286,0.157,0.2134,-0.1333,-0.1591,-0.1018,loss
+as forecast,all,12-24 h,blend_tau_all,164,0.1768,0.2368,0.1676,0.2317,-0.1227,-0.1558,-0.0806,loss
+as forecast,all,12-24 h,ens:NBM,164,0.3841,0.4569,0.2903,0.7073,0.0,0.0,0.0,tie
+as forecast,all,12-24 h,ens:ECMWF_ENS_MEAN,164,0.1585,0.2571,0.1503,0.2134,-0.14,-0.2151,-0.0836,loss
+as forecast,all,12-24 h,ens:AIFS_ENS_MEAN,164,0.1098,0.25,0.1059,0.1463,-0.1844,-0.2428,-0.1357,loss
+as forecast,all,12-24 h,ens:GEFS_MEAN,164,0.2683,0.4634,0.2178,0.5,-0.0725,-0.1065,-0.0287,loss
+calibrated,all,12-24 h,pick_run,164,0.4634,0.5065,0.314,0.939,-0.0136,-0.0798,0.0433,tie
+calibrated,all,12-24 h,pick_tau,164,0.439,0.5689,0.278,1.0183,-0.0497,-0.0824,-0.0224,loss
+calibrated,all,12-24 h,blend_equal,164,0.5366,0.5622,0.3177,1.2256,-0.01,-0.0733,0.0599,tie
+calibrated,all,12-24 h,blend_run,164,0.5366,0.56,0.3188,1.2195,-0.0088,-0.0741,0.059,tie
+calibrated,all,12-24 h,blend_tau,164,0.5427,0.555,0.3236,1.2195,-0.004,-0.0691,0.0616,tie
+calibrated,all,12-24 h,blend_tau_plus,164,0.5366,0.5417,0.3284,1.1707,0.0007,-0.0673,0.068,tie
+calibrated,all,12-24 h,blend_tau_all,164,0.5366,0.5217,0.3385,1.122,0.0108,-0.0496,0.0762,tie
+calibrated,all,12-24 h,ens:NBM,164,0.4695,0.4797,0.3277,0.9024,0.0,0.0,0.0,tie
+calibrated,all,12-24 h,ens:ECMWF_ENS_MEAN,164,0.4634,0.5581,0.2923,1.0488,-0.0354,-0.1134,0.0289,tie
+calibrated,all,12-24 h,ens:AIFS_ENS_MEAN,164,0.4939,0.5759,0.2956,1.1646,-0.032,-0.1025,0.0392,tie
+calibrated,all,12-24 h,ens:GEFS_MEAN,164,0.4695,0.5815,0.2841,1.122,-0.0435,-0.1083,0.0183,tie
+as forecast,all,30-48 h,pick_run,203,0.1281,0.2353,0.1232,0.1675,-0.1652,-0.1985,-0.1244,loss
+as forecast,all,30-48 h,pick_tau,203,0.1921,0.3036,0.1773,0.2759,-0.1111,-0.1481,-0.0685,loss
+as forecast,all,30-48 h,blend_equal,203,0.1478,0.2308,0.1415,0.1921,-0.1469,-0.1882,-0.1047,loss
+as forecast,all,30-48 h,blend_run,203,0.1478,0.2308,0.1415,0.1921,-0.1469,-0.1882,-0.1047,loss
+as forecast,all,30-48 h,blend_tau,203,0.1478,0.2308,0.1415,0.1921,-0.1469,-0.1882,-0.1047,loss
+as forecast,all,30-48 h,blend_tau_plus,203,0.1281,0.2353,0.1232,0.1675,-0.1652,-0.1989,-0.1279,loss
+as forecast,all,30-48 h,blend_tau_all,203,0.1281,0.2778,0.1221,0.1773,-0.1663,-0.1999,-0.1287,loss
+as forecast,all,30-48 h,ens:NBM,203,0.3793,0.4539,0.2884,0.6946,0.0,0.0,0.0,tie
+as forecast,all,30-48 h,ens:ECMWF_ENS_MEAN,203,0.133,0.2895,0.1262,0.1872,-0.1622,-0.21,-0.1224,loss
+as forecast,all,30-48 h,ens:AIFS_ENS_MEAN,203,0.0887,0.1818,0.087,0.1084,-0.2014,-0.2306,-0.1668,loss
+as forecast,all,30-48 h,ens:GEFS_MEAN,203,0.1921,0.4429,0.1667,0.3448,-0.1217,-0.1642,-0.0874,loss
+calibrated,all,30-48 h,pick_run,203,0.3842,0.5714,0.2541,0.8966,-0.0523,-0.0961,-0.0095,loss
+calibrated,all,30-48 h,pick_tau,203,0.4532,0.5446,0.2939,0.9951,-0.0125,-0.0316,0.0106,tie
+calibrated,all,30-48 h,blend_equal,203,0.4729,0.5752,0.2883,1.1133,-0.0181,-0.0577,0.0154,tie
+calibrated,all,30-48 h,blend_run,203,0.468,0.5778,0.2853,1.1084,-0.0211,-0.0624,0.0137,tie
+calibrated,all,30-48 h,blend_tau,203,0.4828,0.5758,0.2917,1.1379,-0.0147,-0.0576,0.0233,tie
+calibrated,all,30-48 h,blend_tau_plus,203,0.468,0.574,0.287,1.0985,-0.0194,-0.0584,0.0195,tie
+calibrated,all,30-48 h,blend_tau_all,203,0.468,0.5682,0.2896,1.0837,-0.0168,-0.0524,0.0191,tie
+calibrated,all,30-48 h,ens:NBM,203,0.4483,0.5081,0.3064,0.9113,0.0,0.0,0.0,tie
+calibrated,all,30-48 h,ens:ECMWF_ENS_MEAN,203,0.4581,0.5939,0.2743,1.1281,-0.0321,-0.0725,0.0004,tie
+calibrated,all,30-48 h,ens:AIFS_ENS_MEAN,203,0.4631,0.5747,0.2848,1.0887,-0.0215,-0.0619,0.0142,tie
+calibrated,all,30-48 h,ens:GEFS_MEAN,203,0.3498,0.6223,0.2219,0.9261,-0.0845,-0.1114,-0.046,loss
+as forecast,all,60-96 h,pick_run,155,0.0645,0.5,0.0606,0.129,-0.088,-0.1502,-0.011,loss
+as forecast,all,60-96 h,pick_tau,155,0.1226,0.525,0.108,0.2581,-0.0407,-0.1177,0.0606,tie
+as forecast,all,60-96 h,blend_equal,155,0.0581,0.5714,0.0539,0.1355,-0.0948,-0.138,-0.037,loss
+as forecast,all,60-96 h,blend_run,155,0.0581,0.5714,0.0539,0.1355,-0.0948,-0.138,-0.037,loss
+as forecast,all,60-96 h,blend_tau,155,0.0581,0.5714,0.0539,0.1355,-0.0948,-0.138,-0.037,loss
+as forecast,all,60-96 h,blend_tau_plus,155,0.0516,0.5556,0.0485,0.1161,-0.1002,-0.1467,-0.0548,loss
+as forecast,all,60-96 h,blend_tau_all,155,0.0516,0.5556,0.0485,0.1161,-0.1002,-0.1467,-0.0548,loss
+as forecast,all,60-96 h,ens:NBM,155,0.2129,0.67,0.1486,0.6452,0.0,0.0,0.0,tie
+as forecast,all,60-96 h,ens:ECMWF_ENS_MEAN,155,0.0452,0.5625,0.0427,0.1032,-0.106,-0.145,-0.0601,loss
+as forecast,all,60-96 h,ens:AIFS_ENS_MEAN,155,0.0,1.0,0.0,0.0129,-0.1486,-0.1927,-0.0823,loss
+as forecast,all,60-96 h,ens:GEFS_MEAN,155,0.0581,0.7097,0.0508,0.2,-0.0978,-0.1585,-0.0331,loss
+calibrated,all,60-96 h,pick_run,155,0.2839,0.6393,0.1888,0.7871,0.0195,-0.0478,0.0714,tie
+calibrated,all,60-96 h,pick_tau,155,0.3419,0.6395,0.2129,0.9484,0.0436,-0.009,0.0759,tie
+calibrated,all,60-96 h,blend_equal,155,0.3419,0.6882,0.1949,1.0968,0.0256,-0.0064,0.0565,tie
+calibrated,all,60-96 h,blend_run,155,0.329,0.6832,0.1925,1.0387,0.0232,-0.0049,0.0518,tie
+calibrated,all,60-96 h,blend_tau,155,0.3161,0.6859,0.187,1.0065,0.0177,-0.0078,0.0405,tie
+calibrated,all,60-96 h,blend_tau_plus,155,0.3355,0.677,0.197,1.0387,0.0277,0.0044,0.0486,win
+calibrated,all,60-96 h,blend_tau_all,155,0.3419,0.6624,0.2046,1.0129,0.0353,0.0099,0.0609,win
+calibrated,all,60-96 h,ens:NBM,155,0.2774,0.6972,0.1693,0.9161,0.0,0.0,0.0,tie
+calibrated,all,60-96 h,ens:ECMWF_ENS_MEAN,155,0.329,0.7052,0.1841,1.1161,0.0148,-0.0206,0.0472,tie
+calibrated,all,60-96 h,ens:AIFS_ENS_MEAN,155,0.3355,0.6941,0.1905,1.0968,0.0212,-0.0169,0.0483,tie
+calibrated,all,60-96 h,ens:GEFS_MEAN,155,0.2323,0.7447,0.1385,0.9097,-0.0308,-0.0776,0.0093,tie
+as forecast,all,108-168 h,pick_run,211,0.0237,0.75,0.0221,0.0948,-0.0779,-0.1042,-0.0483,loss
+as forecast,all,108-168 h,pick_tau,211,0.0474,0.6552,0.0435,0.1374,-0.0565,-0.0971,0.0005,tie
+as forecast,all,108-168 h,blend_equal,211,0.0284,0.5714,0.0274,0.0664,-0.0726,-0.0942,-0.0488,loss
+as forecast,all,108-168 h,blend_run,211,0.0284,0.5385,0.0275,0.0616,-0.0725,-0.0941,-0.0488,loss
+as forecast,all,108-168 h,blend_tau,211,0.0237,0.5833,0.0229,0.0569,-0.0771,-0.0971,-0.0522,loss
+as forecast,all,108-168 h,blend_tau_plus,211,0.0142,0.5,0.014,0.0284,-0.086,-0.1023,-0.0711,loss
+as forecast,all,108-168 h,blend_tau_all,211,0.0142,0.625,0.0139,0.0379,-0.0861,-0.1026,-0.0711,loss
+as forecast,all,108-168 h,ens:NBM,211,0.1327,0.7113,0.1,0.4597,0.0,0.0,0.0,tie
+as forecast,all,108-168 h,ens:ECMWF_ENS_MEAN,211,0.0095,0.7143,0.0093,0.0332,-0.0907,-0.1157,-0.0672,loss
+as forecast,all,108-168 h,ens:AIFS_ENS_MEAN,211,0.0,,0.0,0.0,-0.1,-0.1208,-0.0762,loss
+as forecast,all,108-168 h,ens:GEFS_MEAN,211,0.0142,0.7692,0.0136,0.0616,-0.0864,-0.1071,-0.0599,loss
+calibrated,all,108-168 h,pick_run,211,0.1374,0.7734,0.0935,0.6066,-0.0208,-0.0608,0.0077,tie
+calibrated,all,108-168 h,pick_tau,211,0.1517,0.7852,0.0976,0.7062,-0.0168,-0.0668,0.035,tie
+calibrated,all,108-168 h,blend_equal,211,0.237,0.7797,0.1289,1.0758,0.0145,-0.0249,0.042,tie
+calibrated,all,108-168 h,blend_run,211,0.2417,0.7682,0.1342,1.0427,0.0198,-0.0157,0.0449,tie
+calibrated,all,108-168 h,blend_tau,211,0.2275,0.7635,0.1311,0.9621,0.0168,-0.0217,0.0442,tie
+calibrated,all,108-168 h,blend_tau_plus,211,0.2322,0.7678,0.1314,1.0,0.017,-0.0104,0.0431,tie
+calibrated,all,108-168 h,blend_tau_all,211,0.2227,0.7673,0.1284,0.9573,0.0141,-0.0113,0.0414,tie
+calibrated,all,108-168 h,ens:NBM,211,0.2038,0.7933,0.1144,0.9858,0.0,0.0,0.0,tie
+calibrated,all,108-168 h,ens:ECMWF_ENS_MEAN,211,0.2275,0.8161,0.1132,1.237,-0.0012,-0.0234,0.0237,tie
+calibrated,all,108-168 h,ens:AIFS_ENS_MEAN,211,0.2512,0.803,0.1241,1.2749,0.0098,-0.0188,0.0331,tie
+calibrated,all,108-168 h,ens:GEFS_MEAN,211,0.1564,0.8114,0.0935,0.8294,-0.0209,-0.0689,0.0231,tie
+as forecast,all,all,pick_run,733,0.0859,0.4,0.0813,0.1432,-0.1226,-0.1475,-0.0913,loss
+as forecast,all,all,pick_tau,733,0.1419,0.4254,0.1284,0.2469,-0.0755,-0.1096,-0.0329,loss
+as forecast,all,all,blend_equal,733,0.0982,0.3394,0.0935,0.1487,-0.1103,-0.138,-0.0802,loss
+as forecast,all,all,blend_run,733,0.0982,0.3333,0.0936,0.1473,-0.1102,-0.138,-0.0799,loss
+as forecast,all,all,blend_tau,733,0.0969,0.3364,0.0923,0.146,-0.1115,-0.139,-0.0799,loss
+as forecast,all,all,blend_tau_plus,733,0.0873,0.3118,0.084,0.1269,-0.1199,-0.1448,-0.0939,loss
+as forecast,all,all,blend_tau_all,733,0.09,0.34,0.086,0.1364,-0.1178,-0.1437,-0.0909,loss
+as forecast,all,all,ens:NBM,733,0.2742,0.5573,0.2039,0.6194,0.0,0.0,0.0,tie
+as forecast,all,all,ens:ECMWF_ENS_MEAN,733,0.0846,0.3542,0.0808,0.131,-0.123,-0.1486,-0.1022,loss
+as forecast,all,all,ens:AIFS_ENS_MEAN,733,0.0491,0.25,0.0483,0.0655,-0.1555,-0.169,-0.1364,loss
+as forecast,all,all,ens:GEFS_MEAN,733,0.1296,0.5153,0.1139,0.2674,-0.0899,-0.1013,-0.0747,loss
+calibrated,all,all,pick_run,733,0.3097,0.6126,0.2079,0.7995,-0.0107,-0.0462,0.0121,tie
+calibrated,all,all,pick_tau,733,0.3397,0.6256,0.2167,0.9072,-0.0019,-0.029,0.0156,tie
+calibrated,all,all,blend_equal,733,0.3915,0.6517,0.226,1.1241,0.0074,-0.0291,0.0355,tie
+calibrated,all,all,blend_run,733,0.3888,0.6464,0.2273,1.0996,0.0087,-0.0253,0.0343,tie
+calibrated,all,all,blend_tau,733,0.3874,0.6405,0.2292,1.0778,0.0106,-0.024,0.0366,tie
+calibrated,all,all,blend_tau_plus,733,0.3874,0.6391,0.2298,1.0737,0.0112,-0.0178,0.033,tie
+calibrated,all,all,blend_tau_all,733,0.3861,0.6291,0.2333,1.0409,0.0147,-0.0126,0.0368,tie
+calibrated,all,all,ens:NBM,733,0.3465,0.6281,0.2186,0.9318,0.0,0.0,0.0,tie
+calibrated,all,all,ens:ECMWF_ENS_MEAN,733,0.3656,0.679,0.2062,1.1392,-0.0124,-0.0372,0.0077,tie
+calibrated,all,all,ens:AIFS_ENS_MEAN,733,0.382,0.671,0.2147,1.161,-0.0039,-0.0326,0.0155,tie
+calibrated,all,all,ens:GEFS_MEAN,733,0.296,0.6846,0.1802,0.9386,-0.0384,-0.0649,-0.0142,loss
+as forecast,dec-mar,12-24 h,pick_run,87,0.1034,0.3077,0.0989,0.1494,-0.1942,-0.3436,-0.1474,loss
+as forecast,dec-mar,12-24 h,pick_tau,87,0.2069,0.3571,0.1856,0.3218,-0.1075,-0.2191,-0.0745,loss
+as forecast,dec-mar,12-24 h,blend_equal,87,0.1724,0.2857,0.1613,0.2414,-0.1318,-0.1663,-0.1,loss
+as forecast,dec-mar,12-24 h,blend_run,87,0.1724,0.2857,0.1613,0.2414,-0.1318,-0.1663,-0.1,loss
+as forecast,dec-mar,12-24 h,blend_tau,87,0.1839,0.2727,0.172,0.2529,-0.1211,-0.1663,-0.075,loss
+as forecast,dec-mar,12-24 h,blend_tau_plus,87,0.1724,0.2857,0.1613,0.2414,-0.1318,-0.1663,-0.1,loss
+as forecast,dec-mar,12-24 h,blend_tau_all,87,0.1839,0.3043,0.1702,0.2644,-0.1229,-0.1683,-0.075,loss
+as forecast,dec-mar,12-24 h,ens:NBM,87,0.3908,0.4603,0.2931,0.7241,0.0,0.0,0.0,tie
+as forecast,dec-mar,12-24 h,ens:ECMWF_ENS_MEAN,87,0.1379,0.2941,0.1304,0.1954,-0.1627,-0.3436,-0.0705,loss
+as forecast,dec-mar,12-24 h,ens:AIFS_ENS_MEAN,87,0.1034,0.3077,0.0989,0.1494,-0.1942,-0.3436,-0.1184,loss
+as forecast,dec-mar,12-24 h,ens:GEFS_MEAN,87,0.2759,0.4783,0.2202,0.5287,-0.0729,-0.16,-0.0278,loss
+calibrated,dec-mar,12-24 h,pick_run,87,0.4598,0.4805,0.3226,0.8851,0.0106,-0.0815,0.0692,tie
+calibrated,dec-mar,12-24 h,pick_tau,87,0.4253,0.5843,0.2662,1.023,-0.0458,-0.1022,-0.0112,loss
+calibrated,dec-mar,12-24 h,blend_equal,87,0.5632,0.5333,0.3427,1.2069,0.0307,-0.044,0.1138,tie
+calibrated,dec-mar,12-24 h,blend_run,87,0.5632,0.5288,0.3451,1.1954,0.0331,-0.044,0.1138,tie
+calibrated,dec-mar,12-24 h,blend_tau,87,0.5747,0.5238,0.3521,1.2069,0.0401,-0.0299,0.1138,tie
+calibrated,dec-mar,12-24 h,blend_tau_plus,87,0.5747,0.5098,0.3597,1.1724,0.0477,-0.044,0.1254,tie
+calibrated,dec-mar,12-24 h,blend_tau_all,87,0.5632,0.5,0.3603,1.1264,0.0483,-0.0299,0.1314,tie
+calibrated,dec-mar,12-24 h,ens:NBM,87,0.4483,0.4935,0.312,0.8851,0.0,0.0,0.0,tie
+calibrated,dec-mar,12-24 h,ens:ECMWF_ENS_MEAN,87,0.4138,0.52,0.2857,0.8621,-0.0263,-0.1111,0.0702,tie
+calibrated,dec-mar,12-24 h,ens:AIFS_ENS_MEAN,87,0.4828,0.5281,0.3134,1.023,0.0014,-0.0753,0.0937,tie
+calibrated,dec-mar,12-24 h,ens:GEFS_MEAN,87,0.4713,0.6019,0.2752,1.1839,-0.0368,-0.1377,0.0167,tie
+as forecast,dec-mar,30-48 h,pick_run,104,0.1154,0.25,0.1111,0.1538,-0.1852,-0.1996,-0.1822,loss
+as forecast,dec-mar,30-48 h,pick_tau,104,0.1635,0.3462,0.1504,0.25,-0.1459,-0.1816,-0.0768,loss
+as forecast,dec-mar,30-48 h,blend_equal,104,0.1635,0.2917,0.1532,0.2308,-0.1431,-0.1917,-0.0871,loss
+as forecast,dec-mar,30-48 h,blend_run,104,0.1635,0.2917,0.1532,0.2308,-0.1431,-0.1917,-0.0871,loss
+as forecast,dec-mar,30-48 h,blend_tau,104,0.1635,0.2917,0.1532,0.2308,-0.1431,-0.1917,-0.0871,loss
+as forecast,dec-mar,30-48 h,blend_tau_plus,104,0.1538,0.2727,0.1455,0.2115,-0.1508,-0.1909,-0.1204,loss
+as forecast,dec-mar,30-48 h,blend_tau_all,104,0.1538,0.3333,0.1429,0.2308,-0.1534,-0.1925,-0.1204,loss
+as forecast,dec-mar,30-48 h,ens:NBM,104,0.3846,0.4366,0.2963,0.6827,0.0,0.0,0.0,tie
+as forecast,dec-mar,30-48 h,ens:ECMWF_ENS_MEAN,104,0.1346,0.3,0.1273,0.1923,-0.169,-0.2538,-0.1238,loss
+as forecast,dec-mar,30-48 h,ens:AIFS_ENS_MEAN,104,0.1058,0.1538,0.1038,0.125,-0.1925,-0.2492,-0.1683,loss
+as forecast,dec-mar,30-48 h,ens:GEFS_MEAN,104,0.1731,0.4545,0.1513,0.3173,-0.145,-0.2581,-0.1084,loss
+calibrated,dec-mar,30-48 h,pick_run,104,0.3942,0.5638,0.2611,0.9038,-0.0322,-0.0811,0.0635,tie
+calibrated,dec-mar,30-48 h,pick_tau,104,0.4423,0.5446,0.2893,0.9712,-0.004,-0.0309,0.0214,tie
+calibrated,dec-mar,30-48 h,blend_equal,104,0.5,0.5439,0.3133,1.0962,0.0199,0.0029,0.0465,win
+calibrated,dec-mar,30-48 h,blend_run,104,0.5,0.5478,0.3114,1.1058,0.018,-0.0108,0.0465,tie
+calibrated,dec-mar,30-48 h,blend_tau,104,0.5192,0.5462,0.3195,1.1442,0.0262,-0.0052,0.065,tie
+calibrated,dec-mar,30-48 h,blend_tau_plus,104,0.4904,0.5565,0.3036,1.1058,0.0102,-0.0353,0.0565,tie
+calibrated,dec-mar,30-48 h,blend_tau_all,104,0.4904,0.5526,0.3054,1.0962,0.0121,-0.0282,0.0514,tie
+calibrated,dec-mar,30-48 h,ens:NBM,104,0.4231,0.5111,0.2933,0.8654,0.0,0.0,0.0,tie
+calibrated,dec-mar,30-48 h,ens:ECMWF_ENS_MEAN,104,0.4231,0.5728,0.2699,0.9904,-0.0234,-0.0281,-0.0139,loss
+calibrated,dec-mar,30-48 h,ens:AIFS_ENS_MEAN,104,0.5096,0.5726,0.3029,1.1923,0.0095,-0.0258,0.0514,tie
+calibrated,dec-mar,30-48 h,ens:GEFS_MEAN,104,0.3462,0.64,0.2143,0.9615,-0.079,-0.1139,-0.0328,loss
+as forecast,dec-mar,60-96 h,pick_run,80,0.0375,0.7,0.0345,0.125,-0.0989,-0.186,0.0667,tie
+as forecast,dec-mar,60-96 h,pick_tau,80,0.1375,0.45,0.1236,0.25,-0.0097,-0.1092,0.2857,tie
+as forecast,dec-mar,60-96 h,blend_equal,80,0.0625,0.5833,0.0575,0.15,-0.0759,-0.1548,0.0667,tie
+as forecast,dec-mar,60-96 h,blend_run,80,0.0625,0.5833,0.0575,0.15,-0.0759,-0.1548,0.0667,tie
+as forecast,dec-mar,60-96 h,blend_tau,80,0.0625,0.5833,0.0575,0.15,-0.0759,-0.1548,0.0667,tie
+as forecast,dec-mar,60-96 h,blend_tau_plus,80,0.0625,0.5455,0.0581,0.1375,-0.0752,-0.1235,0.0,tie
+as forecast,dec-mar,60-96 h,blend_tau_all,80,0.0625,0.5455,0.0581,0.1375,-0.0752,-0.1235,0.0,tie
+as forecast,dec-mar,60-96 h,ens:NBM,80,0.2,0.7143,0.1333,0.7,0.0,0.0,0.0,tie
+as forecast,dec-mar,60-96 h,ens:ECMWF_ENS_MEAN,80,0.05,0.6,0.0465,0.125,-0.0868,-0.1527,0.0,tie
+as forecast,dec-mar,60-96 h,ens:AIFS_ENS_MEAN,80,0.0,1.0,0.0,0.025,-0.1333,-0.186,0.0,tie
+as forecast,dec-mar,60-96 h,ens:GEFS_MEAN,80,0.1,0.6364,0.0851,0.275,-0.0482,-0.1114,0.0625,tie
+calibrated,dec-mar,60-96 h,pick_run,80,0.325,0.6232,0.2114,0.8625,0.0328,-0.0339,0.0833,tie
+calibrated,dec-mar,60-96 h,pick_tau,80,0.4125,0.5823,0.2619,0.9875,0.0833,0.0626,0.1026,win
+calibrated,dec-mar,60-96 h,blend_equal,80,0.425,0.6495,0.2378,1.2125,0.0592,0.0267,0.0926,win
+calibrated,dec-mar,60-96 h,blend_run,80,0.4,0.6559,0.227,1.1625,0.0484,0.0075,0.0742,win
+calibrated,dec-mar,60-96 h,blend_tau,80,0.3875,0.6517,0.2246,1.1125,0.0461,0.0359,0.0556,win
+calibrated,dec-mar,60-96 h,blend_tau_plus,80,0.4,0.6522,0.2286,1.15,0.05,0.0267,0.0656,win
+calibrated,dec-mar,60-96 h,blend_tau_all,80,0.4125,0.6413,0.2374,1.15,0.0588,0.0223,0.082,win
+calibrated,dec-mar,60-96 h,ens:NBM,80,0.3125,0.7059,0.1786,1.0625,0.0,0.0,0.0,tie
+calibrated,dec-mar,60-96 h,ens:ECMWF_ENS_MEAN,80,0.3375,0.6667,0.2015,1.0125,0.0229,-0.0404,0.0724,tie
+calibrated,dec-mar,60-96 h,ens:AIFS_ENS_MEAN,80,0.4125,0.6765,0.2215,1.275,0.0429,-0.0238,0.0714,tie
+calibrated,dec-mar,60-96 h,ens:GEFS_MEAN,80,0.3125,0.7312,0.1689,1.1625,-0.0097,-0.0729,0.0301,tie
+as forecast,dec-mar,108-168 h,pick_run,98,0.0306,0.5,0.0297,0.0612,-0.0822,-0.1129,0.0307,tie
+as forecast,dec-mar,108-168 h,pick_tau,98,0.0408,0.6923,0.0374,0.1327,-0.0745,-0.0927,0.0383,tie
+as forecast,dec-mar,108-168 h,blend_equal,98,0.0612,0.4545,0.0583,0.1122,-0.0536,-0.0702,0.0383,tie
+as forecast,dec-mar,108-168 h,blend_run,98,0.0612,0.4,0.0588,0.102,-0.0531,-0.069,0.0383,tie
+as forecast,dec-mar,108-168 h,blend_tau,98,0.051,0.4444,0.049,0.0918,-0.0629,-0.089,0.0383,tie
+as forecast,dec-mar,108-168 h,blend_tau_plus,98,0.0306,0.25,0.0303,0.0408,-0.0816,-0.0879,-0.0526,loss
+as forecast,dec-mar,108-168 h,blend_tau_all,98,0.0306,0.5,0.0297,0.0612,-0.0822,-0.089,-0.0526,loss
+as forecast,dec-mar,108-168 h,ens:NBM,98,0.1633,0.7377,0.1119,0.6224,0.0,0.0,0.0,tie
+as forecast,dec-mar,108-168 h,ens:ECMWF_ENS_MEAN,98,0.0204,0.6667,0.0196,0.0612,-0.0923,-0.129,-0.0526,loss
+as forecast,dec-mar,108-168 h,ens:AIFS_ENS_MEAN,98,0.0,,0.0,0.0,-0.1119,-0.129,-0.0526,loss
+as forecast,dec-mar,108-168 h,ens:GEFS_MEAN,98,0.0204,0.6667,0.0196,0.0612,-0.0923,-0.1094,-0.0526,loss
+calibrated,dec-mar,108-168 h,pick_run,98,0.2041,0.7753,0.1198,0.9082,0.0024,-0.0191,0.0146,tie
+calibrated,dec-mar,108-168 h,pick_tau,98,0.1837,0.8065,0.104,0.949,-0.0133,-0.0267,0.0143,tie
+calibrated,dec-mar,108-168 h,blend_equal,98,0.3469,0.7554,0.1675,1.4184,0.0501,0.0339,0.0695,win
+calibrated,dec-mar,108-168 h,blend_run,98,0.3469,0.7518,0.1692,1.398,0.0518,0.0339,0.0695,win
+calibrated,dec-mar,108-168 h,blend_tau,98,0.3265,0.7538,0.1633,1.3265,0.0459,0.0344,0.0643,win
+calibrated,dec-mar,108-168 h,blend_tau_plus,98,0.3367,0.7755,0.1557,1.5,0.0383,0.0162,0.0643,win
+calibrated,dec-mar,108-168 h,blend_tau_all,98,0.3265,0.7778,0.1524,1.4694,0.035,0.0162,0.1143,win
+calibrated,dec-mar,108-168 h,ens:NBM,98,0.2551,0.8214,0.1174,1.4286,0.0,0.0,0.0,tie
+calibrated,dec-mar,108-168 h,ens:ECMWF_ENS_MEAN,98,0.2959,0.8314,0.1203,1.7551,0.003,-0.0203,0.058,tie
+calibrated,dec-mar,108-168 h,ens:AIFS_ENS_MEAN,98,0.3469,0.8046,0.1429,1.7755,0.0255,0.0021,0.0475,win
+calibrated,dec-mar,108-168 h,ens:GEFS_MEAN,98,0.2551,0.7863,0.1316,1.1939,0.0142,-0.0471,0.1222,tie
+as forecast,dec-mar,all,pick_run,369,0.0732,0.4,0.0698,0.122,-0.1365,-0.1557,-0.1117,loss
+as forecast,dec-mar,all,pick_tau,369,0.1355,0.4253,0.1232,0.2358,-0.0831,-0.1206,0.0122,tie
+as forecast,dec-mar,all,blend_equal,369,0.1165,0.3676,0.1091,0.1843,-0.0971,-0.1355,-0.0168,loss
+as forecast,dec-mar,all,blend_run,369,0.1165,0.3582,0.1094,0.1816,-0.0968,-0.1355,-0.0168,loss
+as forecast,dec-mar,all,blend_tau,369,0.1165,0.3582,0.1094,0.1816,-0.0968,-0.1355,-0.0168,loss
+as forecast,dec-mar,all,blend_tau_plus,369,0.1057,0.3276,0.1005,0.1572,-0.1057,-0.1349,-0.0527,loss
+as forecast,dec-mar,all,blend_tau_all,369,0.1084,0.375,0.1018,0.1734,-0.1044,-0.1358,-0.0527,loss
+as forecast,dec-mar,all,ens:NBM,369,0.2873,0.5777,0.2062,0.6802,0.0,0.0,0.0,tie
+as forecast,dec-mar,all,ens:ECMWF_ENS_MEAN,369,0.0867,0.3962,0.0821,0.1436,-0.1242,-0.1566,-0.1083,loss
+as forecast,dec-mar,all,ens:AIFS_ENS_MEAN,369,0.0542,0.2857,0.0531,0.0759,-0.1532,-0.163,-0.1462,loss
+as forecast,dec-mar,all,ens:GEFS_MEAN,369,0.1409,0.514,0.1226,0.29,-0.0836,-0.091,-0.071,loss
+calibrated,dec-mar,all,pick_run,369,0.3442,0.614,0.2224,0.8916,0.0106,-0.0206,0.0466,tie
+calibrated,dec-mar,all,pick_tau,369,0.3631,0.6298,0.2245,0.981,0.0127,-0.0035,0.0493,tie
+calibrated,dec-mar,all,blend_equal,369,0.458,0.6286,0.258,1.2331,0.0462,0.034,0.0606,win
+calibrated,dec-mar,all,blend_run,369,0.4526,0.6281,0.2565,1.2168,0.0447,0.0326,0.0606,win
+calibrated,dec-mar,all,blend_tau,369,0.4526,0.623,0.2589,1.2005,0.0471,0.0385,0.0578,win
+calibrated,dec-mar,all,blend_tau_plus,369,0.4499,0.636,0.2519,1.2358,0.0401,0.0249,0.055,win
+calibrated,dec-mar,all,blend_tau_all,369,0.4472,0.6317,0.2531,1.2141,0.0413,0.0201,0.0721,win
+calibrated,dec-mar,all,ens:NBM,369,0.3604,0.6607,0.2118,1.0623,0.0,0.0,0.0,tie
+calibrated,dec-mar,all,ens:ECMWF_ENS_MEAN,369,0.3686,0.6845,0.2048,1.168,-0.007,-0.0288,0.0147,tie
+calibrated,dec-mar,all,ens:AIFS_ENS_MEAN,369,0.439,0.6687,0.2328,1.3252,0.021,0.0078,0.0364,win
+calibrated,dec-mar,all,ens:GEFS_MEAN,369,0.3442,0.6925,0.1939,1.1192,-0.0179,-0.0451,0.0053,tie

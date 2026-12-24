@@ -1,0 +1,59 @@
+{
+ "test": "full",
+ "singles": [
+  "GFS",
+  "ECMWF_IFS",
+  "ECMWF_AIFS",
+  "HRRR",
+  "CMC_GDPS",
+  "DWD_ICON_GLOBAL",
+  "UKMO_GLOBAL",
+  "JMA_GSM",
+  "MF_ARPEGE_WORLD"
+ ],
+ "start": "2026-09-22",
+ "score": "2026-11-01",
+ "end": "2026-12-20",
+ "temperature_2m": {
+  "cases": 33034,
+  "with_obs": 38761,
+  "inits": 42,
+  "sites": 52,
+  "reaches": {
+   "GFS": 168,
+   "ECMWF_IFS": 168,
+   "ECMWF_AIFS": 168,
+   "HRRR": 48,
+   "CMC_GDPS": 168,
+   "DWD_ICON_GLOBAL": 168,
+   "UKMO_GLOBAL": 168,
+   "JMA_GSM": 168,
+   "MF_ARPEGE_WORLD": 96,
+   "GEFS_MEAN": 168,
+   "ECMWF_ENS_MEAN": 168,
+   "AIFS_ENS_MEAN": 168,
+   "NBM": 168
+  }
+ },
+ "wind_speed_10m": {
+  "cases": 32853,
+  "with_obs": 38553,
+  "inits": 42,
+  "sites": 52,
+  "reaches": {
+   "GFS": 168,
+   "ECMWF_IFS": 168,
+   "ECMWF_AIFS": 168,
+   "HRRR": 48,
+   "CMC_GDPS": 168,
+   "DWD_ICON_GLOBAL": 168,
+   "UKMO_GLOBAL": 168,
+   "JMA_GSM": 168,
+   "MF_ARPEGE_WORLD": 96,
+   "GEFS_MEAN": 168,
+   "ECMWF_ENS_MEAN": 168,
+   "AIFS_ENS_MEAN": 168,
+   "NBM": 168
+  }
+ }
+}

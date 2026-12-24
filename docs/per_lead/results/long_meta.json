@@ -1,0 +1,44 @@
+{
+ "test": "long",
+ "singles": [
+  "GFS",
+  "ECMWF_IFS",
+  "ECMWF_AIFS",
+  "HRRR"
+ ],
+ "start": "2025-07-15",
+ "score": "2025-09-15",
+ "end": "2026-12-20",
+ "temperature_2m": {
+  "cases": 395327,
+  "with_obs": 395327,
+  "inits": 462,
+  "sites": 52,
+  "reaches": {
+   "GFS": 168,
+   "ECMWF_IFS": 168,
+   "ECMWF_AIFS": 168,
+   "HRRR": 48,
+   "GEFS_MEAN": 168,
+   "ECMWF_ENS_MEAN": 168,
+   "AIFS_ENS_MEAN": 168,
+   "NBM": 168
+  }
+ },
+ "wind_speed_10m": {
+  "cases": 394428,
+  "with_obs": 394428,
+  "inits": 462,
+  "sites": 52,
+  "reaches": {
+   "GFS": 168,
+   "ECMWF_IFS": 168,
+   "ECMWF_AIFS": 168,
+   "HRRR": 48,
+   "GEFS_MEAN": 168,
+   "ECMWF_ENS_MEAN": 168,
+   "AIFS_ENS_MEAN": 168,
+   "NBM": 168
+  }
+ }
+}

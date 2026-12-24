@@ -1,0 +1,1849 @@
+variable,season,scope,ours,opponent,n,mae,mae_opponent,gain_pct,lo,hi,verdict
+temperature_2m,all,12,pick_tau,pick_run,23436,1.1634,1.1968,2.7924,2.0204,3.561,win
+temperature_2m,all,18,pick_tau,pick_run,23119,1.0607,1.0793,1.7208,0.9052,2.615,win
+temperature_2m,all,24,pick_tau,pick_run,23373,1.0704,1.0795,0.8468,0.1872,1.5396,win
+temperature_2m,all,30,pick_tau,pick_run,23294,1.1703,1.1716,0.1099,-0.5087,0.715,tie
+temperature_2m,all,36,pick_tau,pick_run,23430,1.244,1.2557,0.9261,0.3571,1.4577,win
+temperature_2m,all,42,pick_tau,pick_run,23148,1.1656,1.1709,0.454,-0.0674,0.9769,tie
+temperature_2m,all,48,pick_tau,pick_run,23321,1.1772,1.1791,0.1592,-0.2684,0.6073,tie
+temperature_2m,all,60,pick_tau,pick_run,23378,1.3303,1.3306,0.0166,-0.3041,0.3514,tie
+temperature_2m,all,72,pick_tau,pick_run,23270,1.2816,1.28,-0.1254,-0.4118,0.1447,tie
+temperature_2m,all,84,pick_tau,pick_run,23326,1.4255,1.4198,-0.4023,-0.8749,-0.0373,loss
+temperature_2m,all,96,pick_tau,pick_run,23218,1.4336,1.4274,-0.4345,-0.709,-0.1594,loss
+temperature_2m,all,108,pick_tau,pick_run,23274,1.5792,1.569,-0.6511,-1.1893,-0.1843,loss
+temperature_2m,all,120,pick_tau,pick_run,23166,1.6509,1.6392,-0.7136,-1.168,-0.298,loss
+temperature_2m,all,132,pick_tau,pick_run,23223,1.7894,1.7745,-0.8379,-1.3586,-0.3913,loss
+temperature_2m,all,144,pick_tau,pick_run,23115,1.9606,1.9418,-0.9655,-1.6488,-0.3738,loss
+temperature_2m,all,156,pick_tau,pick_run,23172,2.0697,2.0492,-0.9982,-1.8694,-0.2608,loss
+temperature_2m,all,168,pick_tau,pick_run,23064,2.296,2.268,-1.2309,-2.0331,-0.5103,loss
+temperature_2m,all,12-24 h,pick_tau,pick_run,69928,1.0984,1.1188,1.8231,1.332,2.3492,win
+temperature_2m,all,30-48 h,pick_tau,pick_run,93193,1.1894,1.1944,0.4216,0.0424,0.8053,win
+temperature_2m,all,60-96 h,pick_tau,pick_run,93192,1.3677,1.3644,-0.2433,-0.4591,-0.0415,loss
+temperature_2m,all,108-168 h,pick_tau,pick_run,139014,1.8904,1.8731,-0.9237,-1.3859,-0.5336,loss
+temperature_2m,all,all,pick_tau,pick_run,395327,1.4618,1.4598,-0.1419,-0.4021,0.1106,tie
+temperature_2m,all,12,blend_tau,pick_tau,23436,1.1676,1.1634,-0.3573,-1.272,0.5203,tie
+temperature_2m,all,18,blend_tau,pick_tau,23119,1.0253,1.0607,3.3424,2.318,4.297,win
+temperature_2m,all,24,blend_tau,pick_tau,23373,1.0337,1.0704,3.4285,2.4157,4.4226,win
+temperature_2m,all,30,blend_tau,pick_tau,23294,1.1683,1.1703,0.1732,-0.9001,1.1729,tie
+temperature_2m,all,36,blend_tau,pick_tau,23430,1.2633,1.244,-1.5517,-2.3875,-0.6436,loss
+temperature_2m,all,42,blend_tau,pick_tau,23148,1.1631,1.1656,0.2173,-0.9949,1.3121,tie
+temperature_2m,all,48,blend_tau,pick_tau,23321,1.1532,1.1772,2.0438,0.7988,3.2589,win
+temperature_2m,all,60,blend_tau,pick_tau,23378,1.3689,1.3303,-2.9016,-3.6674,-2.1291,loss
+temperature_2m,all,72,blend_tau,pick_tau,23270,1.2873,1.2816,-0.4438,-1.7911,0.8461,tie
+temperature_2m,all,84,blend_tau,pick_tau,23326,1.4455,1.4255,-1.3991,-2.5598,-0.3205,loss
+temperature_2m,all,96,blend_tau,pick_tau,23218,1.4242,1.4336,0.6578,-0.6696,2.0013,tie
+temperature_2m,all,108,blend_tau,pick_tau,23274,1.5804,1.5792,-0.0727,-1.0386,0.8945,tie
+temperature_2m,all,120,blend_tau,pick_tau,23166,1.6356,1.6509,0.9274,-0.4496,2.2864,tie
+temperature_2m,all,132,blend_tau,pick_tau,23223,1.7653,1.7894,1.3488,-0.0234,2.5991,tie
+temperature_2m,all,144,blend_tau,pick_tau,23115,1.915,1.9606,2.3237,0.4961,4.0886,win
+temperature_2m,all,156,blend_tau,pick_tau,23172,1.9912,2.0697,3.7921,2.1837,5.4184,win
+temperature_2m,all,168,blend_tau,pick_tau,23064,2.2057,2.296,3.9295,2.2985,5.6752,win
+temperature_2m,all,12-24 h,blend_tau,pick_tau,69928,1.0758,1.0984,2.0571,1.4459,2.6221,win
+temperature_2m,all,30-48 h,blend_tau,pick_tau,93193,1.1871,1.1894,0.1937,-0.4918,0.8866,tie
+temperature_2m,all,60-96 h,blend_tau,pick_tau,93192,1.3815,1.3677,-1.005,-1.8757,-0.1444,loss
+temperature_2m,all,108-168 h,blend_tau,pick_tau,139014,1.8483,1.8904,2.2227,1.14,3.3001,win
+temperature_2m,all,all,blend_tau,pick_tau,395327,1.4458,1.4618,1.0996,0.4289,1.7346,win
+temperature_2m,all,12,blend_tau,pick_run,23436,1.1676,1.1968,2.4451,1.5245,3.2475,win
+temperature_2m,all,18,blend_tau,pick_run,23119,1.0253,1.0793,5.0057,3.9423,5.9536,win
+temperature_2m,all,24,blend_tau,pick_run,23373,1.0337,1.0795,4.2463,3.3157,5.1595,win
+temperature_2m,all,30,blend_tau,pick_run,23294,1.1683,1.1716,0.2829,-0.7463,1.3595,tie
+temperature_2m,all,36,blend_tau,pick_run,23430,1.2633,1.2557,-0.6112,-1.3947,0.2305,tie
+temperature_2m,all,42,blend_tau,pick_run,23148,1.1631,1.1709,0.6704,-0.5873,1.8022,tie
+temperature_2m,all,48,blend_tau,pick_run,23321,1.1532,1.1791,2.1998,0.9328,3.4343,win
+temperature_2m,all,60,blend_tau,pick_run,23378,1.3689,1.3306,-2.8845,-3.8157,-2.0488,loss
+temperature_2m,all,72,blend_tau,pick_run,23270,1.2873,1.28,-0.5697,-1.9617,0.7397,tie
+temperature_2m,all,84,blend_tau,pick_run,23326,1.4455,1.4198,-1.8069,-3.0793,-0.4893,loss
+temperature_2m,all,96,blend_tau,pick_run,23218,1.4242,1.4274,0.2261,-1.1883,1.6029,tie
+temperature_2m,all,108,blend_tau,pick_run,23274,1.5804,1.569,-0.7242,-1.9809,0.53,tie
+temperature_2m,all,120,blend_tau,pick_run,23166,1.6356,1.6392,0.2204,-1.1441,1.6861,tie
+temperature_2m,all,132,blend_tau,pick_run,23223,1.7653,1.7745,0.5222,-1.0103,1.9607,tie
+temperature_2m,all,144,blend_tau,pick_run,23115,1.915,1.9418,1.3807,-0.6798,3.4384,tie
+temperature_2m,all,156,blend_tau,pick_run,23172,1.9912,2.0492,2.8318,0.9452,4.5823,win
+temperature_2m,all,168,blend_tau,pick_run,23064,2.2057,2.268,2.747,0.8738,4.7394,win
+temperature_2m,all,12-24 h,blend_tau,pick_run,69928,1.0758,1.1188,3.8427,3.2006,4.4136,win
+temperature_2m,all,30-48 h,blend_tau,pick_run,93193,1.1871,1.1944,0.6145,-0.1533,1.338,tie
+temperature_2m,all,60-96 h,blend_tau,pick_run,93192,1.3815,1.3644,-1.2508,-2.1778,-0.3235,loss
+temperature_2m,all,108-168 h,blend_tau,pick_run,139014,1.8483,1.8731,1.3195,0.013,2.5472,win
+temperature_2m,all,all,blend_tau,pick_run,395327,1.4458,1.4598,0.9592,0.1548,1.6382,win
+temperature_2m,all,12,blend_tau,blend_run,23436,1.1676,1.1803,1.0793,0.9262,1.2318,win
+temperature_2m,all,18,blend_tau,blend_run,23119,1.0253,1.0296,0.4168,0.3062,0.5285,win
+temperature_2m,all,24,blend_tau,blend_run,23373,1.0337,1.0373,0.3451,0.2155,0.4759,win
+temperature_2m,all,30,blend_tau,blend_run,23294,1.1683,1.1716,0.2813,0.1884,0.3689,win
+temperature_2m,all,36,blend_tau,blend_run,23430,1.2633,1.2705,0.5625,0.4786,0.642,win
+temperature_2m,all,42,blend_tau,blend_run,23148,1.1631,1.1699,0.5814,0.4546,0.7052,win
+temperature_2m,all,48,blend_tau,blend_run,23321,1.1532,1.1585,0.4607,0.3308,0.5916,win
+temperature_2m,all,60,blend_tau,blend_run,23378,1.3689,1.3742,0.3832,0.3077,0.4554,win
+temperature_2m,all,72,blend_tau,blend_run,23270,1.2873,1.2919,0.3587,0.2127,0.5248,win
+temperature_2m,all,84,blend_tau,blend_run,23326,1.4455,1.4488,0.2296,0.1451,0.3165,win
+temperature_2m,all,96,blend_tau,blend_run,23218,1.4242,1.4273,0.2235,0.0626,0.3796,win
+temperature_2m,all,108,blend_tau,blend_run,23274,1.5804,1.581,0.0391,-0.0675,0.145,tie
+temperature_2m,all,120,blend_tau,blend_run,23166,1.6356,1.6376,0.1197,-0.0532,0.2897,tie
+temperature_2m,all,132,blend_tau,blend_run,23223,1.7653,1.765,-0.0168,-0.1716,0.1358,tie
+temperature_2m,all,144,blend_tau,blend_run,23115,1.915,1.9143,-0.0352,-0.2182,0.1479,tie
+temperature_2m,all,156,blend_tau,blend_run,23172,1.9912,1.9867,-0.2248,-0.399,-0.0564,loss
+temperature_2m,all,168,blend_tau,blend_run,23064,2.2057,2.1963,-0.4272,-0.6635,-0.2085,loss
+temperature_2m,all,12-24 h,blend_tau,blend_run,69928,1.0758,1.0827,0.6359,0.5711,0.7052,win
+temperature_2m,all,30-48 h,blend_tau,blend_run,93193,1.1871,1.1927,0.4733,0.4226,0.5242,win
+temperature_2m,all,60-96 h,blend_tau,blend_run,93192,1.3815,1.3856,0.2963,0.2214,0.3737,win
+temperature_2m,all,108-168 h,blend_tau,blend_run,139014,1.8483,1.8463,-0.1101,-0.202,-0.0197,loss
+temperature_2m,all,all,blend_tau,blend_run,395327,1.4458,1.4486,0.1934,0.1384,0.2503,win
+temperature_2m,all,12,blend_tau,blend_equal,23436,1.1676,1.2053,3.1276,2.894,3.3812,win
+temperature_2m,all,18,blend_tau,blend_equal,23119,1.0253,1.0479,2.163,1.9504,2.3843,win
+temperature_2m,all,24,blend_tau,blend_equal,23373,1.0337,1.0552,2.0406,1.7773,2.32,win
+temperature_2m,all,30,blend_tau,blend_equal,23294,1.1683,1.1937,2.1308,1.9388,2.324,win
+temperature_2m,all,36,blend_tau,blend_equal,23430,1.2633,1.3001,2.8275,2.6267,3.0267,win
+temperature_2m,all,42,blend_tau,blend_equal,23148,1.1631,1.1985,2.9567,2.7005,3.213,win
+temperature_2m,all,48,blend_tau,blend_equal,23321,1.1532,1.1828,2.5082,2.1621,2.8511,win
+temperature_2m,all,60,blend_tau,blend_equal,23378,1.3689,1.4119,3.0392,2.8095,3.2646,win
+temperature_2m,all,72,blend_tau,blend_equal,23270,1.2873,1.3245,2.8095,2.4039,3.2272,win
+temperature_2m,all,84,blend_tau,blend_equal,23326,1.4455,1.4872,2.8078,2.5499,3.0588,win
+temperature_2m,all,96,blend_tau,blend_equal,23218,1.4242,1.4616,2.5602,2.2044,2.9227,win
+temperature_2m,all,108,blend_tau,blend_equal,23274,1.5804,1.6172,2.278,2.0457,2.5122,win
+temperature_2m,all,120,blend_tau,blend_equal,23166,1.6356,1.6753,2.3687,2.0351,2.6925,win
+temperature_2m,all,132,blend_tau,blend_equal,23223,1.7653,1.8013,1.9979,1.7035,2.307,win
+temperature_2m,all,144,blend_tau,blend_equal,23115,1.915,1.9542,2.0044,1.5871,2.4375,win
+temperature_2m,all,156,blend_tau,blend_equal,23172,1.9912,2.018,1.3266,1.0454,1.6258,win
+temperature_2m,all,168,blend_tau,blend_equal,23064,2.2057,2.2411,1.5789,1.1971,1.9399,win
+temperature_2m,all,12-24 h,blend_tau,blend_equal,69928,1.0758,1.1031,2.4771,2.3156,2.6521,win
+temperature_2m,all,30-48 h,blend_tau,blend_equal,93193,1.1871,1.2189,2.611,2.4268,2.7911,win
+temperature_2m,all,60-96 h,blend_tau,blend_equal,93192,1.3815,1.4213,2.8024,2.576,3.0587,win
+temperature_2m,all,108-168 h,blend_tau,blend_equal,139014,1.8483,1.884,1.8917,1.6766,2.1069,win
+temperature_2m,all,all,blend_tau,blend_equal,395327,1.4458,1.48,2.3147,2.1736,2.4744,win
+temperature_2m,all,12,pick_tau,ens:NBM,23436,1.1634,1.1531,-0.8924,-3.4363,1.7951,tie
+temperature_2m,all,18,pick_tau,ens:NBM,23119,1.0607,1.0896,2.6528,0.5851,4.7959,win
+temperature_2m,all,24,pick_tau,ens:NBM,23373,1.0704,1.1267,4.9946,3.4091,6.6785,win
+temperature_2m,all,30,pick_tau,ens:NBM,23294,1.1703,1.1836,1.1226,-0.3662,2.6069,tie
+temperature_2m,all,36,pick_tau,ens:NBM,23430,1.244,1.2888,3.4705,2.0164,4.8576,win
+temperature_2m,all,42,pick_tau,ens:NBM,23148,1.1656,1.2636,7.7583,6.4156,9.4208,win
+temperature_2m,all,48,pick_tau,ens:NBM,23321,1.1772,1.2783,7.9083,6.382,9.4848,win
+temperature_2m,all,60,pick_tau,ens:NBM,23378,1.3303,1.3893,4.2454,2.8946,5.6587,win
+temperature_2m,all,72,pick_tau,ens:NBM,23270,1.2816,1.4333,10.5829,8.9053,12.3386,win
+temperature_2m,all,84,pick_tau,ens:NBM,23326,1.4255,1.5313,6.9089,5.0959,8.6178,win
+temperature_2m,all,96,pick_tau,ens:NBM,23218,1.4336,1.631,12.1055,10.0744,14.0371,win
+temperature_2m,all,108,pick_tau,ens:NBM,23274,1.5792,1.6946,6.807,4.7253,8.8012,win
+temperature_2m,all,120,pick_tau,ens:NBM,23166,1.6509,1.873,11.8561,9.5771,13.9036,win
+temperature_2m,all,132,pick_tau,ens:NBM,23223,1.7894,1.9223,6.9111,4.2902,9.5572,win
+temperature_2m,all,144,pick_tau,ens:NBM,23115,1.9606,2.1577,9.1373,6.6222,11.5426,win
+temperature_2m,all,156,pick_tau,ens:NBM,23172,2.0697,2.1322,2.932,0.2236,5.4941,win
+temperature_2m,all,168,pick_tau,ens:NBM,23064,2.296,2.4466,6.1593,3.6523,8.5262,win
+temperature_2m,all,12-24 h,pick_tau,ens:NBM,69928,1.0984,1.1233,2.2181,0.4921,4.0154,win
+temperature_2m,all,30-48 h,pick_tau,ens:NBM,93193,1.1894,1.2536,5.1224,4.0525,6.2093,win
+temperature_2m,all,60-96 h,pick_tau,ens:NBM,93192,1.3677,1.4961,8.5788,7.3808,9.785,win
+temperature_2m,all,108-168 h,pick_tau,ens:NBM,139014,1.8904,2.0371,7.2023,5.2624,8.9706,win
+temperature_2m,all,all,pick_tau,ens:NBM,395327,1.4618,1.5632,6.4861,5.1946,7.822,win
+temperature_2m,all,12,pick_tau,ens:ECMWF_ENS_MEAN,23436,1.1634,1.3193,11.8153,10.6821,12.928,win
+temperature_2m,all,18,pick_tau,ens:ECMWF_ENS_MEAN,23119,1.0607,1.1876,10.6862,9.0318,12.2677,win
+temperature_2m,all,24,pick_tau,ens:ECMWF_ENS_MEAN,23373,1.0704,1.2265,12.7292,11.073,14.387,win
+temperature_2m,all,30,pick_tau,ens:ECMWF_ENS_MEAN,23294,1.1703,1.32,11.3388,10.1726,12.4728,win
+temperature_2m,all,36,pick_tau,ens:ECMWF_ENS_MEAN,23430,1.244,1.418,12.2673,11.1486,13.3667,win
+temperature_2m,all,42,pick_tau,ens:ECMWF_ENS_MEAN,23148,1.1656,1.3574,14.1333,12.4604,15.7908,win
+temperature_2m,all,48,pick_tau,ens:ECMWF_ENS_MEAN,23321,1.1772,1.3659,13.8108,11.9331,15.731,win
+temperature_2m,all,60,pick_tau,ens:ECMWF_ENS_MEAN,23378,1.3303,1.5023,11.4436,10.3111,12.6514,win
+temperature_2m,all,72,pick_tau,ens:ECMWF_ENS_MEAN,23270,1.2816,1.4911,14.0502,12.0104,16.1344,win
+temperature_2m,all,84,pick_tau,ens:ECMWF_ENS_MEAN,23326,1.4255,1.5869,10.1675,8.679,11.5977,win
+temperature_2m,all,96,pick_tau,ens:ECMWF_ENS_MEAN,23218,1.4336,1.6314,12.1281,10.0957,13.9039,win
+temperature_2m,all,108,pick_tau,ens:ECMWF_ENS_MEAN,23274,1.5792,1.7152,7.9243,6.5404,9.3001,win
+temperature_2m,all,120,pick_tau,ens:ECMWF_ENS_MEAN,23166,1.6509,1.8277,9.6739,7.3856,11.8684,win
+temperature_2m,all,132,pick_tau,ens:ECMWF_ENS_MEAN,23223,1.7894,1.9003,5.8368,3.61,7.9795,win
+temperature_2m,all,144,pick_tau,ens:ECMWF_ENS_MEAN,23115,1.9606,2.0854,5.9858,3.3241,8.4618,win
+temperature_2m,all,156,pick_tau,ens:ECMWF_ENS_MEAN,23172,2.0697,2.1018,1.5286,-0.7595,3.7812,tie
+temperature_2m,all,168,pick_tau,ens:ECMWF_ENS_MEAN,23064,2.296,2.3347,1.6607,-1.0268,4.098,tie
+temperature_2m,all,12-24 h,pick_tau,ens:ECMWF_ENS_MEAN,69928,1.0984,1.2448,11.7602,10.7473,12.7409,win
+temperature_2m,all,30-48 h,pick_tau,ens:ECMWF_ENS_MEAN,93193,1.1894,1.3654,12.8901,11.7351,14.0011,win
+temperature_2m,all,60-96 h,pick_tau,ens:ECMWF_ENS_MEAN,93192,1.3677,1.5528,11.9214,10.6741,13.1777,win
+temperature_2m,all,108-168 h,pick_tau,ens:ECMWF_ENS_MEAN,139014,1.8904,1.9937,5.1811,3.4316,6.8136,win
+temperature_2m,all,all,pick_tau,ens:ECMWF_ENS_MEAN,395327,1.4618,1.6092,9.1566,8.1239,10.1974,win
+temperature_2m,all,12,pick_tau,ens:AIFS_ENS_MEAN,23436,1.1634,1.1994,2.9999,2.1058,3.8433,win
+temperature_2m,all,18,pick_tau,ens:AIFS_ENS_MEAN,23119,1.0607,1.094,3.0417,1.9579,4.0938,win
+temperature_2m,all,24,pick_tau,ens:AIFS_ENS_MEAN,23373,1.0704,1.1046,3.098,2.0606,4.2375,win
+temperature_2m,all,30,pick_tau,ens:AIFS_ENS_MEAN,23294,1.1703,1.1855,1.2847,0.5252,2.042,win
+temperature_2m,all,36,pick_tau,ens:AIFS_ENS_MEAN,23430,1.244,1.2614,1.3789,0.6446,2.0763,win
+temperature_2m,all,42,pick_tau,ens:AIFS_ENS_MEAN,23148,1.1656,1.1793,1.1657,0.267,2.0651,win
+temperature_2m,all,48,pick_tau,ens:AIFS_ENS_MEAN,23321,1.1772,1.1883,0.9288,-0.1167,1.8676,tie
+temperature_2m,all,60,pick_tau,ens:AIFS_ENS_MEAN,23378,1.3303,1.3304,0.0072,-0.7918,0.818,tie
+temperature_2m,all,72,pick_tau,ens:AIFS_ENS_MEAN,23270,1.2816,1.2914,0.7586,-0.4309,1.9333,tie
+temperature_2m,all,84,pick_tau,ens:AIFS_ENS_MEAN,23326,1.4255,1.4231,-0.1689,-1.2759,0.8901,tie
+temperature_2m,all,96,pick_tau,ens:AIFS_ENS_MEAN,23218,1.4336,1.4307,-0.2008,-1.4625,1.1224,tie
+temperature_2m,all,108,pick_tau,ens:AIFS_ENS_MEAN,23274,1.5792,1.5662,-0.8318,-1.935,0.2571,tie
+temperature_2m,all,120,pick_tau,ens:AIFS_ENS_MEAN,23166,1.6509,1.6432,-0.4705,-2.0997,1.1043,tie
+temperature_2m,all,132,pick_tau,ens:AIFS_ENS_MEAN,23223,1.7894,1.7608,-1.6238,-3.2114,-0.0762,loss
+temperature_2m,all,144,pick_tau,ens:AIFS_ENS_MEAN,23115,1.9606,1.9016,-3.0992,-5.3144,-0.8915,loss
+temperature_2m,all,156,pick_tau,ens:AIFS_ENS_MEAN,23172,2.0697,1.9719,-4.9568,-7.0016,-3.1397,loss
+temperature_2m,all,168,pick_tau,ens:AIFS_ENS_MEAN,23064,2.296,2.1619,-6.203,-8.5257,-4.0568,loss
+temperature_2m,all,12-24 h,pick_tau,ens:AIFS_ENS_MEAN,69928,1.0984,1.1329,3.0452,2.4833,3.6554,win
+temperature_2m,all,30-48 h,pick_tau,ens:AIFS_ENS_MEAN,93193,1.1894,1.2038,1.1926,0.6339,1.738,win
+temperature_2m,all,60-96 h,pick_tau,ens:AIFS_ENS_MEAN,93192,1.3677,1.3689,0.0842,-0.7026,0.869,tie
+temperature_2m,all,108-168 h,pick_tau,ens:AIFS_ENS_MEAN,139014,1.8904,1.8338,-3.0858,-4.4239,-1.6833,loss
+temperature_2m,all,all,pick_tau,ens:AIFS_ENS_MEAN,395327,1.4618,1.4517,-0.6985,-1.4107,0.046,tie
+temperature_2m,all,12,pick_tau,ens:GEFS_MEAN,23436,1.1634,1.5562,25.2421,23.8277,26.5848,win
+temperature_2m,all,18,pick_tau,ens:GEFS_MEAN,23119,1.0607,1.382,23.2476,21.8852,24.5727,win
+temperature_2m,all,24,pick_tau,ens:GEFS_MEAN,23373,1.0704,1.3456,20.453,18.8831,22.0548,win
+temperature_2m,all,30,pick_tau,ens:GEFS_MEAN,23294,1.1703,1.4713,20.4581,19.0254,21.9216,win
+temperature_2m,all,36,pick_tau,ens:GEFS_MEAN,23430,1.244,1.6396,24.127,22.9261,25.2392,win
+temperature_2m,all,42,pick_tau,ens:GEFS_MEAN,23148,1.1656,1.5362,24.127,22.669,25.5673,win
+temperature_2m,all,48,pick_tau,ens:GEFS_MEAN,23321,1.1772,1.4744,20.1568,18.5685,21.7632,win
+temperature_2m,all,60,pick_tau,ens:GEFS_MEAN,23378,1.3303,1.7193,22.6251,21.4387,23.8595,win
+temperature_2m,all,72,pick_tau,ens:GEFS_MEAN,23270,1.2816,1.6133,20.557,18.7955,22.3582,win
+temperature_2m,all,84,pick_tau,ens:GEFS_MEAN,23326,1.4255,1.8187,21.6167,20.188,23.0168,win
+temperature_2m,all,96,pick_tau,ens:GEFS_MEAN,23218,1.4336,1.7851,19.6937,17.6894,21.7488,win
+temperature_2m,all,108,pick_tau,ens:GEFS_MEAN,23274,1.5792,1.9597,19.4131,17.7874,21.0821,win
+temperature_2m,all,120,pick_tau,ens:GEFS_MEAN,23166,1.6509,2.022,18.351,16.1787,20.4468,win
+temperature_2m,all,132,pick_tau,ens:GEFS_MEAN,23223,1.7894,2.1489,16.7297,14.4837,18.9587,win
+temperature_2m,all,144,pick_tau,ens:GEFS_MEAN,23115,1.9606,2.2743,13.7936,10.7513,16.8891,win
+temperature_2m,all,156,pick_tau,ens:GEFS_MEAN,23172,2.0697,2.3312,11.2165,8.5517,13.829,win
+temperature_2m,all,168,pick_tau,ens:GEFS_MEAN,23064,2.296,2.5327,9.3489,6.3699,11.9918,win
+temperature_2m,all,12-24 h,pick_tau,ens:GEFS_MEAN,69928,1.0984,1.4282,23.0959,22.1386,24.0649,win
+temperature_2m,all,30-48 h,pick_tau,ens:GEFS_MEAN,93193,1.1894,1.5305,22.2883,21.2399,23.3055,win
+temperature_2m,all,60-96 h,pick_tau,ens:GEFS_MEAN,93192,1.3677,1.7341,21.1281,19.9857,22.3438,win
+temperature_2m,all,108-168 h,pick_tau,ens:GEFS_MEAN,139014,1.8904,2.211,14.5011,12.599,16.3659,win
+temperature_2m,all,all,pick_tau,ens:GEFS_MEAN,395327,1.4618,1.7997,18.7741,17.7837,19.8675,win
+temperature_2m,all,12,blend_tau,ens:NBM,23436,1.1676,1.1531,-1.2529,-3.6164,1.3686,tie
+temperature_2m,all,18,blend_tau,ens:NBM,23119,1.0253,1.0896,5.9065,4.0349,7.7997,win
+temperature_2m,all,24,blend_tau,ens:NBM,23373,1.0337,1.1267,8.2519,6.8718,9.7642,win
+temperature_2m,all,30,blend_tau,ens:NBM,23294,1.1683,1.1836,1.2938,-0.0441,2.6519,tie
+temperature_2m,all,36,blend_tau,ens:NBM,23430,1.2633,1.2888,1.9727,0.6312,3.4335,win
+temperature_2m,all,42,blend_tau,ens:NBM,23148,1.1631,1.2636,7.9587,6.6929,9.2309,win
+temperature_2m,all,48,blend_tau,ens:NBM,23321,1.1532,1.2783,9.7905,8.448,11.2439,win
+temperature_2m,all,60,blend_tau,ens:NBM,23378,1.3689,1.3893,1.467,0.1336,2.8553,win
+temperature_2m,all,72,blend_tau,ens:NBM,23270,1.2873,1.4333,10.1861,8.8691,11.5795,win
+temperature_2m,all,84,blend_tau,ens:NBM,23326,1.4455,1.5313,5.6065,4.1756,7.0512,win
+temperature_2m,all,96,blend_tau,ens:NBM,23218,1.4242,1.631,12.6837,11.3223,14.0626,win
+temperature_2m,all,108,blend_tau,ens:NBM,23274,1.5804,1.6946,6.7393,5.197,8.3232,win
+temperature_2m,all,120,blend_tau,ens:NBM,23166,1.6356,1.873,12.6735,11.0212,14.2298,win
+temperature_2m,all,132,blend_tau,ens:NBM,23223,1.7653,1.9223,8.1667,6.3897,9.8858,win
+temperature_2m,all,144,blend_tau,ens:NBM,23115,1.915,2.1577,11.2487,9.5218,12.7646,win
+temperature_2m,all,156,blend_tau,ens:NBM,23172,1.9912,2.1322,6.613,5.1277,8.0346,win
+temperature_2m,all,168,blend_tau,ens:NBM,23064,2.2057,2.4466,9.8468,8.292,11.4227,win
+temperature_2m,all,12-24 h,blend_tau,ens:NBM,69928,1.0758,1.1233,4.2296,2.5409,6.03,win
+temperature_2m,all,30-48 h,blend_tau,ens:NBM,93193,1.1871,1.2536,5.3061,4.2078,6.4297,win
+temperature_2m,all,60-96 h,blend_tau,ens:NBM,93192,1.3815,1.4961,7.66,6.5801,8.7172,win
+temperature_2m,all,108-168 h,blend_tau,ens:NBM,139014,1.8483,2.0371,9.265,8.0237,10.4439,win
+temperature_2m,all,all,blend_tau,ens:NBM,395327,1.4458,1.5632,7.5144,6.54,8.5422,win
+temperature_2m,all,12,blend_tau,ens:ECMWF_ENS_MEAN,23436,1.1676,1.3193,11.5003,10.7449,12.2569,win
+temperature_2m,all,18,blend_tau,ens:ECMWF_ENS_MEAN,23119,1.0253,1.1876,13.6714,12.5039,14.874,win
+temperature_2m,all,24,blend_tau,ens:ECMWF_ENS_MEAN,23373,1.0337,1.2265,15.7213,14.5223,16.9236,win
+temperature_2m,all,30,blend_tau,ens:ECMWF_ENS_MEAN,23294,1.1683,1.32,11.4923,10.8123,12.1254,win
+temperature_2m,all,36,blend_tau,ens:ECMWF_ENS_MEAN,23430,1.2633,1.418,10.906,10.2203,11.6152,win
+temperature_2m,all,42,blend_tau,ens:ECMWF_ENS_MEAN,23148,1.1631,1.3574,14.3199,13.0488,15.6228,win
+temperature_2m,all,48,blend_tau,ens:ECMWF_ENS_MEAN,23321,1.1532,1.3659,15.5723,14.1135,16.9736,win
+temperature_2m,all,60,blend_tau,ens:ECMWF_ENS_MEAN,23378,1.3689,1.5023,8.8741,7.969,9.7988,win
+temperature_2m,all,72,blend_tau,ens:ECMWF_ENS_MEAN,23270,1.2873,1.4911,13.6688,12.453,15.0384,win
+temperature_2m,all,84,blend_tau,ens:ECMWF_ENS_MEAN,23326,1.4455,1.5869,8.9107,8.0136,9.7312,win
+temperature_2m,all,96,blend_tau,ens:ECMWF_ENS_MEAN,23218,1.4242,1.6314,12.7062,11.4633,13.9361,win
+temperature_2m,all,108,blend_tau,ens:ECMWF_ENS_MEAN,23274,1.5804,1.7152,7.8574,6.9864,8.7639,win
+temperature_2m,all,120,blend_tau,ens:ECMWF_ENS_MEAN,23166,1.6356,1.8277,10.5116,8.9606,11.9035,win
+temperature_2m,all,132,blend_tau,ens:ECMWF_ENS_MEAN,23223,1.7653,1.9003,7.1069,5.6633,8.4432,win
+temperature_2m,all,144,blend_tau,ens:ECMWF_ENS_MEAN,23115,1.915,2.0854,8.1705,6.6679,9.5739,win
+temperature_2m,all,156,blend_tau,ens:ECMWF_ENS_MEAN,23172,1.9912,2.1018,5.2628,3.7751,6.8293,win
+temperature_2m,all,168,blend_tau,ens:ECMWF_ENS_MEAN,23064,2.2057,2.3347,5.5249,3.7732,7.1986,win
+temperature_2m,all,12-24 h,blend_tau,ens:ECMWF_ENS_MEAN,69928,1.0758,1.2448,13.5753,12.8281,14.3234,win
+temperature_2m,all,30-48 h,blend_tau,ens:ECMWF_ENS_MEAN,93193,1.1871,1.3654,13.0588,12.3234,13.8159,win
+temperature_2m,all,60-96 h,blend_tau,ens:ECMWF_ENS_MEAN,93192,1.3815,1.5528,11.0362,10.2121,11.8399,win
+temperature_2m,all,108-168 h,blend_tau,ens:ECMWF_ENS_MEAN,139014,1.8483,1.9937,7.2887,6.2696,8.2838,win
+temperature_2m,all,all,blend_tau,ens:ECMWF_ENS_MEAN,395327,1.4458,1.6092,10.1555,9.4601,10.8302,win
+temperature_2m,all,12,blend_tau,ens:AIFS_ENS_MEAN,23436,1.1676,1.1994,2.6533,1.7775,3.4723,win
+temperature_2m,all,18,blend_tau,ens:AIFS_ENS_MEAN,23119,1.0253,1.094,6.2824,5.1707,7.3495,win
+temperature_2m,all,24,blend_tau,ens:AIFS_ENS_MEAN,23373,1.0337,1.1046,6.4203,5.5172,7.3191,win
+temperature_2m,all,30,blend_tau,ens:AIFS_ENS_MEAN,23294,1.1683,1.1855,1.4556,0.5502,2.3975,win
+temperature_2m,all,36,blend_tau,ens:AIFS_ENS_MEAN,23430,1.2633,1.2614,-0.1514,-0.9616,0.6861,tie
+temperature_2m,all,42,blend_tau,ens:AIFS_ENS_MEAN,23148,1.1631,1.1793,1.3804,0.1154,2.4538,win
+temperature_2m,all,48,blend_tau,ens:AIFS_ENS_MEAN,23321,1.1532,1.1883,2.9536,1.7835,4.1253,win
+temperature_2m,all,60,blend_tau,ens:AIFS_ENS_MEAN,23378,1.3689,1.3304,-2.8942,-3.8401,-1.9678,loss
+temperature_2m,all,72,blend_tau,ens:AIFS_ENS_MEAN,23270,1.2873,1.2914,0.3182,-1.0855,1.8148,tie
+temperature_2m,all,84,blend_tau,ens:AIFS_ENS_MEAN,23326,1.4455,1.4231,-1.5703,-2.8182,-0.3915,loss
+temperature_2m,all,96,blend_tau,ens:AIFS_ENS_MEAN,23218,1.4242,1.4307,0.4583,-0.8055,1.7897,tie
+temperature_2m,all,108,blend_tau,ens:AIFS_ENS_MEAN,23274,1.5804,1.5662,-0.9051,-2.0554,0.0977,tie
+temperature_2m,all,120,blend_tau,ens:AIFS_ENS_MEAN,23166,1.6356,1.6432,0.4613,-1.1619,1.9915,tie
+temperature_2m,all,132,blend_tau,ens:AIFS_ENS_MEAN,23223,1.7653,1.7608,-0.2531,-1.563,1.0923,tie
+temperature_2m,all,144,blend_tau,ens:AIFS_ENS_MEAN,23115,1.915,1.9016,-0.7034,-2.5447,1.1283,tie
+temperature_2m,all,156,blend_tau,ens:AIFS_ENS_MEAN,23172,1.9912,1.9719,-0.9767,-2.5316,0.4915,tie
+temperature_2m,all,168,blend_tau,ens:AIFS_ENS_MEAN,23064,2.2057,2.1619,-2.0298,-3.8834,-0.0671,loss
+temperature_2m,all,12-24 h,blend_tau,ens:AIFS_ENS_MEAN,69928,1.0758,1.1329,5.0397,4.4123,5.6669,win
+temperature_2m,all,30-48 h,blend_tau,ens:AIFS_ENS_MEAN,93193,1.1871,1.2038,1.384,0.6496,2.1383,win
+temperature_2m,all,60-96 h,blend_tau,ens:AIFS_ENS_MEAN,93192,1.3815,1.3689,-0.92,-1.8248,-0.0558,loss
+temperature_2m,all,108-168 h,blend_tau,ens:AIFS_ENS_MEAN,139014,1.8483,1.8338,-0.7945,-1.9044,0.2481,tie
+temperature_2m,all,all,blend_tau,ens:AIFS_ENS_MEAN,395327,1.4458,1.4517,0.4088,-0.2985,1.0748,tie
+temperature_2m,all,12,blend_tau,ens:GEFS_MEAN,23436,1.1676,1.5562,24.975,23.9076,25.9568,win
+temperature_2m,all,18,blend_tau,ens:GEFS_MEAN,23119,1.0253,1.382,25.8129,24.7246,26.8971,win
+temperature_2m,all,24,blend_tau,ens:GEFS_MEAN,23373,1.0337,1.3456,23.1803,21.9323,24.3957,win
+temperature_2m,all,30,blend_tau,ens:GEFS_MEAN,23294,1.1683,1.4713,20.5959,19.6704,21.5059,win
+temperature_2m,all,36,blend_tau,ens:GEFS_MEAN,23430,1.2633,1.6396,22.9497,21.9608,23.8253,win
+temperature_2m,all,42,blend_tau,ens:GEFS_MEAN,23148,1.1631,1.5362,24.2919,23.0287,25.4966,win
+temperature_2m,all,48,blend_tau,ens:GEFS_MEAN,23321,1.1532,1.4744,21.7887,20.5709,23.0546,win
+temperature_2m,all,60,blend_tau,ens:GEFS_MEAN,23378,1.3689,1.7193,20.38,19.454,21.3013,win
+temperature_2m,all,72,blend_tau,ens:GEFS_MEAN,23270,1.2873,1.6133,20.2044,19.0266,21.4109,win
+temperature_2m,all,84,blend_tau,ens:GEFS_MEAN,23326,1.4455,1.8187,20.5201,19.5545,21.4715,win
+temperature_2m,all,96,blend_tau,ens:GEFS_MEAN,23218,1.4242,1.7851,20.2219,18.8403,21.5817,win
+temperature_2m,all,108,blend_tau,ens:GEFS_MEAN,23274,1.5804,1.9597,19.3545,18.0351,20.7034,win
+temperature_2m,all,120,blend_tau,ens:GEFS_MEAN,23166,1.6356,2.022,19.1082,17.5727,20.7391,win
+temperature_2m,all,132,blend_tau,ens:GEFS_MEAN,23223,1.7653,2.1489,17.8529,16.3245,19.3274,win
+temperature_2m,all,144,blend_tau,ens:GEFS_MEAN,23115,1.915,2.2743,15.7968,13.7717,18.0033,win
+temperature_2m,all,156,blend_tau,ens:GEFS_MEAN,23172,1.9912,2.3312,14.5833,12.9971,16.0652,win
+temperature_2m,all,168,blend_tau,ens:GEFS_MEAN,23064,2.2057,2.5327,12.911,10.9251,14.8186,win
+temperature_2m,all,12-24 h,blend_tau,ens:GEFS_MEAN,69928,1.0758,1.4282,24.6779,23.9118,25.3937,win
+temperature_2m,all,30-48 h,blend_tau,ens:GEFS_MEAN,93193,1.1871,1.5305,22.4389,21.6561,23.204,win
+temperature_2m,all,60-96 h,blend_tau,ens:GEFS_MEAN,93192,1.3815,1.7341,20.3354,19.6099,21.1086,win
+temperature_2m,all,108-168 h,blend_tau,ens:GEFS_MEAN,139014,1.8483,2.211,16.4015,15.2066,17.6654,win
+temperature_2m,all,all,blend_tau,ens:GEFS_MEAN,395327,1.4458,1.7997,19.6672,19.0083,20.3673,win
+temperature_2m,all,12,blend_tau_plus,ens:NBM,23436,1.1868,1.1531,-2.9173,-5.2103,-0.3587,loss
+temperature_2m,all,18,blend_tau_plus,ens:NBM,23119,1.0458,1.0896,4.0235,2.0779,5.9375,win
+temperature_2m,all,24,blend_tau_plus,ens:NBM,23373,1.052,1.1267,6.6302,5.151,8.1857,win
+temperature_2m,all,30,blend_tau_plus,ens:NBM,23294,1.1774,1.1836,0.521,-0.7677,1.788,tie
+temperature_2m,all,36,blend_tau_plus,ens:NBM,23430,1.2711,1.2888,1.3723,0.1022,2.727,win
+temperature_2m,all,42,blend_tau_plus,ens:NBM,23148,1.1741,1.2636,7.0885,5.8102,8.3628,win
+temperature_2m,all,48,blend_tau_plus,ens:NBM,23321,1.163,1.2783,9.0237,7.8002,10.4418,win
+temperature_2m,all,60,blend_tau_plus,ens:NBM,23378,1.3633,1.3893,1.8709,0.665,3.1513,win
+temperature_2m,all,72,blend_tau_plus,ens:NBM,23270,1.2916,1.4333,9.8851,8.6555,11.1717,win
+temperature_2m,all,84,blend_tau_plus,ens:NBM,23326,1.4431,1.5313,5.7612,4.4619,7.0927,win
+temperature_2m,all,96,blend_tau_plus,ens:NBM,23218,1.4294,1.631,12.3603,11.1571,13.6324,win
+temperature_2m,all,108,blend_tau_plus,ens:NBM,23274,1.5758,1.6946,7.0086,5.607,8.3845,win
+temperature_2m,all,120,blend_tau_plus,ens:NBM,23166,1.634,1.873,12.7584,11.326,14.1409,win
+temperature_2m,all,132,blend_tau_plus,ens:NBM,23223,1.7586,1.9223,8.5146,7.0194,9.9494,win
+temperature_2m,all,144,blend_tau_plus,ens:NBM,23115,1.8941,2.1577,12.2187,10.7313,13.4654,win
+temperature_2m,all,156,blend_tau_plus,ens:NBM,23172,1.9634,2.1322,7.9182,6.6674,9.0483,win
+temperature_2m,all,168,blend_tau_plus,ens:NBM,23064,2.1629,2.4466,11.5992,10.2291,12.9834,win
+temperature_2m,all,12-24 h,blend_tau_plus,ens:NBM,69928,1.0951,1.1233,2.5094,0.7592,4.3229,win
+temperature_2m,all,30-48 h,blend_tau_plus,ens:NBM,93193,1.1965,1.2536,4.555,3.5153,5.6479,win
+temperature_2m,all,60-96 h,blend_tau_plus,ens:NBM,93192,1.3819,1.4961,7.6339,6.6758,8.5653,win
+temperature_2m,all,108-168 h,blend_tau_plus,ens:NBM,139014,1.831,2.0371,10.1181,9.0786,11.1068,win
+temperature_2m,all,all,blend_tau_plus,ens:NBM,395327,1.4454,1.5632,7.5388,6.6351,8.4296,win
+temperature_2m,all,12,blend_tau_plus,ens:ECMWF_ENS_MEAN,23436,1.1868,1.3193,10.0455,9.3754,10.6801,win
+temperature_2m,all,18,blend_tau_plus,ens:ECMWF_ENS_MEAN,23119,1.0458,1.1876,11.9438,10.9342,12.9307,win
+temperature_2m,all,24,blend_tau_plus,ens:ECMWF_ENS_MEAN,23373,1.052,1.2265,14.2317,13.112,15.3088,win
+temperature_2m,all,30,blend_tau_plus,ens:ECMWF_ENS_MEAN,23294,1.1774,1.32,10.7994,10.1201,11.4235,win
+temperature_2m,all,36,blend_tau_plus,ens:ECMWF_ENS_MEAN,23430,1.2711,1.418,10.3603,9.679,10.9878,win
+temperature_2m,all,42,blend_tau_plus,ens:ECMWF_ENS_MEAN,23148,1.1741,1.3574,13.5099,12.3909,14.6506,win
+temperature_2m,all,48,blend_tau_plus,ens:ECMWF_ENS_MEAN,23321,1.163,1.3659,14.8548,13.5553,16.1395,win
+temperature_2m,all,60,blend_tau_plus,ens:ECMWF_ENS_MEAN,23378,1.3633,1.5023,9.2476,8.4001,10.0618,win
+temperature_2m,all,72,blend_tau_plus,ens:ECMWF_ENS_MEAN,23270,1.2916,1.4911,13.3794,12.2203,14.6779,win
+temperature_2m,all,84,blend_tau_plus,ens:ECMWF_ENS_MEAN,23326,1.4431,1.5869,9.06,8.188,9.8818,win
+temperature_2m,all,96,blend_tau_plus,ens:ECMWF_ENS_MEAN,23218,1.4294,1.6314,12.3828,11.2422,13.5711,win
+temperature_2m,all,108,blend_tau_plus,ens:ECMWF_ENS_MEAN,23274,1.5758,1.7152,8.1235,7.2582,8.9263,win
+temperature_2m,all,120,blend_tau_plus,ens:ECMWF_ENS_MEAN,23166,1.634,1.8277,10.5986,9.363,11.7479,win
+temperature_2m,all,132,blend_tau_plus,ens:ECMWF_ENS_MEAN,23223,1.7586,1.9003,7.4588,6.3329,8.5858,win
+temperature_2m,all,144,blend_tau_plus,ens:ECMWF_ENS_MEAN,23115,1.8941,2.0854,9.1741,7.8974,10.3891,win
+temperature_2m,all,156,blend_tau_plus,ens:ECMWF_ENS_MEAN,23172,1.9634,2.1018,6.5869,5.3286,7.8834,win
+temperature_2m,all,168,blend_tau_plus,ens:ECMWF_ENS_MEAN,23064,2.1629,2.3347,7.3614,5.9041,8.727,win
+temperature_2m,all,12-24 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,69928,1.0951,1.2448,12.023,11.3361,12.6731,win
+temperature_2m,all,30-48 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,93193,1.1965,1.3654,12.3693,11.6805,13.1103,win
+temperature_2m,all,60-96 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,93192,1.3819,1.5528,11.011,10.1632,11.8461,win
+temperature_2m,all,108-168 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,139014,1.831,1.9937,8.1604,7.2323,9.0811,win
+temperature_2m,all,all,blend_tau_plus,ens:ECMWF_ENS_MEAN,395327,1.4454,1.6092,10.1793,9.5399,10.853,win
+temperature_2m,all,12,blend_tau_plus,ens:AIFS_ENS_MEAN,23436,1.1868,1.1994,1.0531,0.277,1.7986,win
+temperature_2m,all,18,blend_tau_plus,ens:AIFS_ENS_MEAN,23119,1.0458,1.094,4.4069,3.4297,5.3696,win
+temperature_2m,all,24,blend_tau_plus,ens:AIFS_ENS_MEAN,23373,1.052,1.1046,4.7662,3.9155,5.5772,win
+temperature_2m,all,30,blend_tau_plus,ens:AIFS_ENS_MEAN,23294,1.1774,1.1855,0.6841,-0.2078,1.5544,tie
+temperature_2m,all,36,blend_tau_plus,ens:AIFS_ENS_MEAN,23430,1.2711,1.2614,-0.7648,-1.4811,-0.0793,loss
+temperature_2m,all,42,blend_tau_plus,ens:AIFS_ENS_MEAN,23148,1.1741,1.1793,0.4481,-0.7631,1.426,tie
+temperature_2m,all,48,blend_tau_plus,ens:AIFS_ENS_MEAN,23321,1.163,1.1883,2.1287,1.0943,3.1256,win
+temperature_2m,all,60,blend_tau_plus,ens:AIFS_ENS_MEAN,23378,1.3633,1.3304,-2.4724,-3.3164,-1.6874,loss
+temperature_2m,all,72,blend_tau_plus,ens:AIFS_ENS_MEAN,23270,1.2916,1.2914,-0.0159,-1.2823,1.2267,tie
+temperature_2m,all,84,blend_tau_plus,ens:AIFS_ENS_MEAN,23326,1.4431,1.4231,-1.4039,-2.5335,-0.331,loss
+temperature_2m,all,96,blend_tau_plus,ens:AIFS_ENS_MEAN,23218,1.4294,1.4307,0.0896,-1.1263,1.277,tie
+temperature_2m,all,108,blend_tau_plus,ens:AIFS_ENS_MEAN,23274,1.5758,1.5662,-0.6136,-1.5768,0.2643,tie
+temperature_2m,all,120,blend_tau_plus,ens:AIFS_ENS_MEAN,23166,1.634,1.6432,0.558,-0.7814,1.889,tie
+temperature_2m,all,132,blend_tau_plus,ens:AIFS_ENS_MEAN,23223,1.7586,1.7608,0.1268,-1.0453,1.3068,tie
+temperature_2m,all,144,blend_tau_plus,ens:AIFS_ENS_MEAN,23115,1.8941,1.9016,0.3972,-0.9961,1.7833,tie
+temperature_2m,all,156,blend_tau_plus,ens:AIFS_ENS_MEAN,23172,1.9634,1.9719,0.4346,-0.9778,1.7028,tie
+temperature_2m,all,168,blend_tau_plus,ens:AIFS_ENS_MEAN,23064,2.1629,2.1619,-0.0465,-1.5454,1.4682,tie
+temperature_2m,all,12-24 h,blend_tau_plus,ens:AIFS_ENS_MEAN,69928,1.0951,1.1329,3.334,2.7157,3.9432,win
+temperature_2m,all,30-48 h,blend_tau_plus,ens:AIFS_ENS_MEAN,93193,1.1965,1.2038,0.6018,-0.1036,1.2572,tie
+temperature_2m,all,60-96 h,blend_tau_plus,ens:AIFS_ENS_MEAN,93192,1.3819,1.3689,-0.9485,-1.806,-0.1555,loss
+temperature_2m,all,108-168 h,blend_tau_plus,ens:AIFS_ENS_MEAN,139014,1.831,1.8338,0.1532,-0.7645,1.0778,tie
+temperature_2m,all,all,blend_tau_plus,ens:AIFS_ENS_MEAN,395327,1.4454,1.4517,0.4351,-0.1817,1.0037,tie
+temperature_2m,all,12,blend_tau_plus,ens:GEFS_MEAN,23436,1.1868,1.5562,23.7417,22.7137,24.7135,win
+temperature_2m,all,18,blend_tau_plus,ens:GEFS_MEAN,23119,1.0458,1.382,24.3283,23.3906,25.3066,win
+temperature_2m,all,24,blend_tau_plus,ens:GEFS_MEAN,23373,1.052,1.3456,21.8224,20.6773,22.9205,win
+temperature_2m,all,30,blend_tau_plus,ens:GEFS_MEAN,23294,1.1774,1.4713,19.9742,19.0842,20.882,win
+temperature_2m,all,36,blend_tau_plus,ens:GEFS_MEAN,23430,1.2711,1.6396,22.4778,21.5572,23.3209,win
+temperature_2m,all,42,blend_tau_plus,ens:GEFS_MEAN,23148,1.1741,1.5362,23.5761,22.4536,24.7067,win
+temperature_2m,all,48,blend_tau_plus,ens:GEFS_MEAN,23321,1.163,1.4744,21.1239,20.0425,22.2275,win
+temperature_2m,all,60,blend_tau_plus,ens:GEFS_MEAN,23378,1.3633,1.7193,20.7063,19.8473,21.6336,win
+temperature_2m,all,72,blend_tau_plus,ens:GEFS_MEAN,23270,1.2916,1.6133,19.937,18.9058,20.9934,win
+temperature_2m,all,84,blend_tau_plus,ens:GEFS_MEAN,23326,1.4431,1.8187,20.6503,19.7659,21.515,win
+temperature_2m,all,96,blend_tau_plus,ens:GEFS_MEAN,23218,1.4294,1.7851,19.9264,18.7005,21.1351,win
+temperature_2m,all,108,blend_tau_plus,ens:GEFS_MEAN,23274,1.5758,1.9597,19.5874,18.4083,20.7793,win
+temperature_2m,all,120,blend_tau_plus,ens:GEFS_MEAN,23166,1.634,2.022,19.1868,17.9352,20.3984,win
+temperature_2m,all,132,blend_tau_plus,ens:GEFS_MEAN,23223,1.7586,2.1489,18.1641,16.9301,19.4285,win
+temperature_2m,all,144,blend_tau_plus,ens:GEFS_MEAN,23115,1.8941,2.2743,16.7171,15.1977,18.4596,win
+temperature_2m,all,156,blend_tau_plus,ens:GEFS_MEAN,23172,1.9634,2.3312,15.7771,14.3028,17.0922,win
+temperature_2m,all,168,blend_tau_plus,ens:GEFS_MEAN,23064,2.1629,2.5327,14.6039,13.1043,16.0484,win
+temperature_2m,all,12-24 h,blend_tau_plus,ens:GEFS_MEAN,69928,1.0951,1.4282,23.325,22.6133,23.9755,win
+temperature_2m,all,30-48 h,blend_tau_plus,ens:GEFS_MEAN,93193,1.1965,1.5305,21.8237,21.0619,22.5418,win
+temperature_2m,all,60-96 h,blend_tau_plus,ens:GEFS_MEAN,93192,1.3819,1.7341,20.3129,19.6527,21.0331,win
+temperature_2m,all,108-168 h,blend_tau_plus,ens:GEFS_MEAN,139014,1.831,2.211,17.1876,16.1315,18.3079,win
+temperature_2m,all,all,blend_tau_plus,ens:GEFS_MEAN,395327,1.4454,1.7997,19.6884,19.105,20.3205,win
+temperature_2m,all,12,blend_tau_all,ens:NBM,23436,1.1639,1.1531,-0.9328,-2.8574,1.158,tie
+temperature_2m,all,18,blend_tau_all,ens:NBM,23119,1.035,1.0896,5.0164,3.2687,6.8042,win
+temperature_2m,all,24,blend_tau_all,ens:NBM,23373,1.0466,1.1267,7.1066,5.7656,8.5181,win
+temperature_2m,all,30,blend_tau_all,ens:NBM,23294,1.1631,1.1836,1.7334,0.6109,2.8309,win
+temperature_2m,all,36,blend_tau_all,ens:NBM,23430,1.2582,1.2888,2.3711,1.266,3.5246,win
+temperature_2m,all,42,blend_tau_all,ens:NBM,23148,1.1699,1.2636,7.4152,6.2643,8.5777,win
+temperature_2m,all,48,blend_tau_all,ens:NBM,23321,1.1626,1.2783,9.053,7.9284,10.3063,win
+temperature_2m,all,60,blend_tau_all,ens:NBM,23378,1.3464,1.3893,3.0885,2.1006,4.1483,win
+temperature_2m,all,72,blend_tau_all,ens:NBM,23270,1.2931,1.4333,9.7809,8.7521,10.9049,win
+temperature_2m,all,84,blend_tau_all,ens:NBM,23326,1.4359,1.5313,6.2344,5.1272,7.3592,win
+temperature_2m,all,96,blend_tau_all,ens:NBM,23218,1.4382,1.631,11.8205,10.7628,12.9718,win
+temperature_2m,all,108,blend_tau_all,ens:NBM,23274,1.5748,1.6946,7.0671,5.8727,8.2376,win
+temperature_2m,all,120,blend_tau_all,ens:NBM,23166,1.6471,1.873,12.0595,10.8362,13.2826,win
+temperature_2m,all,132,blend_tau_all,ens:NBM,23223,1.7633,1.9223,8.2676,6.9652,9.5074,win
+temperature_2m,all,144,blend_tau_all,ens:NBM,23115,1.9083,2.1577,11.5614,10.2449,12.7023,win
+temperature_2m,all,156,blend_tau_all,ens:NBM,23172,1.9694,2.1322,7.6366,6.5766,8.6267,win
+temperature_2m,all,168,blend_tau_all,ens:NBM,23064,2.18,2.4466,10.8968,9.7035,12.0811,win
+temperature_2m,all,12-24 h,blend_tau_all,ens:NBM,69928,1.0821,1.1233,3.6704,2.1426,5.2341,win
+temperature_2m,all,30-48 h,blend_tau_all,ens:NBM,93193,1.1886,1.2536,5.1886,4.2636,6.1435,win
+temperature_2m,all,60-96 h,blend_tau_all,ens:NBM,93192,1.3784,1.4961,7.8672,7.0462,8.693,win
+temperature_2m,all,108-168 h,blend_tau_all,ens:NBM,139014,1.84,2.0371,9.6754,8.7446,10.5569,win
+temperature_2m,all,all,blend_tau_all,ens:NBM,395327,1.4435,1.5632,7.6559,6.8368,8.4662,win
+temperature_2m,all,12,pick_tau,ens:NBM as issued,23436,1.1634,1.1766,1.1236,-1.7881,4.2638,tie
+temperature_2m,all,18,pick_tau,ens:NBM as issued,23119,1.0607,1.1158,4.9383,2.1612,7.5211,win
+temperature_2m,all,24,pick_tau,ens:NBM as issued,23373,1.0704,1.1371,5.8687,4.088,7.6091,win
+temperature_2m,all,30,pick_tau,ens:NBM as issued,23294,1.1703,1.2094,3.2336,1.3635,5.0536,win
+temperature_2m,all,36,pick_tau,ens:NBM as issued,23430,1.244,1.3024,4.4808,2.9015,6.19,win
+temperature_2m,all,42,pick_tau,ens:NBM as issued,23148,1.1656,1.2708,8.2795,6.6409,10.1135,win
+temperature_2m,all,48,pick_tau,ens:NBM as issued,23321,1.1772,1.2791,7.9667,6.4393,9.4495,win
+temperature_2m,all,60,pick_tau,ens:NBM as issued,23378,1.3303,1.3928,4.4868,2.91,6.1988,win
+temperature_2m,all,72,pick_tau,ens:NBM as issued,23270,1.2816,1.4273,10.206,8.7438,11.6708,win
+temperature_2m,all,84,pick_tau,ens:NBM as issued,23326,1.4255,1.5268,6.6321,4.7225,8.4479,win
+temperature_2m,all,96,pick_tau,ens:NBM as issued,23218,1.4336,1.6098,10.9444,9.1448,12.6697,win
+temperature_2m,all,108,pick_tau,ens:NBM as issued,23274,1.5792,1.6856,6.3122,4.1739,8.5023,win
+temperature_2m,all,120,pick_tau,ens:NBM as issued,23166,1.6509,1.8326,9.912,7.7303,11.849,win
+temperature_2m,all,132,pick_tau,ens:NBM as issued,23223,1.7894,1.8994,5.7885,2.9401,8.4318,win
+temperature_2m,all,144,pick_tau,ens:NBM as issued,23115,1.9606,2.0952,6.4232,3.8892,8.8661,win
+temperature_2m,all,156,pick_tau,ens:NBM as issued,23172,2.0697,2.096,1.2549,-1.4091,3.8299,tie
+temperature_2m,all,168,pick_tau,ens:NBM as issued,23064,2.296,2.3689,3.0807,0.3594,5.4275,win
+temperature_2m,all,12-24 h,pick_tau,ens:NBM as issued,69928,1.0984,1.1433,3.9319,1.7284,6.1814,win
+temperature_2m,all,30-48 h,pick_tau,ens:NBM as issued,93193,1.1894,1.2655,6.0121,4.7029,7.3968,win
+temperature_2m,all,60-96 h,pick_tau,ens:NBM as issued,93192,1.3677,1.489,8.1456,6.9293,9.4557,win
+temperature_2m,all,108-168 h,pick_tau,ens:NBM as issued,139014,1.8904,1.9957,5.2774,3.1631,7.1108,win
+temperature_2m,all,all,pick_tau,ens:NBM as issued,395327,1.4618,1.5533,5.8915,4.4695,7.2775,win
+temperature_2m,all,12,blend_tau,ens:NBM as issued,23436,1.1676,1.1766,0.7704,-2.1645,3.7686,tie
+temperature_2m,all,18,blend_tau,ens:NBM as issued,23119,1.0253,1.1158,8.1156,5.57,10.6395,win
+temperature_2m,all,24,blend_tau,ens:NBM as issued,23373,1.0337,1.1371,9.0961,7.4942,10.8201,win
+temperature_2m,all,30,blend_tau,ens:NBM as issued,23294,1.1683,1.2094,3.4011,1.4863,5.3078,win
+temperature_2m,all,36,blend_tau,ens:NBM as issued,23430,1.2633,1.3024,2.9987,1.2001,4.8332,win
+temperature_2m,all,42,blend_tau,ens:NBM as issued,23148,1.1631,1.2708,8.4788,6.8238,10.1199,win
+temperature_2m,all,48,blend_tau,ens:NBM as issued,23321,1.1532,1.2791,9.8477,8.6366,11.2101,win
+temperature_2m,all,60,blend_tau,ens:NBM as issued,23378,1.3689,1.3928,1.7154,0.0494,3.4013,win
+temperature_2m,all,72,blend_tau,ens:NBM as issued,23270,1.2873,1.4273,9.8075,8.6861,11.0207,win
+temperature_2m,all,84,blend_tau,ens:NBM as issued,23326,1.4455,1.5268,5.3258,3.6637,7.0052,win
+temperature_2m,all,96,blend_tau,ens:NBM as issued,23218,1.4242,1.6098,11.5302,10.2944,12.7839,win
+temperature_2m,all,108,blend_tau,ens:NBM as issued,23274,1.5804,1.6856,6.2441,4.5083,7.8767,win
+temperature_2m,all,120,blend_tau,ens:NBM as issued,23166,1.6356,1.8326,10.7475,9.2946,12.2102,win
+temperature_2m,all,132,blend_tau,ens:NBM as issued,23223,1.7653,1.8994,7.0592,5.1444,8.859,win
+temperature_2m,all,144,blend_tau,ens:NBM as issued,23115,1.915,2.0952,8.5977,7.0367,10.0312,win
+temperature_2m,all,156,blend_tau,ens:NBM as issued,23172,1.9912,2.096,4.9994,3.4624,6.5504,win
+temperature_2m,all,168,blend_tau,ens:NBM as issued,23064,2.2057,2.3689,6.8891,5.2638,8.6041,win
+temperature_2m,all,12-24 h,blend_tau,ens:NBM as issued,69928,1.0758,1.1433,5.9081,3.6667,8.1698,win
+temperature_2m,all,30-48 h,blend_tau,ens:NBM as issued,93193,1.1871,1.2655,6.1942,4.7282,7.7258,win
+temperature_2m,all,60-96 h,blend_tau,ens:NBM as issued,93192,1.3815,1.489,7.2224,6.0115,8.4447,win
+temperature_2m,all,108-168 h,blend_tau,ens:NBM as issued,139014,1.8483,1.9957,7.3828,6.1476,8.5553,win
+temperature_2m,all,all,blend_tau,ens:NBM as issued,395327,1.4458,1.5533,6.9263,5.7951,8.1366,win
+temperature_2m,all,12,blend_tau_plus,ens:NBM as issued,23436,1.1868,1.1766,-0.8609,-3.7208,2.1289,tie
+temperature_2m,all,18,blend_tau_plus,ens:NBM as issued,23119,1.0458,1.1158,6.2768,3.494,8.8904,win
+temperature_2m,all,24,blend_tau_plus,ens:NBM as issued,23373,1.052,1.1371,7.4893,5.7838,9.1893,win
+temperature_2m,all,30,blend_tau_plus,ens:NBM as issued,23294,1.1774,1.2094,2.6448,0.7285,4.5248,win
+temperature_2m,all,36,blend_tau_plus,ens:NBM as issued,23430,1.2711,1.3024,2.4046,0.7174,4.1709,win
+temperature_2m,all,42,blend_tau_plus,ens:NBM as issued,23148,1.1741,1.2708,7.6136,5.8434,9.2875,win
+temperature_2m,all,48,blend_tau_plus,ens:NBM as issued,23321,1.163,1.2791,9.0815,7.8239,10.3481,win
+temperature_2m,all,60,blend_tau_plus,ens:NBM as issued,23378,1.3633,1.3928,2.1183,0.5785,3.7001,win
+temperature_2m,all,72,blend_tau_plus,ens:NBM as issued,23270,1.2916,1.4273,9.5053,8.4051,10.647,win
+temperature_2m,all,84,blend_tau_plus,ens:NBM as issued,23326,1.4431,1.5268,5.4809,3.9118,6.9997,win
+temperature_2m,all,96,blend_tau_plus,ens:NBM as issued,23218,1.4294,1.6098,11.2025,10.0117,12.3177,win
+temperature_2m,all,108,blend_tau_plus,ens:NBM as issued,23274,1.5758,1.6856,6.5149,4.9569,7.945,win
+temperature_2m,all,120,blend_tau_plus,ens:NBM as issued,23166,1.634,1.8326,10.8343,9.4865,12.0264,win
+temperature_2m,all,132,blend_tau_plus,ens:NBM as issued,23223,1.7586,1.8994,7.4114,5.8127,8.8739,win
+temperature_2m,all,144,blend_tau_plus,ens:NBM as issued,23115,1.8941,2.0952,9.5967,8.1589,10.8017,win
+temperature_2m,all,156,blend_tau_plus,ens:NBM as issued,23172,1.9634,2.096,6.3273,5.0484,7.554,win
+temperature_2m,all,168,blend_tau_plus,ens:NBM as issued,23064,2.1629,2.3689,8.6991,7.3145,10.0124,win
+temperature_2m,all,12-24 h,blend_tau_plus,ens:NBM as issued,69928,1.0951,1.1433,4.2181,1.9325,6.5195,win
+temperature_2m,all,30-48 h,blend_tau_plus,ens:NBM as issued,93193,1.1965,1.2655,5.4501,3.9821,6.9529,win
+temperature_2m,all,60-96 h,blend_tau_plus,ens:NBM as issued,93192,1.3819,1.489,7.1961,6.1157,8.3617,win
+temperature_2m,all,108-168 h,blend_tau_plus,ens:NBM as issued,139014,1.831,1.9957,8.2537,7.2006,9.2761,win
+temperature_2m,all,all,blend_tau_plus,ens:NBM as issued,395327,1.4454,1.5533,6.9509,5.87,8.0949,win
+temperature_2m,dec-mar,12,pick_tau,pick_run,7252,1.3329,1.3563,1.7252,0.5987,2.7946,win
+temperature_2m,dec-mar,18,pick_tau,pick_run,7067,1.1435,1.1673,2.0369,0.7503,3.4824,win
+temperature_2m,dec-mar,24,pick_tau,pick_run,7142,1.071,1.0782,0.6598,-0.8673,2.057,tie
+temperature_2m,dec-mar,30,pick_tau,pick_run,7238,1.2796,1.2827,0.2376,-0.4139,0.7804,tie
+temperature_2m,dec-mar,36,pick_tau,pick_run,7246,1.4114,1.429,1.232,0.475,2.0052,win
+temperature_2m,dec-mar,42,pick_tau,pick_run,7067,1.262,1.2703,0.657,-0.1266,1.3465,tie
+temperature_2m,dec-mar,48,pick_tau,pick_run,7090,1.1839,1.1821,-0.1515,-0.8333,0.4914,tie
+temperature_2m,dec-mar,60,pick_tau,pick_run,7195,1.5234,1.5232,-0.0143,-0.5868,0.4738,tie
+temperature_2m,dec-mar,72,pick_tau,pick_run,7037,1.2988,1.2982,-0.0389,-0.5052,0.343,tie
+temperature_2m,dec-mar,84,pick_tau,pick_run,7143,1.6414,1.6394,-0.1208,-0.8014,0.4166,tie
+temperature_2m,dec-mar,96,pick_tau,pick_run,6988,1.4581,1.4555,-0.1789,-0.5863,0.1796,tie
+temperature_2m,dec-mar,108,pick_tau,pick_run,7091,1.8536,1.8362,-0.945,-1.6081,-0.424,loss
+temperature_2m,dec-mar,120,pick_tau,pick_run,6936,1.705,1.7021,-0.1687,-0.5593,0.1655,tie
+temperature_2m,dec-mar,132,pick_tau,pick_run,7038,2.1452,2.1319,-0.628,-1.1157,-0.1569,loss
+temperature_2m,dec-mar,144,pick_tau,pick_run,6883,2.0505,2.0394,-0.5463,-1.4387,0.087,tie
+temperature_2m,dec-mar,156,pick_tau,pick_run,6985,2.4885,2.4802,-0.3357,-1.1269,0.4909,tie
+temperature_2m,dec-mar,168,pick_tau,pick_run,6830,2.4215,2.4195,-0.0836,-0.8828,0.5939,tie
+temperature_2m,dec-mar,12-24 h,pick_tau,pick_run,21461,1.1834,1.2015,1.5068,0.6327,2.3516,win
+temperature_2m,dec-mar,30-48 h,pick_tau,pick_run,28641,1.2849,1.2917,0.5295,0.0016,0.9889,win
+temperature_2m,dec-mar,60-96 h,pick_tau,pick_run,28363,1.4813,1.48,-0.0892,-0.4372,0.2242,tie
+temperature_2m,dec-mar,108-168 h,pick_tau,pick_run,41763,2.1096,2.1003,-0.4399,-0.7448,-0.1531,loss
+temperature_2m,dec-mar,all,pick_tau,pick_run,120228,1.5996,1.6009,0.0837,-0.2073,0.3274,tie
+temperature_2m,dec-mar,12,blend_tau,pick_tau,7252,1.3525,1.3329,-1.4646,-2.7153,-0.2197,loss
+temperature_2m,dec-mar,18,blend_tau,pick_tau,7067,1.106,1.1435,3.2826,1.357,5.0876,win
+temperature_2m,dec-mar,24,blend_tau,pick_tau,7142,1.0426,1.071,2.6601,0.2703,5.0883,win
+temperature_2m,dec-mar,30,blend_tau,pick_tau,7238,1.313,1.2796,-2.6061,-3.9553,-1.2367,loss
+temperature_2m,dec-mar,36,blend_tau,pick_tau,7246,1.4699,1.4114,-4.142,-5.3648,-2.8552,loss
+temperature_2m,dec-mar,42,blend_tau,pick_tau,7067,1.2696,1.262,-0.6052,-2.6591,1.5084,tie
+temperature_2m,dec-mar,48,blend_tau,pick_tau,7090,1.1804,1.1839,0.2904,-2.6887,3.16,tie
+temperature_2m,dec-mar,60,blend_tau,pick_tau,7195,1.594,1.5234,-4.6295,-6.108,-3.1842,loss
+temperature_2m,dec-mar,72,blend_tau,pick_tau,7037,1.3293,1.2988,-2.3535,-4.8022,-0.0328,loss
+temperature_2m,dec-mar,84,blend_tau,pick_tau,7143,1.6842,1.6414,-2.6062,-4.9213,-0.4757,loss
+temperature_2m,dec-mar,96,blend_tau,pick_tau,6988,1.468,1.4581,-0.6838,-2.8973,1.5011,tie
+temperature_2m,dec-mar,108,blend_tau,pick_tau,7091,1.8423,1.8536,0.6068,-0.7803,2.0246,tie
+temperature_2m,dec-mar,120,blend_tau,pick_tau,6936,1.7076,1.705,-0.1578,-2.6357,2.2551,tie
+temperature_2m,dec-mar,132,blend_tau,pick_tau,7038,2.097,2.1452,2.2478,0.2869,4.0926,win
+temperature_2m,dec-mar,144,blend_tau,pick_tau,6883,2.007,2.0505,2.1217,-1.8997,5.9842,tie
+temperature_2m,dec-mar,156,blend_tau,pick_tau,6985,2.3948,2.4885,3.7664,1.1332,6.4264,win
+temperature_2m,dec-mar,168,blend_tau,pick_tau,6830,2.3491,2.4215,2.9881,-1.2425,7.5793,tie
+temperature_2m,dec-mar,12-24 h,blend_tau,pick_tau,21461,1.1682,1.1834,1.2883,0.1874,2.3316,win
+temperature_2m,dec-mar,30-48 h,blend_tau,pick_tau,28641,1.3092,1.2849,-1.8874,-3.0611,-0.6813,loss
+temperature_2m,dec-mar,60-96 h,blend_tau,pick_tau,28363,1.52,1.4813,-2.6129,-4.2297,-1.1363,loss
+temperature_2m,dec-mar,108-168 h,blend_tau,pick_tau,41763,2.0653,2.1096,2.0985,-0.0492,4.2613,tie
+temperature_2m,dec-mar,all,blend_tau,pick_tau,120228,1.5964,1.5996,0.1995,-1.0539,1.5562,tie
+temperature_2m,dec-mar,12,blend_tau,pick_run,7252,1.3525,1.3563,0.2859,-1.1096,1.7159,tie
+temperature_2m,dec-mar,18,blend_tau,pick_run,7067,1.106,1.1673,5.2526,3.565,6.8633,win
+temperature_2m,dec-mar,24,blend_tau,pick_run,7142,1.0426,1.0782,3.3023,1.1947,5.2859,win
+temperature_2m,dec-mar,30,blend_tau,pick_run,7238,1.313,1.2827,-2.3623,-4.0605,-0.7671,loss
+temperature_2m,dec-mar,36,blend_tau,pick_run,7246,1.4699,1.429,-2.859,-3.8569,-1.7517,loss
+temperature_2m,dec-mar,42,blend_tau,pick_run,7067,1.2696,1.2703,0.0558,-2.025,2.1667,tie
+temperature_2m,dec-mar,48,blend_tau,pick_run,7090,1.1804,1.1821,0.1393,-2.6772,2.7869,tie
+temperature_2m,dec-mar,60,blend_tau,pick_run,7195,1.594,1.5232,-4.6444,-6.4086,-2.9769,loss
+temperature_2m,dec-mar,72,blend_tau,pick_run,7037,1.3293,1.2982,-2.3934,-4.7673,0.031,tie
+temperature_2m,dec-mar,84,blend_tau,pick_run,7143,1.6842,1.6394,-2.7301,-5.329,-0.3487,loss
+temperature_2m,dec-mar,96,blend_tau,pick_run,6988,1.468,1.4555,-0.864,-3.2356,1.4641,tie
+temperature_2m,dec-mar,108,blend_tau,pick_run,7091,1.8423,1.8362,-0.3324,-2.2386,1.375,tie
+temperature_2m,dec-mar,120,blend_tau,pick_run,6936,1.7076,1.7021,-0.3268,-2.9019,2.2159,tie
+temperature_2m,dec-mar,132,blend_tau,pick_run,7038,2.097,2.1319,1.6339,-0.2288,3.5424,tie
+temperature_2m,dec-mar,144,blend_tau,pick_run,6883,2.007,2.0394,1.587,-2.6741,5.7498,tie
+temperature_2m,dec-mar,156,blend_tau,pick_run,6985,2.3948,2.4802,3.4434,0.6025,6.4876,win
+temperature_2m,dec-mar,168,blend_tau,pick_run,6830,2.3491,2.4195,2.907,-1.2838,7.5833,tie
+temperature_2m,dec-mar,12-24 h,blend_tau,pick_run,21461,1.1682,1.2015,2.7756,1.7332,3.6897,win
+temperature_2m,dec-mar,30-48 h,blend_tau,pick_run,28641,1.3092,1.2917,-1.3479,-2.4854,-0.1714,loss
+temperature_2m,dec-mar,60-96 h,blend_tau,pick_run,28363,1.52,1.48,-2.7045,-4.4945,-1.011,loss
+temperature_2m,dec-mar,108-168 h,blend_tau,pick_run,41763,2.0653,2.1003,1.6678,-0.6397,3.9832,tie
+temperature_2m,dec-mar,all,blend_tau,pick_run,120228,1.5964,1.6009,0.283,-1.1286,1.6723,tie
+temperature_2m,dec-mar,12,blend_tau,blend_run,7252,1.3525,1.3641,0.8562,0.6303,1.1375,win
+temperature_2m,dec-mar,18,blend_tau,blend_run,7067,1.106,1.1123,0.5661,0.3453,0.7937,win
+temperature_2m,dec-mar,24,blend_tau,blend_run,7142,1.0426,1.0489,0.6084,0.4115,0.8149,win
+temperature_2m,dec-mar,30,blend_tau,blend_run,7238,1.313,1.3146,0.1207,-0.016,0.2495,tie
+temperature_2m,dec-mar,36,blend_tau,blend_run,7246,1.4699,1.4752,0.3591,0.2252,0.4879,win
+temperature_2m,dec-mar,42,blend_tau,blend_run,7067,1.2696,1.2761,0.5066,0.2747,0.7157,win
+temperature_2m,dec-mar,48,blend_tau,blend_run,7090,1.1804,1.19,0.8087,0.6101,1.0326,win
+temperature_2m,dec-mar,60,blend_tau,blend_run,7195,1.594,1.5995,0.3468,0.2316,0.4661,win
+temperature_2m,dec-mar,72,blend_tau,blend_run,7037,1.3293,1.3396,0.7699,0.4983,1.0847,win
+temperature_2m,dec-mar,84,blend_tau,blend_run,7143,1.6842,1.6859,0.101,-0.0565,0.248,tie
+temperature_2m,dec-mar,96,blend_tau,blend_run,6988,1.468,1.4741,0.409,0.1649,0.6715,win
+temperature_2m,dec-mar,108,blend_tau,blend_run,7091,1.8423,1.8392,-0.1718,-0.3586,0.0063,tie
+temperature_2m,dec-mar,120,blend_tau,blend_run,6936,1.7076,1.7132,0.3218,0.0309,0.6338,win
+temperature_2m,dec-mar,132,blend_tau,blend_run,7038,2.097,2.0909,-0.2928,-0.5518,-0.0543,loss
+temperature_2m,dec-mar,144,blend_tau,blend_run,6883,2.007,2.0127,0.2843,-0.1247,0.6875,tie
+temperature_2m,dec-mar,156,blend_tau,blend_run,6985,2.3948,2.3901,-0.1966,-0.4928,0.0785,tie
+temperature_2m,dec-mar,168,blend_tau,blend_run,6830,2.3491,2.3451,-0.1721,-0.4865,0.109,tie
+temperature_2m,dec-mar,12-24 h,blend_tau,blend_run,21461,1.1682,1.1763,0.6923,0.577,0.819,win
+temperature_2m,dec-mar,30-48 h,blend_tau,blend_run,28641,1.3092,1.3149,0.4349,0.3356,0.5218,win
+temperature_2m,dec-mar,60-96 h,blend_tau,blend_run,28363,1.52,1.5259,0.3854,0.2623,0.5198,win
+temperature_2m,dec-mar,108-168 h,blend_tau,blend_run,41763,2.0653,2.0641,-0.056,-0.2055,0.1018,tie
+temperature_2m,dec-mar,all,blend_tau,blend_run,120228,1.5964,1.6002,0.2376,0.1507,0.3339,win
+temperature_2m,dec-mar,12,blend_tau,blend_equal,7252,1.3525,1.4019,3.524,3.0813,3.9306,win
+temperature_2m,dec-mar,18,blend_tau,blend_equal,7067,1.106,1.1341,2.484,2.0577,2.9265,win
+temperature_2m,dec-mar,24,blend_tau,blend_equal,7142,1.0426,1.0733,2.8663,2.3529,3.4382,win
+temperature_2m,dec-mar,30,blend_tau,blend_equal,7238,1.313,1.349,2.6703,2.3591,2.9934,win
+temperature_2m,dec-mar,36,blend_tau,blend_equal,7246,1.4699,1.5201,3.3006,2.9718,3.5954,win
+temperature_2m,dec-mar,42,blend_tau,blend_equal,7067,1.2696,1.3122,3.2486,2.665,3.8414,win
+temperature_2m,dec-mar,48,blend_tau,blend_equal,7090,1.1804,1.2251,3.6439,2.93,4.3972,win
+temperature_2m,dec-mar,60,blend_tau,blend_equal,7195,1.594,1.6552,3.6979,3.3723,4.0469,win
+temperature_2m,dec-mar,72,blend_tau,blend_equal,7037,1.3293,1.3844,3.9757,3.1786,4.7532,win
+temperature_2m,dec-mar,84,blend_tau,blend_equal,7143,1.6842,1.7397,3.1921,2.7321,3.6407,win
+temperature_2m,dec-mar,96,blend_tau,blend_equal,6988,1.468,1.5171,3.2321,2.6877,3.7488,win
+temperature_2m,dec-mar,108,blend_tau,blend_equal,7091,1.8423,1.8874,2.3884,2.0091,2.7933,win
+temperature_2m,dec-mar,120,blend_tau,blend_equal,6936,1.7076,1.7556,2.7301,2.2614,3.2678,win
+temperature_2m,dec-mar,132,blend_tau,blend_equal,7038,2.097,2.1326,1.6673,1.2728,2.083,win
+temperature_2m,dec-mar,144,blend_tau,blend_equal,6883,2.007,2.0541,2.2936,1.3388,3.3005,win
+temperature_2m,dec-mar,156,blend_tau,blend_equal,6985,2.3948,2.4289,1.4039,0.9021,1.8813,win
+temperature_2m,dec-mar,168,blend_tau,blend_equal,6830,2.3491,2.3845,1.4829,0.71,2.3127,win
+temperature_2m,dec-mar,12-24 h,blend_tau,blend_equal,21461,1.1682,1.2044,3.0065,2.7326,3.2822,win
+temperature_2m,dec-mar,30-48 h,blend_tau,blend_equal,28641,1.3092,1.3525,3.2063,2.8791,3.5425,win
+temperature_2m,dec-mar,60-96 h,blend_tau,blend_equal,28363,1.52,1.5752,3.5073,3.1067,3.8849,win
+temperature_2m,dec-mar,108-168 h,blend_tau,blend_equal,41763,2.0653,2.1062,1.9399,1.5181,2.3948,win
+temperature_2m,dec-mar,all,blend_tau,blend_equal,120228,1.5964,1.6404,2.6835,2.4085,2.9699,win
+temperature_2m,dec-mar,12,pick_tau,ens:NBM,7252,1.3329,1.2562,-6.1098,-9.7669,-1.7485,loss
+temperature_2m,dec-mar,18,pick_tau,ens:NBM,7067,1.1435,1.1219,-1.9298,-5.2428,1.1724,tie
+temperature_2m,dec-mar,24,pick_tau,ens:NBM,7142,1.071,1.102,2.8128,-0.0085,5.6254,tie
+temperature_2m,dec-mar,30,pick_tau,ens:NBM,7238,1.2796,1.2831,0.2699,-1.7823,2.1889,tie
+temperature_2m,dec-mar,36,pick_tau,ens:NBM,7246,1.4114,1.447,2.4568,0.7718,4.4016,win
+temperature_2m,dec-mar,42,pick_tau,ens:NBM,7067,1.262,1.3518,6.6497,3.9924,9.1681,win
+temperature_2m,dec-mar,48,pick_tau,ens:NBM,7090,1.1839,1.2876,8.0582,5.0727,11.11,win
+temperature_2m,dec-mar,60,pick_tau,ens:NBM,7195,1.5234,1.5636,2.5702,0.5065,4.8988,win
+temperature_2m,dec-mar,72,pick_tau,ens:NBM,7037,1.2988,1.4686,11.5676,9.0982,14.2207,win
+temperature_2m,dec-mar,84,pick_tau,ens:NBM,7143,1.6414,1.723,4.7365,1.9997,7.5297,win
+temperature_2m,dec-mar,96,pick_tau,ens:NBM,6988,1.4581,1.6799,13.2053,9.7207,16.243,win
+temperature_2m,dec-mar,108,pick_tau,ens:NBM,7091,1.8536,1.9449,4.6941,1.8177,7.4542,win
+temperature_2m,dec-mar,120,pick_tau,ens:NBM,6936,1.705,1.9532,12.7092,9.2034,15.8771,win
+temperature_2m,dec-mar,132,pick_tau,ens:NBM,7038,2.1452,2.2423,4.3298,0.3302,7.988,win
+temperature_2m,dec-mar,144,pick_tau,ens:NBM,6883,2.0505,2.2551,9.0731,3.6697,14.0733,win
+temperature_2m,dec-mar,156,pick_tau,ens:NBM,6985,2.4885,2.54,2.0281,-2.6695,6.2981,tie
+temperature_2m,dec-mar,168,pick_tau,ens:NBM,6830,2.4215,2.5706,5.8028,-0.1488,10.8883,tie
+temperature_2m,dec-mar,12-24 h,pick_tau,ens:NBM,21461,1.1834,1.1607,-1.96,-4.4157,0.5652,tie
+temperature_2m,dec-mar,30-48 h,pick_tau,ens:NBM,28641,1.2849,1.3426,4.3001,2.9179,5.615,win
+temperature_2m,dec-mar,60-96 h,pick_tau,ens:NBM,28363,1.4813,1.6088,7.9282,6.0125,9.7087,win
+temperature_2m,dec-mar,108-168 h,pick_tau,ens:NBM,41763,2.1096,2.2494,6.216,2.5145,9.5589,win
+temperature_2m,dec-mar,all,pick_tau,ens:NBM,120228,1.5996,1.6879,5.2344,3.1125,7.1606,win
+temperature_2m,dec-mar,12,pick_tau,ens:ECMWF_ENS_MEAN,7252,1.3329,1.5283,12.7826,11.1282,14.2334,win
+temperature_2m,dec-mar,18,pick_tau,ens:ECMWF_ENS_MEAN,7067,1.1435,1.3294,13.9842,11.2562,17.0623,win
+temperature_2m,dec-mar,24,pick_tau,ens:ECMWF_ENS_MEAN,7142,1.071,1.2955,17.3264,14.0671,20.9602,win
+temperature_2m,dec-mar,30,pick_tau,ens:ECMWF_ENS_MEAN,7238,1.2796,1.4969,14.5132,12.7861,16.2623,win
+temperature_2m,dec-mar,36,pick_tau,ens:ECMWF_ENS_MEAN,7246,1.4114,1.6621,15.0838,13.5304,16.6528,win
+temperature_2m,dec-mar,42,pick_tau,ens:ECMWF_ENS_MEAN,7067,1.262,1.5282,17.4236,14.366,20.7336,win
+temperature_2m,dec-mar,48,pick_tau,ens:ECMWF_ENS_MEAN,7090,1.1839,1.4604,18.9352,15.2027,22.6069,win
+temperature_2m,dec-mar,60,pick_tau,ens:ECMWF_ENS_MEAN,7195,1.5234,1.7775,14.2961,12.281,16.0578,win
+temperature_2m,dec-mar,72,pick_tau,ens:ECMWF_ENS_MEAN,7037,1.2988,1.6128,19.4746,16.0945,22.6279,win
+temperature_2m,dec-mar,84,pick_tau,ens:ECMWF_ENS_MEAN,7143,1.6414,1.8726,12.3495,9.6099,14.9304,win
+temperature_2m,dec-mar,96,pick_tau,ens:ECMWF_ENS_MEAN,6988,1.4581,1.7521,16.7819,14.1792,19.0483,win
+temperature_2m,dec-mar,108,pick_tau,ens:ECMWF_ENS_MEAN,7091,1.8536,2.0332,8.8352,6.8453,10.922,win
+temperature_2m,dec-mar,120,pick_tau,ens:ECMWF_ENS_MEAN,6936,1.705,1.955,12.7889,8.8784,16.5068,win
+temperature_2m,dec-mar,132,pick_tau,ens:ECMWF_ENS_MEAN,7038,2.1452,2.2851,6.1199,3.0165,8.7245,win
+temperature_2m,dec-mar,144,pick_tau,ens:ECMWF_ENS_MEAN,6883,2.0505,2.2518,8.9399,4.2716,13.2937,win
+temperature_2m,dec-mar,156,pick_tau,ens:ECMWF_ENS_MEAN,6985,2.4885,2.5486,2.3588,-1.2811,5.9933,tie
+temperature_2m,dec-mar,168,pick_tau,ens:ECMWF_ENS_MEAN,6830,2.4215,2.5397,4.6545,-1.1437,10.2194,tie
+temperature_2m,dec-mar,12-24 h,pick_tau,ens:ECMWF_ENS_MEAN,21461,1.1834,1.3853,14.5764,12.9858,16.3719,win
+temperature_2m,dec-mar,30-48 h,pick_tau,ens:ECMWF_ENS_MEAN,28641,1.2849,1.5374,16.4229,14.5804,18.3258,win
+temperature_2m,dec-mar,60-96 h,pick_tau,ens:ECMWF_ENS_MEAN,28363,1.4813,1.7544,15.5656,13.6824,17.3499,win
+temperature_2m,dec-mar,108-168 h,pick_tau,ens:ECMWF_ENS_MEAN,41763,2.1096,2.2677,6.9742,4.037,9.6848,win
+temperature_2m,dec-mar,all,pick_tau,ens:ECMWF_ENS_MEAN,120228,1.5996,1.8151,11.8753,10.3376,13.4106,win
+temperature_2m,dec-mar,12,pick_tau,ens:AIFS_ENS_MEAN,7252,1.3329,1.3678,2.5499,1.3948,3.7445,win
+temperature_2m,dec-mar,18,pick_tau,ens:AIFS_ENS_MEAN,7067,1.1435,1.1799,3.0889,1.3847,4.9884,win
+temperature_2m,dec-mar,24,pick_tau,ens:AIFS_ENS_MEAN,7142,1.071,1.0944,2.138,-0.2514,4.7517,tie
+temperature_2m,dec-mar,30,pick_tau,ens:AIFS_ENS_MEAN,7238,1.2796,1.3076,2.1352,0.98,3.1432,win
+temperature_2m,dec-mar,36,pick_tau,ens:AIFS_ENS_MEAN,7246,1.4114,1.4414,2.0815,1.0041,3.1748,win
+temperature_2m,dec-mar,42,pick_tau,ens:AIFS_ENS_MEAN,7067,1.262,1.2764,1.1354,-0.4872,2.7194,tie
+temperature_2m,dec-mar,48,pick_tau,ens:AIFS_ENS_MEAN,7090,1.1839,1.1808,-0.2586,-2.4014,1.9874,tie
+temperature_2m,dec-mar,60,pick_tau,ens:AIFS_ENS_MEAN,7195,1.5234,1.5232,-0.0126,-1.879,1.7627,tie
+temperature_2m,dec-mar,72,pick_tau,ens:AIFS_ENS_MEAN,7037,1.2988,1.3001,0.0998,-1.9988,2.408,tie
+temperature_2m,dec-mar,84,pick_tau,ens:AIFS_ENS_MEAN,7143,1.6414,1.6413,-0.0057,-2.1782,2.2658,tie
+temperature_2m,dec-mar,96,pick_tau,ens:AIFS_ENS_MEAN,6988,1.4581,1.458,-0.0039,-2.3406,1.7963,tie
+temperature_2m,dec-mar,108,pick_tau,ens:AIFS_ENS_MEAN,7091,1.8536,1.8439,-0.5255,-2.5623,1.2367,tie
+temperature_2m,dec-mar,120,pick_tau,ens:AIFS_ENS_MEAN,6936,1.705,1.7141,0.532,-2.5013,3.4074,tie
+temperature_2m,dec-mar,132,pick_tau,ens:AIFS_ENS_MEAN,7038,2.1452,2.1278,-0.8182,-3.8322,1.913,tie
+temperature_2m,dec-mar,144,pick_tau,ens:AIFS_ENS_MEAN,6883,2.0505,2.0027,-2.3898,-6.7069,2.0719,tie
+temperature_2m,dec-mar,156,pick_tau,ens:AIFS_ENS_MEAN,6985,2.4885,2.3803,-4.5438,-8.4543,-1.1607,loss
+temperature_2m,dec-mar,168,pick_tau,ens:AIFS_ENS_MEAN,6830,2.4215,2.3149,-4.6034,-8.8875,-1.3041,loss
+temperature_2m,dec-mar,12-24 h,pick_tau,ens:AIFS_ENS_MEAN,21461,1.1834,1.215,2.5988,1.5052,3.8186,win
+temperature_2m,dec-mar,30-48 h,pick_tau,ens:AIFS_ENS_MEAN,28641,1.2849,1.3024,1.3411,0.3061,2.3827,win
+temperature_2m,dec-mar,60-96 h,pick_tau,ens:AIFS_ENS_MEAN,28363,1.4813,1.4815,0.0159,-1.5026,1.5783,tie
+temperature_2m,dec-mar,108-168 h,pick_tau,ens:AIFS_ENS_MEAN,41763,2.1096,2.0631,-2.2524,-5.0211,0.1185,tie
+temperature_2m,dec-mar,all,pick_tau,ens:AIFS_ENS_MEAN,120228,1.5996,1.5933,-0.3947,-1.8403,1.0193,tie
+temperature_2m,dec-mar,12,pick_tau,ens:GEFS_MEAN,7252,1.3329,1.8479,27.8696,25.7531,29.6439,win
+temperature_2m,dec-mar,18,pick_tau,ens:GEFS_MEAN,7067,1.1435,1.5355,25.5275,23.5644,27.5276,win
+temperature_2m,dec-mar,24,pick_tau,ens:GEFS_MEAN,7142,1.071,1.3874,22.8008,19.9592,25.6331,win
+temperature_2m,dec-mar,30,pick_tau,ens:GEFS_MEAN,7238,1.2796,1.6756,23.6306,20.8491,26.3576,win
+temperature_2m,dec-mar,36,pick_tau,ens:GEFS_MEAN,7246,1.4114,1.9445,27.4164,25.617,29.0189,win
+temperature_2m,dec-mar,42,pick_tau,ens:GEFS_MEAN,7067,1.262,1.7072,26.0809,23.6468,28.3484,win
+temperature_2m,dec-mar,48,pick_tau,ens:GEFS_MEAN,7090,1.1839,1.537,22.9747,19.8387,25.9562,win
+temperature_2m,dec-mar,60,pick_tau,ens:GEFS_MEAN,7195,1.5234,2.0449,25.5027,23.7636,27.1741,win
+temperature_2m,dec-mar,72,pick_tau,ens:GEFS_MEAN,7037,1.2988,1.6793,22.6589,19.9863,25.0934,win
+temperature_2m,dec-mar,84,pick_tau,ens:GEFS_MEAN,7143,1.6414,2.1398,23.2916,21.1494,25.445,win
+temperature_2m,dec-mar,96,pick_tau,ens:GEFS_MEAN,6988,1.4581,1.8836,22.5926,18.9449,26.0039,win
+temperature_2m,dec-mar,108,pick_tau,ens:GEFS_MEAN,7091,1.8536,2.3133,19.8734,17.1587,22.5119,win
+temperature_2m,dec-mar,120,pick_tau,ens:GEFS_MEAN,6936,1.705,2.1019,18.8858,15.7657,22.0442,win
+temperature_2m,dec-mar,132,pick_tau,ens:GEFS_MEAN,7038,2.1452,2.5168,14.7637,10.9421,18.3154,win
+temperature_2m,dec-mar,144,pick_tau,ens:GEFS_MEAN,6883,2.0505,2.3903,14.2162,8.108,19.8267,win
+temperature_2m,dec-mar,156,pick_tau,ens:GEFS_MEAN,6985,2.4885,2.7825,10.567,5.0727,15.6094,win
+temperature_2m,dec-mar,168,pick_tau,ens:GEFS_MEAN,6830,2.4215,2.6786,9.6001,3.7211,14.6896,win
+temperature_2m,dec-mar,12-24 h,pick_tau,ens:GEFS_MEAN,21461,1.1834,1.5918,25.6554,24.2681,27.0542,win
+temperature_2m,dec-mar,30-48 h,pick_tau,ens:GEFS_MEAN,28641,1.2849,1.7171,25.171,23.4314,26.9454,win
+temperature_2m,dec-mar,60-96 h,pick_tau,ens:GEFS_MEAN,28363,1.4813,1.9383,23.58,21.7728,25.2544,win
+temperature_2m,dec-mar,108-168 h,pick_tau,ens:GEFS_MEAN,41763,2.1096,2.4634,14.3639,10.6478,17.7625,win
+temperature_2m,dec-mar,all,pick_tau,ens:GEFS_MEAN,120228,1.5996,2.0062,20.2674,18.3549,22.1017,win
+temperature_2m,dec-mar,12,blend_tau,ens:NBM,7252,1.3525,1.2562,-7.6639,-11.0259,-3.2576,loss
+temperature_2m,dec-mar,18,blend_tau,ens:NBM,7067,1.106,1.1219,1.4161,-1.6984,4.8686,tie
+temperature_2m,dec-mar,24,blend_tau,ens:NBM,7142,1.0426,1.102,5.398,3.3152,7.3831,win
+temperature_2m,dec-mar,30,blend_tau,ens:NBM,7238,1.313,1.2831,-2.3291,-4.0559,-0.5388,loss
+temperature_2m,dec-mar,36,blend_tau,ens:NBM,7246,1.4699,1.447,-1.5835,-3.0142,0.1115,tie
+temperature_2m,dec-mar,42,blend_tau,ens:NBM,7067,1.2696,1.3518,6.0847,4.1866,8.0166,win
+temperature_2m,dec-mar,48,blend_tau,ens:NBM,7090,1.1804,1.2876,8.3252,6.2406,10.5343,win
+temperature_2m,dec-mar,60,blend_tau,ens:NBM,7195,1.594,1.5636,-1.9403,-3.5797,-0.2707,loss
+temperature_2m,dec-mar,72,blend_tau,ens:NBM,7037,1.3293,1.4686,9.4863,7.5451,11.0874,win
+temperature_2m,dec-mar,84,blend_tau,ens:NBM,7143,1.6842,1.723,2.2538,0.6065,3.8863,win
+temperature_2m,dec-mar,96,blend_tau,ens:NBM,6988,1.468,1.6799,12.6118,10.6212,14.6237,win
+temperature_2m,dec-mar,108,blend_tau,ens:NBM,7091,1.8423,1.9449,5.2725,2.6441,7.8161,win
+temperature_2m,dec-mar,120,blend_tau,ens:NBM,6936,1.7076,1.9532,12.5714,10.0068,14.9337,win
+temperature_2m,dec-mar,132,blend_tau,ens:NBM,7038,2.097,2.2423,6.4802,3.6558,9.1152,win
+temperature_2m,dec-mar,144,blend_tau,ens:NBM,6883,2.007,2.2551,11.0024,7.9801,13.7143,win
+temperature_2m,dec-mar,156,blend_tau,ens:NBM,6985,2.3948,2.54,5.7182,2.9687,8.2347,win
+temperature_2m,dec-mar,168,blend_tau,ens:NBM,6830,2.3491,2.5706,8.6175,5.9117,11.0938,win
+temperature_2m,dec-mar,12-24 h,blend_tau,ens:NBM,21461,1.1682,1.1607,-0.6465,-2.8161,2.1685,tie
+temperature_2m,dec-mar,30-48 h,blend_tau,ens:NBM,28641,1.3092,1.3426,2.4938,1.3928,3.7792,win
+temperature_2m,dec-mar,60-96 h,blend_tau,ens:NBM,28363,1.52,1.6088,5.5225,4.3178,6.6407,win
+temperature_2m,dec-mar,108-168 h,blend_tau,ens:NBM,41763,2.0653,2.2494,8.1841,6.0897,10.1597,win
+temperature_2m,dec-mar,all,blend_tau,ens:NBM,120228,1.5964,1.6879,5.4235,4.2172,6.6745,win
+temperature_2m,dec-mar,12,blend_tau,ens:ECMWF_ENS_MEAN,7252,1.3525,1.5283,11.5052,10.316,12.751,win
+temperature_2m,dec-mar,18,blend_tau,ens:ECMWF_ENS_MEAN,7067,1.106,1.3294,16.8077,14.5387,19.319,win
+temperature_2m,dec-mar,24,blend_tau,ens:ECMWF_ENS_MEAN,7142,1.0426,1.2955,19.5256,17.3134,21.7537,win
+temperature_2m,dec-mar,30,blend_tau,ens:ECMWF_ENS_MEAN,7238,1.313,1.4969,12.2853,11.0742,13.5322,win
+temperature_2m,dec-mar,36,blend_tau,ens:ECMWF_ENS_MEAN,7246,1.4699,1.6621,11.5665,10.3835,12.6318,win
+temperature_2m,dec-mar,42,blend_tau,ens:ECMWF_ENS_MEAN,7067,1.2696,1.5282,16.9238,14.5376,19.8332,win
+temperature_2m,dec-mar,48,blend_tau,ens:ECMWF_ENS_MEAN,7090,1.1804,1.4604,19.1705,16.7951,21.9376,win
+temperature_2m,dec-mar,60,blend_tau,ens:ECMWF_ENS_MEAN,7195,1.594,1.7775,10.3284,8.8566,11.6886,win
+temperature_2m,dec-mar,72,blend_tau,ens:ECMWF_ENS_MEAN,7037,1.3293,1.6128,17.5794,15.6388,19.6715,win
+temperature_2m,dec-mar,84,blend_tau,ens:ECMWF_ENS_MEAN,7143,1.6842,1.8726,10.0651,8.5634,11.5515,win
+temperature_2m,dec-mar,96,blend_tau,ens:ECMWF_ENS_MEAN,6988,1.468,1.7521,16.2128,14.5431,18.1283,win
+temperature_2m,dec-mar,108,blend_tau,ens:ECMWF_ENS_MEAN,7091,1.8423,2.0332,9.3884,7.9588,10.7333,win
+temperature_2m,dec-mar,120,blend_tau,ens:ECMWF_ENS_MEAN,6936,1.7076,1.955,12.6513,10.3215,14.8312,win
+temperature_2m,dec-mar,132,blend_tau,ens:ECMWF_ENS_MEAN,7038,2.097,2.2851,8.2301,6.1027,10.2921,win
+temperature_2m,dec-mar,144,blend_tau,ens:ECMWF_ENS_MEAN,6883,2.007,2.2518,10.872,8.5076,13.1423,win
+temperature_2m,dec-mar,156,blend_tau,ens:ECMWF_ENS_MEAN,6985,2.3948,2.5486,6.0364,2.9015,8.8878,win
+temperature_2m,dec-mar,168,blend_tau,ens:ECMWF_ENS_MEAN,6830,2.3491,2.5397,7.5035,4.3275,10.305,win
+temperature_2m,dec-mar,12-24 h,blend_tau,ens:ECMWF_ENS_MEAN,21461,1.1682,1.3853,15.6769,14.1752,17.2687,win
+temperature_2m,dec-mar,30-48 h,blend_tau,ens:ECMWF_ENS_MEAN,28641,1.3092,1.5374,14.8455,13.4223,16.5338,win
+temperature_2m,dec-mar,60-96 h,blend_tau,ens:ECMWF_ENS_MEAN,28363,1.52,1.7544,13.3594,12.1596,14.6535,win
+temperature_2m,dec-mar,108-168 h,blend_tau,ens:ECMWF_ENS_MEAN,41763,2.0653,2.2677,8.9264,7.1844,10.4429,win
+temperature_2m,dec-mar,all,blend_tau,ens:ECMWF_ENS_MEAN,120228,1.5964,1.8151,12.0511,10.9985,13.1795,win
+temperature_2m,dec-mar,12,blend_tau,ens:AIFS_ENS_MEAN,7252,1.3525,1.3678,1.1227,-0.3379,2.6365,tie
+temperature_2m,dec-mar,18,blend_tau,ens:AIFS_ENS_MEAN,7067,1.106,1.1799,6.2701,4.2888,8.2298,win
+temperature_2m,dec-mar,24,blend_tau,ens:AIFS_ENS_MEAN,7142,1.0426,1.0944,4.7412,2.7536,6.7554,win
+temperature_2m,dec-mar,30,blend_tau,ens:AIFS_ENS_MEAN,7238,1.313,1.3076,-0.4153,-1.8874,1.1137,tie
+temperature_2m,dec-mar,36,blend_tau,ens:AIFS_ENS_MEAN,7246,1.4699,1.4414,-1.9743,-3.1997,-0.7586,loss
+temperature_2m,dec-mar,42,blend_tau,ens:AIFS_ENS_MEAN,7067,1.2696,1.2764,0.5371,-1.7908,2.8393,tie
+temperature_2m,dec-mar,48,blend_tau,ens:AIFS_ENS_MEAN,7090,1.1804,1.1808,0.0325,-2.1324,2.346,tie
+temperature_2m,dec-mar,60,blend_tau,ens:AIFS_ENS_MEAN,7195,1.594,1.5232,-4.6427,-6.6534,-2.9889,loss
+temperature_2m,dec-mar,72,blend_tau,ens:AIFS_ENS_MEAN,7037,1.3293,1.3001,-2.2514,-4.6501,0.1574,tie
+temperature_2m,dec-mar,84,blend_tau,ens:AIFS_ENS_MEAN,7143,1.6842,1.6413,-2.6121,-5.3341,-0.2145,loss
+temperature_2m,dec-mar,96,blend_tau,ens:AIFS_ENS_MEAN,6988,1.468,1.458,-0.6878,-3.1631,1.5189,tie
+temperature_2m,dec-mar,108,blend_tau,ens:AIFS_ENS_MEAN,7091,1.8423,1.8439,0.0845,-2.0298,2.1116,tie
+temperature_2m,dec-mar,120,blend_tau,ens:AIFS_ENS_MEAN,6936,1.7076,1.7141,0.375,-2.8779,3.3978,tie
+temperature_2m,dec-mar,132,blend_tau,ens:AIFS_ENS_MEAN,7038,2.097,2.1278,1.4479,-1.0482,4.2473,tie
+temperature_2m,dec-mar,144,blend_tau,ens:AIFS_ENS_MEAN,6883,2.007,2.0027,-0.2173,-4.5756,3.862,tie
+temperature_2m,dec-mar,156,blend_tau,ens:AIFS_ENS_MEAN,6985,2.3948,2.3803,-0.6062,-4.4414,2.7304,tie
+temperature_2m,dec-mar,168,blend_tau,ens:AIFS_ENS_MEAN,6830,2.3491,2.3149,-1.4778,-5.1832,2.3334,tie
+temperature_2m,dec-mar,12-24 h,blend_tau,ens:AIFS_ENS_MEAN,21461,1.1682,1.215,3.8536,2.8263,4.8938,win
+temperature_2m,dec-mar,30-48 h,blend_tau,ens:AIFS_ENS_MEAN,28641,1.3092,1.3024,-0.521,-1.6681,0.7066,tie
+temperature_2m,dec-mar,60-96 h,blend_tau,ens:AIFS_ENS_MEAN,28363,1.52,1.4815,-2.5966,-4.3073,-1.0171,loss
+temperature_2m,dec-mar,108-168 h,blend_tau,ens:AIFS_ENS_MEAN,41763,2.0653,2.0631,-0.1067,-2.5365,2.1553,tie
+temperature_2m,dec-mar,all,blend_tau,ens:AIFS_ENS_MEAN,120228,1.5964,1.5933,-0.1945,-1.6596,1.1902,tie
+temperature_2m,dec-mar,12,blend_tau,ens:GEFS_MEAN,7252,1.3525,1.8479,26.8132,25.1475,28.3321,win
+temperature_2m,dec-mar,18,blend_tau,ens:GEFS_MEAN,7067,1.106,1.5355,27.9721,26.3984,29.5884,win
+temperature_2m,dec-mar,24,blend_tau,ens:GEFS_MEAN,7142,1.0426,1.3874,24.8544,23.0265,26.7399,win
+temperature_2m,dec-mar,30,blend_tau,ens:GEFS_MEAN,7238,1.313,1.6756,21.6403,19.6417,23.5624,win
+temperature_2m,dec-mar,36,blend_tau,ens:GEFS_MEAN,7246,1.4699,1.9445,24.41,22.7971,26.0499,win
+temperature_2m,dec-mar,42,blend_tau,ens:GEFS_MEAN,7067,1.2696,1.7072,25.6335,23.7112,27.6639,win
+temperature_2m,dec-mar,48,blend_tau,ens:GEFS_MEAN,7090,1.1804,1.537,23.1983,21.5615,24.8207,win
+temperature_2m,dec-mar,60,blend_tau,ens:GEFS_MEAN,7195,1.594,2.0449,22.0538,20.5507,23.374,win
+temperature_2m,dec-mar,72,blend_tau,ens:GEFS_MEAN,7037,1.3293,1.6793,20.8386,19.4002,22.2724,win
+temperature_2m,dec-mar,84,blend_tau,ens:GEFS_MEAN,7143,1.6842,2.1398,21.2924,19.6028,22.636,win
+temperature_2m,dec-mar,96,blend_tau,ens:GEFS_MEAN,6988,1.468,1.8836,22.0632,19.7917,24.351,win
+temperature_2m,dec-mar,108,blend_tau,ens:GEFS_MEAN,7091,1.8423,2.3133,20.3597,17.5762,22.907,win
+temperature_2m,dec-mar,120,blend_tau,ens:GEFS_MEAN,6936,1.7076,2.1019,18.7578,16.6204,20.8737,win
+temperature_2m,dec-mar,132,blend_tau,ens:GEFS_MEAN,7038,2.097,2.5168,16.6797,14.1497,19.0174,win
+temperature_2m,dec-mar,144,blend_tau,ens:GEFS_MEAN,6883,2.007,2.3903,16.0363,12.0496,19.9238,win
+temperature_2m,dec-mar,156,blend_tau,ens:GEFS_MEAN,6985,2.3948,2.7825,13.9355,10.5556,17.1111,win
+temperature_2m,dec-mar,168,blend_tau,ens:GEFS_MEAN,6830,2.3491,2.6786,12.3013,9.6651,14.9419,win
+temperature_2m,dec-mar,12-24 h,blend_tau,ens:GEFS_MEAN,21461,1.1682,1.5918,26.6132,25.6013,27.7168,win
+temperature_2m,dec-mar,30-48 h,blend_tau,ens:GEFS_MEAN,28641,1.3092,1.7171,23.7586,22.4708,25.3563,win
+temperature_2m,dec-mar,60-96 h,blend_tau,ens:GEFS_MEAN,28363,1.52,1.9383,21.5832,20.4136,22.67,win
+temperature_2m,dec-mar,108-168 h,blend_tau,ens:GEFS_MEAN,41763,2.0653,2.4634,16.161,13.9069,18.3898,win
+temperature_2m,dec-mar,all,blend_tau,ens:GEFS_MEAN,120228,1.5964,2.0062,20.4264,19.2943,21.5521,win
+temperature_2m,dec-mar,12,blend_tau_plus,ens:NBM,7252,1.3733,1.2562,-9.3196,-12.6411,-5.0999,loss
+temperature_2m,dec-mar,18,blend_tau_plus,ens:NBM,7067,1.1348,1.1219,-1.1523,-4.3954,2.412,tie
+temperature_2m,dec-mar,24,blend_tau_plus,ens:NBM,7142,1.0626,1.102,3.5767,1.4788,5.5753,win
+temperature_2m,dec-mar,30,blend_tau_plus,ens:NBM,7238,1.3197,1.2831,-2.8557,-4.4899,-1.1687,loss
+temperature_2m,dec-mar,36,blend_tau_plus,ens:NBM,7246,1.4742,1.447,-1.8795,-3.3895,-0.2202,loss
+temperature_2m,dec-mar,42,blend_tau_plus,ens:NBM,7067,1.2853,1.3518,4.9251,2.8161,7.0764,win
+temperature_2m,dec-mar,48,blend_tau_plus,ens:NBM,7090,1.1893,1.2876,7.6362,5.7624,9.6664,win
+temperature_2m,dec-mar,60,blend_tau_plus,ens:NBM,7195,1.5835,1.5636,-1.269,-2.8884,0.5163,tie
+temperature_2m,dec-mar,72,blend_tau_plus,ens:NBM,7037,1.3299,1.4686,9.4498,7.6567,10.9131,win
+temperature_2m,dec-mar,84,blend_tau_plus,ens:NBM,7143,1.671,1.723,3.0155,1.4326,4.484,win
+temperature_2m,dec-mar,96,blend_tau_plus,ens:NBM,6988,1.4724,1.6799,12.3545,10.3651,14.3505,win
+temperature_2m,dec-mar,108,blend_tau_plus,ens:NBM,7091,1.835,1.9449,5.6469,3.2063,7.9579,win
+temperature_2m,dec-mar,120,blend_tau_plus,ens:NBM,6936,1.6972,1.9532,13.107,10.3306,15.5301,win
+temperature_2m,dec-mar,132,blend_tau_plus,ens:NBM,7038,2.0825,2.2423,7.127,4.6073,9.5892,win
+temperature_2m,dec-mar,144,blend_tau_plus,ens:NBM,6883,1.9805,2.2551,12.1767,9.4235,14.3943,win
+temperature_2m,dec-mar,156,blend_tau_plus,ens:NBM,6985,2.3522,2.54,7.3936,5.0544,9.5377,win
+temperature_2m,dec-mar,168,blend_tau_plus,ens:NBM,6830,2.3003,2.5706,10.5149,7.8466,12.5798,win
+temperature_2m,dec-mar,12-24 h,blend_tau_plus,ens:NBM,21461,1.1914,1.1607,-2.645,-4.8872,0.1672,tie
+temperature_2m,dec-mar,30-48 h,blend_tau_plus,ens:NBM,28641,1.318,1.3426,1.8343,0.7977,3.0642,win
+temperature_2m,dec-mar,60-96 h,blend_tau_plus,ens:NBM,28363,1.5152,1.6088,5.819,4.7267,6.8568,win
+temperature_2m,dec-mar,108-168 h,blend_tau_plus,ens:NBM,41763,2.0404,2.2494,9.29,7.2192,11.2165,win
+temperature_2m,dec-mar,all,blend_tau_plus,ens:NBM,120228,1.5929,1.6879,5.6318,4.4911,6.8383,win
+temperature_2m,dec-mar,12,blend_tau_plus,ens:ECMWF_ENS_MEAN,7252,1.3733,1.5283,10.1443,9.1745,11.1245,win
+temperature_2m,dec-mar,18,blend_tau_plus,ens:ECMWF_ENS_MEAN,7067,1.1348,1.3294,14.6402,12.6284,16.9447,win
+temperature_2m,dec-mar,24,blend_tau_plus,ens:ECMWF_ENS_MEAN,7142,1.0626,1.2955,17.9762,16.0438,20.1148,win
+temperature_2m,dec-mar,30,blend_tau_plus,ens:ECMWF_ENS_MEAN,7238,1.3197,1.4969,11.834,10.702,13.0741,win
+temperature_2m,dec-mar,36,blend_tau_plus,ens:ECMWF_ENS_MEAN,7246,1.4742,1.6621,11.3087,10.1858,12.3427,win
+temperature_2m,dec-mar,42,blend_tau_plus,ens:ECMWF_ENS_MEAN,7067,1.2853,1.5282,15.898,13.6201,18.5624,win
+temperature_2m,dec-mar,48,blend_tau_plus,ens:ECMWF_ENS_MEAN,7090,1.1893,1.4604,18.5631,16.3465,21.2206,win
+temperature_2m,dec-mar,60,blend_tau_plus,ens:ECMWF_ENS_MEAN,7195,1.5835,1.7775,10.9189,9.6,12.1486,win
+temperature_2m,dec-mar,72,blend_tau_plus,ens:ECMWF_ENS_MEAN,7037,1.3299,1.6128,17.5461,15.5988,19.7615,win
+temperature_2m,dec-mar,84,blend_tau_plus,ens:ECMWF_ENS_MEAN,7143,1.671,1.8726,10.766,9.4483,12.1256,win
+temperature_2m,dec-mar,96,blend_tau_plus,ens:ECMWF_ENS_MEAN,6988,1.4724,1.7521,15.9661,14.117,18.1916,win
+temperature_2m,dec-mar,108,blend_tau_plus,ens:ECMWF_ENS_MEAN,7091,1.835,2.0332,9.7466,8.5982,10.9062,win
+temperature_2m,dec-mar,120,blend_tau_plus,ens:ECMWF_ENS_MEAN,6936,1.6972,1.955,13.1864,11.0723,15.2894,win
+temperature_2m,dec-mar,132,blend_tau_plus,ens:ECMWF_ENS_MEAN,7038,2.0825,2.2851,8.8648,7.083,10.6125,win
+temperature_2m,dec-mar,144,blend_tau_plus,ens:ECMWF_ENS_MEAN,6883,1.9805,2.2518,12.048,9.7888,14.1516,win
+temperature_2m,dec-mar,156,blend_tau_plus,ens:ECMWF_ENS_MEAN,6985,2.3522,2.5486,7.7062,5.2342,9.8979,win
+temperature_2m,dec-mar,168,blend_tau_plus,ens:ECMWF_ENS_MEAN,6830,2.3003,2.5397,9.424,7.0627,11.6471,win
+temperature_2m,dec-mar,12-24 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,21461,1.1914,1.3853,14.0024,12.6891,15.4805,win
+temperature_2m,dec-mar,30-48 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,28641,1.318,1.5374,14.2695,12.865,15.9421,win
+temperature_2m,dec-mar,60-96 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,28363,1.5152,1.7544,13.6313,12.3515,15.1405,win
+temperature_2m,dec-mar,108-168 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,41763,2.0404,2.2677,10.0234,8.455,11.4773,win
+temperature_2m,dec-mar,all,blend_tau_plus,ens:ECMWF_ENS_MEAN,120228,1.5929,1.8151,12.2449,11.2051,13.344,win
+temperature_2m,dec-mar,12,blend_tau_plus,ens:AIFS_ENS_MEAN,7252,1.3733,1.3678,-0.3979,-1.6947,0.9589,tie
+temperature_2m,dec-mar,18,blend_tau_plus,ens:AIFS_ENS_MEAN,7067,1.1348,1.1799,3.8281,2.118,5.4948,win
+temperature_2m,dec-mar,24,blend_tau_plus,ens:AIFS_ENS_MEAN,7142,1.0626,1.0944,2.9072,0.9439,4.7434,win
+temperature_2m,dec-mar,30,blend_tau_plus,ens:AIFS_ENS_MEAN,7238,1.3197,1.3076,-0.932,-2.3487,0.5551,tie
+temperature_2m,dec-mar,36,blend_tau_plus,ens:AIFS_ENS_MEAN,7246,1.4742,1.4414,-2.2716,-3.3573,-1.2814,loss
+temperature_2m,dec-mar,42,blend_tau_plus,ens:AIFS_ENS_MEAN,7067,1.2853,1.2764,-0.691,-2.9286,1.5753,tie
+temperature_2m,dec-mar,48,blend_tau_plus,ens:AIFS_ENS_MEAN,7090,1.1893,1.1808,-0.7188,-2.7857,1.459,tie
+temperature_2m,dec-mar,60,blend_tau_plus,ens:AIFS_ENS_MEAN,7195,1.5835,1.5232,-3.9536,-5.5413,-2.5907,loss
+temperature_2m,dec-mar,72,blend_tau_plus,ens:AIFS_ENS_MEAN,7037,1.3299,1.3001,-2.2927,-4.336,-0.2713,loss
+temperature_2m,dec-mar,84,blend_tau_plus,ens:AIFS_ENS_MEAN,7143,1.671,1.6413,-1.8125,-4.3199,0.3392,tie
+temperature_2m,dec-mar,96,blend_tau_plus,ens:AIFS_ENS_MEAN,6988,1.4724,1.458,-0.9842,-3.2936,1.1783,tie
+temperature_2m,dec-mar,108,blend_tau_plus,ens:AIFS_ENS_MEAN,7091,1.835,1.8439,0.4795,-1.3703,2.214,tie
+temperature_2m,dec-mar,120,blend_tau_plus,ens:AIFS_ENS_MEAN,6936,1.6972,1.7141,0.9853,-2.0429,3.6284,tie
+temperature_2m,dec-mar,132,blend_tau_plus,ens:AIFS_ENS_MEAN,7038,2.0825,2.1278,2.1295,-0.015,4.5851,tie
+temperature_2m,dec-mar,144,blend_tau_plus,ens:AIFS_ENS_MEAN,6883,1.9805,2.0027,1.105,-2.2475,4.1684,tie
+temperature_2m,dec-mar,156,blend_tau_plus,ens:AIFS_ENS_MEAN,6985,2.3522,2.3803,1.1816,-2.0016,4.2026,tie
+temperature_2m,dec-mar,168,blend_tau_plus,ens:AIFS_ENS_MEAN,6830,2.3003,2.3149,0.6292,-2.248,3.464,tie
+temperature_2m,dec-mar,12-24 h,blend_tau_plus,ens:AIFS_ENS_MEAN,21461,1.1914,1.215,1.9444,0.9679,2.9304,win
+temperature_2m,dec-mar,30-48 h,blend_tau_plus,ens:AIFS_ENS_MEAN,28641,1.318,1.3024,-1.2009,-2.36,0.0208,tie
+temperature_2m,dec-mar,60-96 h,blend_tau_plus,ens:AIFS_ENS_MEAN,28363,1.5152,1.4815,-2.2746,-3.8988,-0.7949,loss
+temperature_2m,dec-mar,108-168 h,blend_tau_plus,ens:AIFS_ENS_MEAN,41763,2.0404,2.0631,1.0991,-0.9443,3.0774,tie
+temperature_2m,dec-mar,all,blend_tau_plus,ens:AIFS_ENS_MEAN,120228,1.5929,1.5933,0.0262,-1.2759,1.3457,tie
+temperature_2m,dec-mar,12,blend_tau_plus,ens:GEFS_MEAN,7252,1.3733,1.8479,25.6877,24.1523,27.1178,win
+temperature_2m,dec-mar,18,blend_tau_plus,ens:GEFS_MEAN,7067,1.1348,1.5355,26.0955,24.5937,27.5295,win
+temperature_2m,dec-mar,24,blend_tau_plus,ens:GEFS_MEAN,7142,1.0626,1.3874,23.4076,21.6531,25.2555,win
+temperature_2m,dec-mar,30,blend_tau_plus,ens:GEFS_MEAN,7238,1.3197,1.6756,21.2371,19.4372,23.0152,win
+temperature_2m,dec-mar,36,blend_tau_plus,ens:GEFS_MEAN,7246,1.4742,1.9445,24.1896,22.7523,25.6789,win
+temperature_2m,dec-mar,42,blend_tau_plus,ens:GEFS_MEAN,7067,1.2853,1.7072,24.7153,22.8793,26.6685,win
+temperature_2m,dec-mar,48,blend_tau_plus,ens:GEFS_MEAN,7090,1.1893,1.537,22.6211,21.151,24.1657,win
+temperature_2m,dec-mar,60,blend_tau_plus,ens:GEFS_MEAN,7195,1.5835,2.0449,22.5671,21.2271,23.7374,win
+temperature_2m,dec-mar,72,blend_tau_plus,ens:GEFS_MEAN,7037,1.3299,1.6793,20.8067,19.3908,22.1305,win
+temperature_2m,dec-mar,84,blend_tau_plus,ens:GEFS_MEAN,7143,1.671,2.1398,21.9058,20.3945,23.1891,win
+temperature_2m,dec-mar,96,blend_tau_plus,ens:GEFS_MEAN,6988,1.4724,1.8836,21.8338,19.6039,24.031,win
+temperature_2m,dec-mar,108,blend_tau_plus,ens:GEFS_MEAN,7091,1.835,2.3133,20.6745,18.1599,23.048,win
+temperature_2m,dec-mar,120,blend_tau_plus,ens:GEFS_MEAN,6936,1.6972,2.1019,19.2555,17.3939,21.1996,win
+temperature_2m,dec-mar,132,blend_tau_plus,ens:GEFS_MEAN,7038,2.0825,2.5168,17.2559,14.9441,19.4678,win
+temperature_2m,dec-mar,144,blend_tau_plus,ens:GEFS_MEAN,6883,1.9805,2.3903,17.1442,14.1817,20.0617,win
+temperature_2m,dec-mar,156,blend_tau_plus,ens:GEFS_MEAN,6985,2.3522,2.7825,15.4648,12.2019,18.2284,win
+temperature_2m,dec-mar,168,blend_tau_plus,ens:GEFS_MEAN,6830,2.3003,2.6786,14.1222,12.0623,15.9642,win
+temperature_2m,dec-mar,12-24 h,blend_tau_plus,ens:GEFS_MEAN,21461,1.1914,1.5918,25.1559,24.1453,26.2128,win
+temperature_2m,dec-mar,30-48 h,blend_tau_plus,ens:GEFS_MEAN,28641,1.318,1.7171,23.2429,22.0317,24.6381,win
+temperature_2m,dec-mar,60-96 h,blend_tau_plus,ens:GEFS_MEAN,28363,1.5152,1.9383,21.8293,20.7086,22.8662,win
+temperature_2m,dec-mar,108-168 h,blend_tau_plus,ens:GEFS_MEAN,41763,2.0404,2.4634,17.1709,15.1931,19.1736,win
+temperature_2m,dec-mar,all,blend_tau_plus,ens:GEFS_MEAN,120228,1.5929,2.0062,20.6017,19.5199,21.6526,win
+temperature_2m,dec-mar,12,blend_tau_all,ens:NBM,7252,1.332,1.2562,-6.0383,-8.7366,-2.5196,loss
+temperature_2m,dec-mar,18,blend_tau_all,ens:NBM,7067,1.1163,1.1219,0.4931,-2.2838,3.7152,tie
+temperature_2m,dec-mar,24,blend_tau_all,ens:NBM,7142,1.0536,1.102,4.3923,2.6119,5.9836,win
+temperature_2m,dec-mar,30,blend_tau_all,ens:NBM,7238,1.2983,1.2831,-1.1823,-2.6047,0.2289,tie
+temperature_2m,dec-mar,36,blend_tau_all,ens:NBM,7246,1.4507,1.447,-0.2596,-1.5164,1.1758,tie
+temperature_2m,dec-mar,42,blend_tau_all,ens:NBM,7067,1.2778,1.3518,5.4771,3.6737,7.3452,win
+temperature_2m,dec-mar,48,blend_tau_all,ens:NBM,7090,1.1883,1.2876,7.7171,6.0806,9.5154,win
+temperature_2m,dec-mar,60,blend_tau_all,ens:NBM,7195,1.5532,1.5636,0.6679,-0.7355,2.3112,tie
+temperature_2m,dec-mar,72,blend_tau_all,ens:NBM,7037,1.3319,1.4686,9.3131,7.7906,10.5646,win
+temperature_2m,dec-mar,84,blend_tau_all,ens:NBM,7143,1.6522,1.723,4.1082,2.7289,5.4571,win
+temperature_2m,dec-mar,96,blend_tau_all,ens:NBM,6988,1.4832,1.6799,11.7113,10.0163,13.4407,win
+temperature_2m,dec-mar,108,blend_tau_all,ens:NBM,7091,1.8287,1.9449,5.9699,3.8515,8.0002,win
+temperature_2m,dec-mar,120,blend_tau_all,ens:NBM,6936,1.7136,1.9532,12.2668,9.8588,14.4008,win
+temperature_2m,dec-mar,132,blend_tau_all,ens:NBM,7038,2.084,2.2423,7.0591,4.8785,9.2176,win
+temperature_2m,dec-mar,144,blend_tau_all,ens:NBM,6883,1.9986,2.2551,11.3732,9.0385,13.2563,win
+temperature_2m,dec-mar,156,blend_tau_all,ens:NBM,6985,2.3614,2.54,7.0297,5.0828,8.8414,win
+temperature_2m,dec-mar,168,blend_tau_all,ens:NBM,6830,2.3188,2.5706,9.7973,7.5603,11.5517,win
+temperature_2m,dec-mar,12-24 h,blend_tau_all,ens:NBM,21461,1.1684,1.1607,-0.6635,-2.6162,1.7519,tie
+temperature_2m,dec-mar,30-48 h,blend_tau_all,ens:NBM,28641,1.3046,1.3426,2.8365,1.8854,3.963,win
+temperature_2m,dec-mar,60-96 h,blend_tau_all,ens:NBM,28363,1.506,1.6088,6.3948,5.384,7.3453,win
+temperature_2m,dec-mar,108-168 h,blend_tau_all,ens:NBM,41763,2.0499,2.2494,8.8693,7.1051,10.5341,win
+temperature_2m,dec-mar,all,blend_tau_all,ens:NBM,120228,1.5867,1.6879,5.9996,4.9991,7.1049,win
+temperature_2m,dec-mar,12,pick_tau,ens:NBM as issued,7252,1.3329,1.2438,-7.1641,-11.259,-2.6344,loss
+temperature_2m,dec-mar,18,pick_tau,ens:NBM as issued,7067,1.1435,1.1069,-3.3086,-6.9991,-0.0706,loss
+temperature_2m,dec-mar,24,pick_tau,ens:NBM as issued,7142,1.071,1.0993,2.5711,-0.4091,5.5333,tie
+temperature_2m,dec-mar,30,pick_tau,ens:NBM as issued,7238,1.2796,1.2743,-0.4213,-2.5833,1.4883,tie
+temperature_2m,dec-mar,36,pick_tau,ens:NBM as issued,7246,1.4114,1.4323,1.4546,-0.7777,3.6482,tie
+temperature_2m,dec-mar,42,pick_tau,ens:NBM as issued,7067,1.262,1.3217,4.5234,1.7926,7.3101,win
+temperature_2m,dec-mar,48,pick_tau,ens:NBM as issued,7090,1.1839,1.2743,7.1001,3.8282,10.2115,win
+temperature_2m,dec-mar,60,pick_tau,ens:NBM as issued,7195,1.5234,1.5458,1.4465,-1.1703,4.1979,tie
+temperature_2m,dec-mar,72,pick_tau,ens:NBM as issued,7037,1.2988,1.4458,10.1691,7.048,13.1314,win
+temperature_2m,dec-mar,84,pick_tau,ens:NBM as issued,7143,1.6414,1.6963,3.2393,-0.0147,6.6614,tie
+temperature_2m,dec-mar,96,pick_tau,ens:NBM as issued,6988,1.4581,1.6458,11.4064,8.0497,14.2308,win
+temperature_2m,dec-mar,108,pick_tau,ens:NBM as issued,7091,1.8536,1.9128,3.0958,0.2255,6.2577,win
+temperature_2m,dec-mar,120,pick_tau,ens:NBM as issued,6936,1.705,1.9048,10.4906,7.5689,13.1616,win
+temperature_2m,dec-mar,132,pick_tau,ens:NBM as issued,7038,2.1452,2.1957,2.2966,-1.6165,6.016,tie
+temperature_2m,dec-mar,144,pick_tau,ens:NBM as issued,6883,2.0505,2.1833,6.0814,0.5375,11.1608,win
+temperature_2m,dec-mar,156,pick_tau,ens:NBM as issued,6985,2.4885,2.4787,-0.3965,-4.8804,3.7054,tie
+temperature_2m,dec-mar,168,pick_tau,ens:NBM as issued,6830,2.4215,2.4975,3.0443,-2.6535,7.9534,tie
+temperature_2m,dec-mar,12-24 h,pick_tau,ens:NBM as issued,21461,1.1834,1.1506,-2.8475,-5.6638,-0.19,loss
+temperature_2m,dec-mar,30-48 h,pick_tau,ens:NBM as issued,28641,1.2849,1.326,3.0969,1.2556,4.709,win
+temperature_2m,dec-mar,60-96 h,pick_tau,ens:NBM as issued,28363,1.4813,1.5835,6.4564,4.1447,8.7924,win
+temperature_2m,dec-mar,108-168 h,pick_tau,ens:NBM as issued,41763,2.1096,2.194,3.8474,0.1916,7.0073,win
+temperature_2m,dec-mar,all,pick_tau,ens:NBM as issued,120228,1.5996,1.6569,3.4627,1.2833,5.641,win
+temperature_2m,dec-mar,12,blend_tau,ens:NBM as issued,7252,1.3525,1.2438,-8.7336,-12.6432,-4.6459,loss
+temperature_2m,dec-mar,18,blend_tau,ens:NBM as issued,7067,1.106,1.1069,0.0825,-3.2675,3.6686,tie
+temperature_2m,dec-mar,24,blend_tau,ens:NBM as issued,7142,1.0426,1.0993,5.1628,3.4465,6.8741,win
+temperature_2m,dec-mar,30,blend_tau,ens:NBM as issued,7238,1.313,1.2743,-3.0384,-4.6108,-1.4307,loss
+temperature_2m,dec-mar,36,blend_tau,ens:NBM as issued,7246,1.4699,1.4323,-2.6272,-4.5179,-0.7431,loss
+temperature_2m,dec-mar,42,blend_tau,ens:NBM as issued,7067,1.2696,1.3217,3.9455,1.6835,6.3434,win
+temperature_2m,dec-mar,48,blend_tau,ens:NBM as issued,7090,1.1804,1.2743,7.3698,5.4218,9.1642,win
+temperature_2m,dec-mar,60,blend_tau,ens:NBM as issued,7195,1.594,1.5458,-3.116,-5.4414,-0.9593,loss
+temperature_2m,dec-mar,72,blend_tau,ens:NBM as issued,7037,1.3293,1.4458,8.0549,6.2052,9.958,win
+temperature_2m,dec-mar,84,blend_tau,ens:NBM as issued,7143,1.6842,1.6963,0.7176,-1.4486,2.7953,tie
+temperature_2m,dec-mar,96,blend_tau,ens:NBM as issued,6988,1.468,1.6458,10.8006,8.8876,12.6869,win
+temperature_2m,dec-mar,108,blend_tau,ens:NBM as issued,7091,1.8423,1.9128,3.6839,1.1845,6.275,win
+temperature_2m,dec-mar,120,blend_tau,ens:NBM as issued,6936,1.7076,1.9048,10.3493,7.9104,12.5279,win
+temperature_2m,dec-mar,132,blend_tau,ens:NBM as issued,7038,2.097,2.1957,4.4928,1.5557,7.3295,win
+temperature_2m,dec-mar,144,blend_tau,ens:NBM as issued,6883,2.007,2.1833,8.0741,4.9956,11.0448,win
+temperature_2m,dec-mar,156,blend_tau,ens:NBM as issued,6985,2.3948,2.4787,3.3849,0.7252,5.9026,win
+temperature_2m,dec-mar,168,blend_tau,ens:NBM as issued,6830,2.3491,2.4975,5.9414,3.3865,8.5655,win
+temperature_2m,dec-mar,12-24 h,blend_tau,ens:NBM as issued,21461,1.1682,1.1506,-1.5226,-3.9662,1.0333,tie
+temperature_2m,dec-mar,30-48 h,blend_tau,ens:NBM as issued,28641,1.3092,1.326,1.2679,-0.2354,2.6408,tie
+temperature_2m,dec-mar,60-96 h,blend_tau,ens:NBM as issued,28363,1.52,1.5835,4.0123,2.6022,5.4161,win
+temperature_2m,dec-mar,108-168 h,blend_tau,ens:NBM as issued,41763,2.0653,2.194,5.8652,3.6447,7.9005,win
+temperature_2m,dec-mar,all,blend_tau,ens:NBM as issued,120228,1.5964,1.6569,3.6553,2.1847,5.1572,win
+temperature_2m,dec-mar,12,blend_tau_plus,ens:NBM as issued,7252,1.3733,1.2438,-10.4058,-14.2853,-6.3166,loss
+temperature_2m,dec-mar,18,blend_tau_plus,ens:NBM as issued,7067,1.1348,1.1069,-2.5207,-6.0244,1.106,tie
+temperature_2m,dec-mar,24,blend_tau_plus,ens:NBM as issued,7142,1.0626,1.0993,3.3369,1.7013,4.9671,win
+temperature_2m,dec-mar,30,blend_tau_plus,ens:NBM as issued,7238,1.3197,1.2743,-3.5685,-5.0801,-1.9833,loss
+temperature_2m,dec-mar,36,blend_tau_plus,ens:NBM as issued,7246,1.4742,1.4323,-2.9264,-4.8803,-1.0334,loss
+temperature_2m,dec-mar,42,blend_tau_plus,ens:NBM as issued,7067,1.2853,1.3217,2.7596,0.3599,5.3269,win
+temperature_2m,dec-mar,48,blend_tau_plus,ens:NBM as issued,7090,1.1893,1.2743,6.6736,5.0298,8.1796,win
+temperature_2m,dec-mar,60,blend_tau_plus,ens:NBM as issued,7195,1.5835,1.5458,-2.4369,-4.745,-0.0685,loss
+temperature_2m,dec-mar,72,blend_tau_plus,ens:NBM as issued,7037,1.3299,1.4458,8.0178,6.4854,9.5863,win
+temperature_2m,dec-mar,84,blend_tau_plus,ens:NBM as issued,7143,1.671,1.6963,1.4913,-0.6638,3.6679,tie
+temperature_2m,dec-mar,96,blend_tau_plus,ens:NBM as issued,6988,1.4724,1.6458,10.538,8.8617,12.07,win
+temperature_2m,dec-mar,108,blend_tau_plus,ens:NBM as issued,7091,1.835,1.9128,4.0646,1.5746,6.6164,win
+temperature_2m,dec-mar,120,blend_tau_plus,ens:NBM as issued,6936,1.6972,1.9048,10.8985,8.5707,13.1424,win
+temperature_2m,dec-mar,132,blend_tau_plus,ens:NBM as issued,7038,2.0825,2.1957,5.1533,2.5014,7.6797,win
+temperature_2m,dec-mar,144,blend_tau_plus,ens:NBM as issued,6883,1.9805,2.1833,9.287,6.609,11.5641,win
+temperature_2m,dec-mar,156,blend_tau_plus,ens:NBM as issued,6985,2.3522,2.4787,5.1017,2.7336,7.2502,win
+temperature_2m,dec-mar,168,blend_tau_plus,ens:NBM as issued,6830,2.3003,2.4975,7.8944,5.5853,9.8998,win
+temperature_2m,dec-mar,12-24 h,blend_tau_plus,ens:NBM as issued,21461,1.1914,1.1506,-3.5386,-5.9422,-0.8885,loss
+temperature_2m,dec-mar,30-48 h,blend_tau_plus,ens:NBM as issued,28641,1.318,1.326,0.6001,-0.8459,1.9413,tie
+temperature_2m,dec-mar,60-96 h,blend_tau_plus,ens:NBM as issued,28363,1.5152,1.5835,4.3135,2.9527,5.691,win
+temperature_2m,dec-mar,108-168 h,blend_tau_plus,ens:NBM as issued,41763,2.0404,2.194,6.999,4.952,8.89,win
+temperature_2m,dec-mar,all,blend_tau_plus,ens:NBM as issued,120228,1.5929,1.6569,3.8675,2.4428,5.2601,win
+wind_speed_10m,all,12,pick_tau,pick_run,23393,1.0976,1.1112,1.2213,0.5108,1.8855,win
+wind_speed_10m,all,18,pick_tau,pick_run,22970,1.1982,1.2105,1.0145,0.2387,1.7989,win
+wind_speed_10m,all,24,pick_tau,pick_run,23337,1.1884,1.1885,0.0092,-0.5704,0.5556,tie
+wind_speed_10m,all,30,pick_tau,pick_run,23240,1.1551,1.1511,-0.35,-0.9241,0.2275,tie
+wind_speed_10m,all,36,pick_tau,pick_run,23388,1.1403,1.1412,0.0749,-0.472,0.6446,tie
+wind_speed_10m,all,42,pick_tau,pick_run,22999,1.2554,1.2488,-0.5236,-1.0736,0.049,tie
+wind_speed_10m,all,48,pick_tau,pick_run,23285,1.2306,1.2238,-0.5573,-1.059,-0.0466,loss
+wind_speed_10m,all,60,pick_tau,pick_run,23336,1.1775,1.1767,-0.0637,-0.6253,0.486,tie
+wind_speed_10m,all,72,pick_tau,pick_run,23234,1.2761,1.2658,-0.8111,-1.2959,-0.2967,loss
+wind_speed_10m,all,84,pick_tau,pick_run,23284,1.2243,1.2133,-0.9018,-1.5819,-0.304,loss
+wind_speed_10m,all,96,pick_tau,pick_run,23182,1.3414,1.3335,-0.5913,-1.0731,-0.1032,loss
+wind_speed_10m,all,108,pick_tau,pick_run,23232,1.289,1.2762,-1.0026,-1.5401,-0.4594,loss
+wind_speed_10m,all,120,pick_tau,pick_run,23130,1.4224,1.4141,-0.5837,-1.0039,-0.1436,loss
+wind_speed_10m,all,132,pick_tau,pick_run,23181,1.3677,1.3514,-1.2064,-1.629,-0.7675,loss
+wind_speed_10m,all,144,pick_tau,pick_run,23079,1.5212,1.5098,-0.7538,-1.3203,-0.2349,loss
+wind_speed_10m,all,156,pick_tau,pick_run,23130,1.4651,1.4434,-1.5034,-2.0172,-0.9862,loss
+wind_speed_10m,all,168,pick_tau,pick_run,23028,1.5859,1.589,0.1968,-0.5395,0.9249,tie
+wind_speed_10m,all,12-24 h,pick_tau,pick_run,69700,1.1612,1.1698,0.7384,0.3122,1.1354,win
+wind_speed_10m,all,30-48 h,pick_tau,pick_run,92912,1.1951,1.191,-0.346,-0.6509,-0.0196,loss
+wind_speed_10m,all,60-96 h,pick_tau,pick_run,93036,1.2547,1.2472,-0.5977,-0.9444,-0.2772,loss
+wind_speed_10m,all,108-168 h,pick_tau,pick_run,138780,1.4416,1.4304,-0.7852,-1.0428,-0.5193,loss
+wind_speed_10m,all,all,pick_tau,pick_run,394428,1.2899,1.2847,-0.4012,-0.599,-0.2168,loss
+wind_speed_10m,all,12,blend_tau,pick_tau,23393,1.062,1.0976,3.2414,2.6761,3.8613,win
+wind_speed_10m,all,18,blend_tau,pick_tau,22970,1.1488,1.1982,4.1193,3.4774,4.8536,win
+wind_speed_10m,all,24,blend_tau,pick_tau,23337,1.1299,1.1884,4.9231,4.192,5.6449,win
+wind_speed_10m,all,30,blend_tau,pick_tau,23240,1.1124,1.1551,3.6985,3.167,4.2256,win
+wind_speed_10m,all,36,blend_tau,pick_tau,23388,1.1062,1.1403,2.9907,2.2406,3.7105,win
+wind_speed_10m,all,42,blend_tau,pick_tau,22999,1.2002,1.2554,4.391,3.7864,4.9851,win
+wind_speed_10m,all,48,blend_tau,pick_tau,23285,1.1711,1.2306,4.8388,4.2032,5.4578,win
+wind_speed_10m,all,60,blend_tau,pick_tau,23336,1.1488,1.1775,2.433,1.8599,3.0114,win
+wind_speed_10m,all,72,blend_tau,pick_tau,23234,1.2247,1.2761,4.0265,3.471,4.6623,win
+wind_speed_10m,all,84,blend_tau,pick_tau,23284,1.1833,1.2243,3.3478,2.7071,4.0021,win
+wind_speed_10m,all,96,blend_tau,pick_tau,23182,1.2813,1.3414,4.4817,3.8311,5.1438,win
+wind_speed_10m,all,108,blend_tau,pick_tau,23232,1.2382,1.289,3.9455,3.3468,4.5986,win
+wind_speed_10m,all,120,blend_tau,pick_tau,23130,1.3566,1.4224,4.6231,3.9198,5.2486,win
+wind_speed_10m,all,132,blend_tau,pick_tau,23181,1.312,1.3677,4.0723,3.5413,4.5934,win
+wind_speed_10m,all,144,blend_tau,pick_tau,23079,1.4486,1.5212,4.7728,4.0598,5.5165,win
+wind_speed_10m,all,156,blend_tau,pick_tau,23130,1.3838,1.4651,5.546,4.7244,6.3689,win
+wind_speed_10m,all,168,blend_tau,pick_tau,23028,1.5011,1.5859,5.3482,4.4568,6.2178,win
+wind_speed_10m,all,12-24 h,blend_tau,pick_tau,69700,1.1134,1.1612,4.1162,3.75,4.4855,win
+wind_speed_10m,all,30-48 h,blend_tau,pick_tau,92912,1.1473,1.1951,4.0028,3.6357,4.3726,win
+wind_speed_10m,all,60-96 h,blend_tau,pick_tau,93036,1.2094,1.2547,3.6069,3.2294,4.006,win
+wind_speed_10m,all,108-168 h,blend_tau,pick_tau,138780,1.3731,1.4416,4.7493,4.3112,5.2244,win
+wind_speed_10m,all,all,blend_tau,pick_tau,394428,1.2354,1.2899,4.2236,3.9635,4.5033,win
+wind_speed_10m,all,12,blend_tau,pick_run,23393,1.062,1.1112,4.4231,3.9018,4.9577,win
+wind_speed_10m,all,18,blend_tau,pick_run,22970,1.1488,1.2105,5.092,4.5324,5.6402,win
+wind_speed_10m,all,24,blend_tau,pick_run,23337,1.1299,1.1885,4.9318,4.2765,5.6195,win
+wind_speed_10m,all,30,blend_tau,pick_run,23240,1.1124,1.1511,3.3615,2.7381,3.9753,win
+wind_speed_10m,all,36,blend_tau,pick_run,23388,1.1062,1.1412,3.0634,2.4272,3.6738,win
+wind_speed_10m,all,42,blend_tau,pick_run,22999,1.2002,1.2488,3.8904,3.2522,4.4374,win
+wind_speed_10m,all,48,blend_tau,pick_run,23285,1.1711,1.2238,4.3085,3.6853,4.9888,win
+wind_speed_10m,all,60,blend_tau,pick_run,23336,1.1488,1.1767,2.3709,1.847,2.9461,win
+wind_speed_10m,all,72,blend_tau,pick_run,23234,1.2247,1.2658,3.248,2.6239,3.8779,win
+wind_speed_10m,all,84,blend_tau,pick_run,23284,1.1833,1.2133,2.4761,1.8725,3.0917,win
+wind_speed_10m,all,96,blend_tau,pick_run,23182,1.2813,1.3335,3.9169,3.2047,4.6627,win
+wind_speed_10m,all,108,blend_tau,pick_run,23232,1.2382,1.2762,2.9825,2.3047,3.6637,win
+wind_speed_10m,all,120,blend_tau,pick_run,23130,1.3566,1.4141,4.0664,3.322,4.8364,win
+wind_speed_10m,all,132,blend_tau,pick_run,23181,1.312,1.3514,2.915,2.3054,3.5238,win
+wind_speed_10m,all,144,blend_tau,pick_run,23079,1.4486,1.5098,4.055,3.2139,4.9163,win
+wind_speed_10m,all,156,blend_tau,pick_run,23130,1.3838,1.4434,4.126,3.1988,5.0567,win
+wind_speed_10m,all,168,blend_tau,pick_run,23028,1.5011,1.589,5.5345,4.5148,6.4937,win
+wind_speed_10m,all,12-24 h,blend_tau,pick_run,69700,1.1134,1.1698,4.8243,4.4214,5.2113,win
+wind_speed_10m,all,30-48 h,blend_tau,pick_run,92912,1.1473,1.191,3.6707,3.2831,4.0465,win
+wind_speed_10m,all,60-96 h,blend_tau,pick_run,93036,1.2094,1.2472,3.0307,2.5841,3.4618,win
+wind_speed_10m,all,108-168 h,blend_tau,pick_run,138780,1.3731,1.4304,4.0014,3.5079,4.5352,win
+wind_speed_10m,all,all,blend_tau,pick_run,394428,1.2354,1.2847,3.8393,3.5088,4.1849,win
+wind_speed_10m,all,12,blend_tau,blend_run,23393,1.062,1.0634,0.1266,0.0837,0.17,win
+wind_speed_10m,all,18,blend_tau,blend_run,22970,1.1488,1.151,0.1879,0.1328,0.2465,win
+wind_speed_10m,all,24,blend_tau,blend_run,23337,1.1299,1.1301,0.0182,-0.0359,0.0736,tie
+wind_speed_10m,all,30,blend_tau,blend_run,23240,1.1124,1.1123,-0.0103,-0.0559,0.0357,tie
+wind_speed_10m,all,36,blend_tau,blend_run,23388,1.1062,1.1064,0.013,-0.0238,0.0496,tie
+wind_speed_10m,all,42,blend_tau,blend_run,22999,1.2002,1.2011,0.0727,0.0267,0.1188,win
+wind_speed_10m,all,48,blend_tau,blend_run,23285,1.1711,1.1724,0.1157,0.0616,0.1692,win
+wind_speed_10m,all,60,blend_tau,blend_run,23336,1.1488,1.1492,0.0377,-0.0053,0.0808,tie
+wind_speed_10m,all,72,blend_tau,blend_run,23234,1.2247,1.2263,0.1323,0.0691,0.2036,win
+wind_speed_10m,all,84,blend_tau,blend_run,23284,1.1833,1.1839,0.057,0.0135,0.0998,win
+wind_speed_10m,all,96,blend_tau,blend_run,23182,1.2813,1.2833,0.1571,0.0888,0.2282,win
+wind_speed_10m,all,108,blend_tau,blend_run,23232,1.2382,1.239,0.0638,0.0139,0.1181,win
+wind_speed_10m,all,120,blend_tau,blend_run,23130,1.3566,1.3604,0.2754,0.1886,0.3592,win
+wind_speed_10m,all,132,blend_tau,blend_run,23181,1.312,1.3133,0.0996,0.0203,0.1823,win
+wind_speed_10m,all,144,blend_tau,blend_run,23079,1.4486,1.4529,0.2963,0.2086,0.3866,win
+wind_speed_10m,all,156,blend_tau,blend_run,23130,1.3838,1.3849,0.0741,-0.0017,0.1525,tie
+wind_speed_10m,all,168,blend_tau,blend_run,23028,1.5011,1.5067,0.3743,0.2511,0.494,win
+wind_speed_10m,all,12-24 h,blend_tau,blend_run,69700,1.1134,1.1146,0.1106,0.0788,0.1418,win
+wind_speed_10m,all,30-48 h,blend_tau,blend_run,92912,1.1473,1.1479,0.0491,0.0293,0.0678,win
+wind_speed_10m,all,60-96 h,blend_tau,blend_run,93036,1.2094,1.2106,0.0979,0.0667,0.13,win
+wind_speed_10m,all,108-168 h,blend_tau,blend_run,138780,1.3731,1.3759,0.2033,0.1531,0.2546,win
+wind_speed_10m,all,all,blend_tau,blend_run,394428,1.2354,1.237,0.1305,0.1086,0.1519,win
+wind_speed_10m,all,12,blend_tau,blend_equal,23393,1.062,1.064,0.1796,0.1322,0.227,win
+wind_speed_10m,all,18,blend_tau,blend_equal,22970,1.1488,1.1521,0.2874,0.2262,0.3518,win
+wind_speed_10m,all,24,blend_tau,blend_equal,23337,1.1299,1.133,0.2689,0.1681,0.3635,win
+wind_speed_10m,all,30,blend_tau,blend_equal,23240,1.1124,1.1141,0.1493,0.0842,0.2097,win
+wind_speed_10m,all,36,blend_tau,blend_equal,23388,1.1062,1.1086,0.2193,0.1413,0.2886,win
+wind_speed_10m,all,42,blend_tau,blend_equal,22999,1.2002,1.2049,0.3895,0.2956,0.4853,win
+wind_speed_10m,all,48,blend_tau,blend_equal,23285,1.1711,1.1769,0.4953,0.3857,0.5992,win
+wind_speed_10m,all,60,blend_tau,blend_equal,23336,1.1488,1.1509,0.1833,0.1312,0.2437,win
+wind_speed_10m,all,72,blend_tau,blend_equal,23234,1.2247,1.2298,0.4129,0.2984,0.5332,win
+wind_speed_10m,all,84,blend_tau,blend_equal,23284,1.1833,1.1863,0.2548,0.2005,0.314,win
+wind_speed_10m,all,96,blend_tau,blend_equal,23182,1.2813,1.287,0.4417,0.3531,0.5372,win
+wind_speed_10m,all,108,blend_tau,blend_equal,23232,1.2382,1.2413,0.2506,0.1798,0.3178,win
+wind_speed_10m,all,120,blend_tau,blend_equal,23130,1.3566,1.3647,0.5891,0.4508,0.72,win
+wind_speed_10m,all,132,blend_tau,blend_equal,23181,1.312,1.3161,0.3096,0.2182,0.4056,win
+wind_speed_10m,all,144,blend_tau,blend_equal,23079,1.4486,1.4572,0.591,0.4712,0.709,win
+wind_speed_10m,all,156,blend_tau,blend_equal,23130,1.3838,1.3876,0.2676,0.167,0.3838,win
+wind_speed_10m,all,168,blend_tau,blend_equal,23028,1.5011,1.5114,0.6857,0.5241,0.8456,win
+wind_speed_10m,all,12-24 h,blend_tau,blend_equal,69700,1.1134,1.1161,0.2466,0.2045,0.2877,win
+wind_speed_10m,all,30-48 h,blend_tau,blend_equal,92912,1.1473,1.1509,0.3172,0.2684,0.3655,win
+wind_speed_10m,all,60-96 h,blend_tau,blend_equal,93036,1.2094,1.2134,0.3272,0.2811,0.38,win
+wind_speed_10m,all,108-168 h,blend_tau,blend_equal,138780,1.3731,1.3794,0.4576,0.392,0.5247,win
+wind_speed_10m,all,all,blend_tau,blend_equal,394428,1.2354,1.2399,0.3632,0.3323,0.3961,win
+wind_speed_10m,all,12,pick_tau,ens:NBM,23393,1.0976,1.0716,-2.4276,-3.4385,-1.3614,loss
+wind_speed_10m,all,18,pick_tau,ens:NBM,22970,1.1982,1.1999,0.146,-0.9301,1.0921,tie
+wind_speed_10m,all,24,pick_tau,ens:NBM,23337,1.1884,1.1779,-0.8934,-1.9292,0.2336,tie
+wind_speed_10m,all,30,pick_tau,ens:NBM,23240,1.1551,1.1605,0.458,-0.4437,1.4384,tie
+wind_speed_10m,all,36,pick_tau,ens:NBM,23388,1.1403,1.1156,-2.2172,-3.1459,-1.2423,loss
+wind_speed_10m,all,42,pick_tau,ens:NBM,22999,1.2554,1.2538,-0.1258,-1.254,0.8598,tie
+wind_speed_10m,all,48,pick_tau,ens:NBM,23285,1.2306,1.2322,0.1262,-0.8967,1.2046,tie
+wind_speed_10m,all,60,pick_tau,ens:NBM,23336,1.1775,1.165,-1.0726,-2.1838,0.0734,tie
+wind_speed_10m,all,72,pick_tau,ens:NBM,23234,1.2761,1.2908,1.1384,-0.165,2.4501,tie
+wind_speed_10m,all,84,pick_tau,ens:NBM,23284,1.2243,1.2348,0.8517,-0.1662,1.9109,tie
+wind_speed_10m,all,96,pick_tau,ens:NBM,23182,1.3414,1.3709,2.1516,0.5586,3.5488,win
+wind_speed_10m,all,108,pick_tau,ens:NBM,23232,1.289,1.3043,1.1727,-0.3016,2.6514,tie
+wind_speed_10m,all,120,pick_tau,ens:NBM,23130,1.4224,1.4449,1.555,-0.0239,3.1541,tie
+wind_speed_10m,all,132,pick_tau,ens:NBM,23181,1.3677,1.3734,0.419,-1.0612,1.8386,tie
+wind_speed_10m,all,144,pick_tau,ens:NBM,23079,1.5212,1.5062,-0.9949,-2.4331,0.4785,tie
+wind_speed_10m,all,156,pick_tau,ens:NBM,23130,1.4651,1.4302,-2.4411,-3.9676,-0.8158,loss
+wind_speed_10m,all,168,pick_tau,ens:NBM,23028,1.5859,1.5552,-1.9702,-3.8194,-0.1088,loss
+wind_speed_10m,all,12-24 h,pick_tau,ens:NBM,69700,1.1612,1.1495,-1.0159,-1.6006,-0.4312,loss
+wind_speed_10m,all,30-48 h,pick_tau,ens:NBM,92912,1.1951,1.1902,-0.4115,-0.9555,0.1987,tie
+wind_speed_10m,all,60-96 h,pick_tau,ens:NBM,93036,1.2547,1.2652,0.8313,-0.0346,1.7338,tie
+wind_speed_10m,all,108-168 h,pick_tau,ens:NBM,138780,1.4416,1.4355,-0.4269,-1.5188,0.6974,tie
+wind_speed_10m,all,all,pick_tau,ens:NBM,394428,1.2899,1.287,-0.2248,-0.8793,0.4709,tie
+wind_speed_10m,all,12,pick_tau,ens:ECMWF_ENS_MEAN,23393,1.0976,1.0878,-0.9063,-1.56,-0.2789,loss
+wind_speed_10m,all,18,pick_tau,ens:ECMWF_ENS_MEAN,22970,1.1982,1.1986,0.0336,-0.8522,0.9617,tie
+wind_speed_10m,all,24,pick_tau,ens:ECMWF_ENS_MEAN,23337,1.1884,1.1728,-1.3298,-1.9606,-0.6472,loss
+wind_speed_10m,all,30,pick_tau,ens:ECMWF_ENS_MEAN,23240,1.1551,1.1441,-0.9683,-1.5359,-0.3788,loss
+wind_speed_10m,all,36,pick_tau,ens:ECMWF_ENS_MEAN,23388,1.1403,1.1303,-0.8837,-1.6656,-0.1168,loss
+wind_speed_10m,all,42,pick_tau,ens:ECMWF_ENS_MEAN,22999,1.2554,1.2413,-1.1323,-1.8455,-0.4256,loss
+wind_speed_10m,all,48,pick_tau,ens:ECMWF_ENS_MEAN,23285,1.2306,1.2087,-1.8165,-2.6707,-1.0094,loss
+wind_speed_10m,all,60,pick_tau,ens:ECMWF_ENS_MEAN,23336,1.1775,1.1574,-1.732,-2.3976,-1.0388,loss
+wind_speed_10m,all,72,pick_tau,ens:ECMWF_ENS_MEAN,23234,1.2761,1.2471,-2.3251,-3.1901,-1.5257,loss
+wind_speed_10m,all,84,pick_tau,ens:ECMWF_ENS_MEAN,23284,1.2243,1.1925,-2.6588,-3.4378,-1.873,loss
+wind_speed_10m,all,96,pick_tau,ens:ECMWF_ENS_MEAN,23182,1.3414,1.2975,-3.3874,-4.2987,-2.4962,loss
+wind_speed_10m,all,108,pick_tau,ens:ECMWF_ENS_MEAN,23232,1.289,1.2423,-3.7638,-4.6239,-2.9389,loss
+wind_speed_10m,all,120,pick_tau,ens:ECMWF_ENS_MEAN,23130,1.4224,1.3601,-4.5839,-5.578,-3.5894,loss
+wind_speed_10m,all,132,pick_tau,ens:ECMWF_ENS_MEAN,23181,1.3677,1.3114,-4.2935,-5.1379,-3.4083,loss
+wind_speed_10m,all,144,pick_tau,ens:ECMWF_ENS_MEAN,23079,1.5212,1.4324,-6.1994,-7.3688,-5.1099,loss
+wind_speed_10m,all,156,pick_tau,ens:ECMWF_ENS_MEAN,23130,1.4651,1.3698,-6.9607,-8.2184,-5.6665,loss
+wind_speed_10m,all,168,pick_tau,ens:ECMWF_ENS_MEAN,23028,1.5859,1.4879,-6.5824,-8.1606,-5.0843,loss
+wind_speed_10m,all,12-24 h,pick_tau,ens:ECMWF_ENS_MEAN,69700,1.1612,1.1528,-0.7285,-1.1799,-0.2609,loss
+wind_speed_10m,all,30-48 h,pick_tau,ens:ECMWF_ENS_MEAN,92912,1.1951,1.1809,-1.2082,-1.6093,-0.8455,loss
+wind_speed_10m,all,60-96 h,pick_tau,ens:ECMWF_ENS_MEAN,93036,1.2547,1.2235,-2.5465,-3.0472,-2.0356,loss
+wind_speed_10m,all,108-168 h,pick_tau,ens:ECMWF_ENS_MEAN,138780,1.4416,1.3671,-5.4519,-6.2486,-4.7301,loss
+wind_speed_10m,all,all,pick_tau,ens:ECMWF_ENS_MEAN,394428,1.2899,1.2515,-3.0698,-3.4525,-2.7042,loss
+wind_speed_10m,all,12,pick_tau,ens:AIFS_ENS_MEAN,23393,1.0976,1.123,2.2596,1.5232,2.9754,win
+wind_speed_10m,all,18,pick_tau,ens:AIFS_ENS_MEAN,22970,1.1982,1.2273,2.3717,1.5561,3.1931,win
+wind_speed_10m,all,24,pick_tau,ens:AIFS_ENS_MEAN,23337,1.1884,1.1942,0.481,-0.2135,1.2367,tie
+wind_speed_10m,all,30,pick_tau,ens:AIFS_ENS_MEAN,23240,1.1551,1.1559,0.0682,-0.6003,0.6962,tie
+wind_speed_10m,all,36,pick_tau,ens:AIFS_ENS_MEAN,23388,1.1403,1.1521,1.0231,0.2521,1.7478,win
+wind_speed_10m,all,42,pick_tau,ens:AIFS_ENS_MEAN,22999,1.2554,1.256,0.0499,-0.6409,0.7071,tie
+wind_speed_10m,all,48,pick_tau,ens:AIFS_ENS_MEAN,23285,1.2306,1.2232,-0.6056,-1.2633,0.0616,tie
+wind_speed_10m,all,60,pick_tau,ens:AIFS_ENS_MEAN,23336,1.1775,1.1755,-0.1648,-1.0401,0.6708,tie
+wind_speed_10m,all,72,pick_tau,ens:AIFS_ENS_MEAN,23234,1.2761,1.2591,-1.3537,-2.188,-0.5255,loss
+wind_speed_10m,all,84,pick_tau,ens:AIFS_ENS_MEAN,23284,1.2243,1.2078,-1.366,-2.4071,-0.4698,loss
+wind_speed_10m,all,96,pick_tau,ens:AIFS_ENS_MEAN,23182,1.3414,1.3038,-2.8855,-3.581,-2.1958,loss
+wind_speed_10m,all,108,pick_tau,ens:AIFS_ENS_MEAN,23232,1.289,1.2606,-2.2575,-3.1927,-1.3497,loss
+wind_speed_10m,all,120,pick_tau,ens:AIFS_ENS_MEAN,23130,1.4224,1.3592,-4.6525,-5.3978,-3.9202,loss
+wind_speed_10m,all,132,pick_tau,ens:AIFS_ENS_MEAN,23181,1.3677,1.3172,-3.8365,-4.6983,-3.0082,loss
+wind_speed_10m,all,144,pick_tau,ens:AIFS_ENS_MEAN,23079,1.5212,1.4157,-7.4506,-8.3304,-6.5911,loss
+wind_speed_10m,all,156,pick_tau,ens:AIFS_ENS_MEAN,23130,1.4651,1.3673,-7.1549,-8.2776,-6.0394,loss
+wind_speed_10m,all,168,pick_tau,ens:AIFS_ENS_MEAN,23028,1.5859,1.4713,-7.7878,-9.2162,-6.423,loss
+wind_speed_10m,all,12-24 h,pick_tau,ens:AIFS_ENS_MEAN,69700,1.1612,1.1812,1.6959,1.1624,2.254,win
+wind_speed_10m,all,30-48 h,pick_tau,ens:AIFS_ENS_MEAN,92912,1.1951,1.1966,0.1223,-0.2866,0.5334,tie
+wind_speed_10m,all,60-96 h,pick_tau,ens:AIFS_ENS_MEAN,93036,1.2547,1.2364,-1.4757,-2.0174,-0.9626,loss
+wind_speed_10m,all,108-168 h,pick_tau,ens:AIFS_ENS_MEAN,138780,1.4416,1.365,-5.6118,-6.274,-5.0137,loss
+wind_speed_10m,all,all,pick_tau,ens:AIFS_ENS_MEAN,394428,1.2899,1.2625,-2.168,-2.5523,-1.8236,loss
+wind_speed_10m,all,12,pick_tau,ens:GEFS_MEAN,23393,1.0976,1.1357,3.3505,2.5258,4.2501,win
+wind_speed_10m,all,18,pick_tau,ens:GEFS_MEAN,22970,1.1982,1.2644,5.2392,4.1659,6.3149,win
+wind_speed_10m,all,24,pick_tau,ens:GEFS_MEAN,23337,1.1884,1.2383,4.0314,3.0387,5.0332,win
+wind_speed_10m,all,30,pick_tau,ens:GEFS_MEAN,23240,1.1551,1.193,3.1757,2.3051,4.0233,win
+wind_speed_10m,all,36,pick_tau,ens:GEFS_MEAN,23388,1.1403,1.1809,3.4388,2.6033,4.3945,win
+wind_speed_10m,all,42,pick_tau,ens:GEFS_MEAN,22999,1.2554,1.3114,4.2728,3.3599,5.3467,win
+wind_speed_10m,all,48,pick_tau,ens:GEFS_MEAN,23285,1.2306,1.2809,3.9239,2.8556,5.056,win
+wind_speed_10m,all,60,pick_tau,ens:GEFS_MEAN,23336,1.1775,1.2137,2.989,2.2031,3.8213,win
+wind_speed_10m,all,72,pick_tau,ens:GEFS_MEAN,23234,1.2761,1.3193,3.2711,2.1723,4.3855,win
+wind_speed_10m,all,84,pick_tau,ens:GEFS_MEAN,23284,1.2243,1.2594,2.7881,1.7523,3.8332,win
+wind_speed_10m,all,96,pick_tau,ens:GEFS_MEAN,23182,1.3414,1.3747,2.4181,1.3212,3.5378,win
+wind_speed_10m,all,108,pick_tau,ens:GEFS_MEAN,23232,1.289,1.3114,1.703,0.6239,2.8042,win
+wind_speed_10m,all,120,pick_tau,ens:GEFS_MEAN,23130,1.4224,1.4422,1.3716,0.1463,2.5813,win
+wind_speed_10m,all,132,pick_tau,ens:GEFS_MEAN,23181,1.3677,1.3743,0.4838,-0.6622,1.6419,tie
+wind_speed_10m,all,144,pick_tau,ens:GEFS_MEAN,23079,1.5212,1.4937,-1.8365,-3.235,-0.343,loss
+wind_speed_10m,all,156,pick_tau,ens:GEFS_MEAN,23130,1.4651,1.4211,-3.0994,-4.3867,-1.6901,loss
+wind_speed_10m,all,168,pick_tau,ens:GEFS_MEAN,23028,1.5859,1.5453,-2.624,-4.5145,-0.8316,loss
+wind_speed_10m,all,12-24 h,pick_tau,ens:GEFS_MEAN,69700,1.1612,1.2125,4.2325,3.664,4.8517,win
+wind_speed_10m,all,30-48 h,pick_tau,ens:GEFS_MEAN,92912,1.1951,1.2413,3.7191,3.1373,4.3488,win
+wind_speed_10m,all,60-96 h,pick_tau,ens:GEFS_MEAN,93036,1.2547,1.2916,2.8605,2.285,3.4718,win
+wind_speed_10m,all,108-168 h,pick_tau,ens:GEFS_MEAN,138780,1.4416,1.4311,-0.7327,-1.6904,0.2234,tie
+wind_speed_10m,all,all,pick_tau,ens:GEFS_MEAN,394428,1.2899,1.3149,1.899,1.3849,2.4235,win
+wind_speed_10m,all,12,blend_tau,ens:NBM,23393,1.062,1.0716,0.8925,0.0205,1.8098,win
+wind_speed_10m,all,18,blend_tau,ens:NBM,22970,1.1488,1.1999,4.2592,3.3526,5.0712,win
+wind_speed_10m,all,24,blend_tau,ens:NBM,23337,1.1299,1.1779,4.0737,3.1972,4.9606,win
+wind_speed_10m,all,30,blend_tau,ens:NBM,23240,1.1124,1.1605,4.1395,3.2431,5.0944,win
+wind_speed_10m,all,36,blend_tau,ens:NBM,23388,1.1062,1.1156,0.8398,-0.0893,1.8498,tie
+wind_speed_10m,all,42,blend_tau,ens:NBM,22999,1.2002,1.2538,4.2707,3.3799,5.17,win
+wind_speed_10m,all,48,blend_tau,ens:NBM,23285,1.1711,1.2322,4.9589,4.0702,5.9729,win
+wind_speed_10m,all,60,blend_tau,ens:NBM,23336,1.1488,1.165,1.3865,0.335,2.3598,win
+wind_speed_10m,all,72,blend_tau,ens:NBM,23234,1.2247,1.2908,5.119,3.9815,6.2145,win
+wind_speed_10m,all,84,blend_tau,ens:NBM,23284,1.1833,1.2348,4.171,3.2149,5.1975,win
+wind_speed_10m,all,96,blend_tau,ens:NBM,23182,1.2813,1.3709,6.5368,5.3609,7.6932,win
+wind_speed_10m,all,108,blend_tau,ens:NBM,23232,1.2382,1.3043,5.072,3.9272,6.3133,win
+wind_speed_10m,all,120,blend_tau,ens:NBM,23130,1.3566,1.4449,6.1062,4.8791,7.4186,win
+wind_speed_10m,all,132,blend_tau,ens:NBM,23181,1.312,1.3734,4.4742,3.1702,5.8016,win
+wind_speed_10m,all,144,blend_tau,ens:NBM,23079,1.4486,1.5062,3.8254,2.5387,5.063,win
+wind_speed_10m,all,156,blend_tau,ens:NBM,23130,1.3838,1.4302,3.2403,2.1372,4.3965,win
+wind_speed_10m,all,168,blend_tau,ens:NBM,23028,1.5011,1.5552,3.4834,2.1708,4.8469,win
+wind_speed_10m,all,12-24 h,blend_tau,ens:NBM,69700,1.1134,1.1495,3.1422,2.5828,3.6796,win
+wind_speed_10m,all,30-48 h,blend_tau,ens:NBM,92912,1.1473,1.1902,3.6078,2.98,4.2607,win
+wind_speed_10m,all,60-96 h,blend_tau,ens:NBM,93036,1.2094,1.2652,4.4082,3.6595,5.154,win
+wind_speed_10m,all,108-168 h,blend_tau,ens:NBM,138780,1.3731,1.4355,4.3427,3.4807,5.2751,win
+wind_speed_10m,all,all,blend_tau,ens:NBM,394428,1.2354,1.287,4.0083,3.408,4.6531,win
+wind_speed_10m,all,12,blend_tau,ens:ECMWF_ENS_MEAN,23393,1.062,1.0878,2.3645,1.7652,2.9539,win
+wind_speed_10m,all,18,blend_tau,ens:ECMWF_ENS_MEAN,22970,1.1488,1.1986,4.1515,3.6301,4.711,win
+wind_speed_10m,all,24,blend_tau,ens:ECMWF_ENS_MEAN,23337,1.1299,1.1728,3.6587,3.1222,4.2819,win
+wind_speed_10m,all,30,blend_tau,ens:ECMWF_ENS_MEAN,23240,1.1124,1.1441,2.766,2.2885,3.3022,win
+wind_speed_10m,all,36,blend_tau,ens:ECMWF_ENS_MEAN,23388,1.1062,1.1303,2.1334,1.6135,2.6794,win
+wind_speed_10m,all,42,blend_tau,ens:ECMWF_ENS_MEAN,22999,1.2002,1.2413,3.3083,2.7137,3.8733,win
+wind_speed_10m,all,48,blend_tau,ens:ECMWF_ENS_MEAN,23285,1.1711,1.2087,3.1102,2.4488,3.7455,win
+wind_speed_10m,all,60,blend_tau,ens:ECMWF_ENS_MEAN,23336,1.1488,1.1574,0.7432,0.1131,1.3546,win
+wind_speed_10m,all,72,blend_tau,ens:ECMWF_ENS_MEAN,23234,1.2247,1.2471,1.795,1.1026,2.5283,win
+wind_speed_10m,all,84,blend_tau,ens:ECMWF_ENS_MEAN,23284,1.1833,1.1925,0.7779,0.255,1.3138,win
+wind_speed_10m,all,96,blend_tau,ens:ECMWF_ENS_MEAN,23182,1.2813,1.2975,1.2461,0.5257,2.0208,win
+wind_speed_10m,all,108,blend_tau,ens:ECMWF_ENS_MEAN,23232,1.2382,1.2423,0.3302,-0.2837,1.0159,tie
+wind_speed_10m,all,120,blend_tau,ens:ECMWF_ENS_MEAN,23130,1.3566,1.3601,0.2511,-0.4834,1.0117,tie
+wind_speed_10m,all,132,blend_tau,ens:ECMWF_ENS_MEAN,23181,1.312,1.3114,-0.0464,-0.7688,0.7131,tie
+wind_speed_10m,all,144,blend_tau,ens:ECMWF_ENS_MEAN,23079,1.4486,1.4324,-1.1307,-2.0966,-0.1884,loss
+wind_speed_10m,all,156,blend_tau,ens:ECMWF_ENS_MEAN,23130,1.3838,1.3698,-1.0286,-1.8048,-0.2727,loss
+wind_speed_10m,all,168,blend_tau,ens:ECMWF_ENS_MEAN,23028,1.5011,1.4879,-0.8821,-1.9142,0.0744,tie
+wind_speed_10m,all,12-24 h,blend_tau,ens:ECMWF_ENS_MEAN,69700,1.1134,1.1528,3.4177,3.0893,3.7995,win
+wind_speed_10m,all,30-48 h,blend_tau,ens:ECMWF_ENS_MEAN,92912,1.1473,1.1809,2.843,2.492,3.1822,win
+wind_speed_10m,all,60-96 h,blend_tau,ens:ECMWF_ENS_MEAN,93036,1.2094,1.2235,1.1523,0.709,1.6173,win
+wind_speed_10m,all,108-168 h,blend_tau,ens:ECMWF_ENS_MEAN,138780,1.3731,1.3671,-0.4437,-1.0007,0.1656,tie
+wind_speed_10m,all,all,blend_tau,ens:ECMWF_ENS_MEAN,394428,1.2354,1.2515,1.2834,0.9498,1.6474,win
+wind_speed_10m,all,12,blend_tau,ens:AIFS_ENS_MEAN,23393,1.062,1.123,5.4278,4.9022,5.9789,win
+wind_speed_10m,all,18,blend_tau,ens:AIFS_ENS_MEAN,22970,1.1488,1.2273,6.3933,5.8226,7.0585,win
+wind_speed_10m,all,24,blend_tau,ens:AIFS_ENS_MEAN,23337,1.1299,1.1942,5.3804,4.6615,6.1605,win
+wind_speed_10m,all,30,blend_tau,ens:AIFS_ENS_MEAN,23240,1.1124,1.1559,3.7642,3.1875,4.31,win
+wind_speed_10m,all,36,blend_tau,ens:AIFS_ENS_MEAN,23388,1.1062,1.1521,3.9832,3.4021,4.5486,win
+wind_speed_10m,all,42,blend_tau,ens:AIFS_ENS_MEAN,22999,1.2002,1.256,4.4387,3.8559,5.0065,win
+wind_speed_10m,all,48,blend_tau,ens:AIFS_ENS_MEAN,23285,1.1711,1.2232,4.2625,3.6274,4.9051,win
+wind_speed_10m,all,60,blend_tau,ens:AIFS_ENS_MEAN,23336,1.1488,1.1755,2.2722,1.552,2.9403,win
+wind_speed_10m,all,72,blend_tau,ens:AIFS_ENS_MEAN,23234,1.2247,1.2591,2.7272,1.9783,3.5432,win
+wind_speed_10m,all,84,blend_tau,ens:AIFS_ENS_MEAN,23284,1.1833,1.2078,2.0275,1.2844,2.7455,win
+wind_speed_10m,all,96,blend_tau,ens:AIFS_ENS_MEAN,23182,1.2813,1.3038,1.7255,0.9016,2.6024,win
+wind_speed_10m,all,108,blend_tau,ens:AIFS_ENS_MEAN,23232,1.2382,1.2606,1.7771,0.9364,2.5994,win
+wind_speed_10m,all,120,blend_tau,ens:AIFS_ENS_MEAN,23130,1.3566,1.3592,0.1857,-0.5701,0.9455,tie
+wind_speed_10m,all,132,blend_tau,ens:AIFS_ENS_MEAN,23181,1.312,1.3172,0.3921,-0.4591,1.1448,tie
+wind_speed_10m,all,144,blend_tau,ens:AIFS_ENS_MEAN,23079,1.4486,1.4157,-2.3222,-3.1904,-1.3961,loss
+wind_speed_10m,all,156,blend_tau,ens:AIFS_ENS_MEAN,23130,1.3838,1.3673,-1.2121,-2.0656,-0.3947,loss
+wind_speed_10m,all,168,blend_tau,ens:AIFS_ENS_MEAN,23028,1.5011,1.4713,-2.0231,-3.0632,-1.0051,loss
+wind_speed_10m,all,12-24 h,blend_tau,ens:AIFS_ENS_MEAN,69700,1.1134,1.1812,5.7423,5.2993,6.2648,win
+wind_speed_10m,all,30-48 h,blend_tau,ens:AIFS_ENS_MEAN,92912,1.1473,1.1966,4.1202,3.7622,4.5232,win
+wind_speed_10m,all,60-96 h,blend_tau,ens:AIFS_ENS_MEAN,93036,1.2094,1.2364,2.1844,1.6631,2.6898,win
+wind_speed_10m,all,108-168 h,blend_tau,ens:AIFS_ENS_MEAN,138780,1.3731,1.365,-0.596,-1.1627,-0.0686,loss
+wind_speed_10m,all,all,blend_tau,ens:AIFS_ENS_MEAN,394428,1.2354,1.2625,2.1472,1.7869,2.5268,win
+wind_speed_10m,all,12,blend_tau,ens:GEFS_MEAN,23393,1.062,1.1357,6.4833,5.8176,7.2122,win
+wind_speed_10m,all,18,blend_tau,ens:GEFS_MEAN,22970,1.1488,1.2644,9.1427,8.4034,9.8668,win
+wind_speed_10m,all,24,blend_tau,ens:GEFS_MEAN,23337,1.1299,1.2383,8.7561,8.0782,9.5121,win
+wind_speed_10m,all,30,blend_tau,ens:GEFS_MEAN,23240,1.1124,1.193,6.7567,6.1184,7.3642,win
+wind_speed_10m,all,36,blend_tau,ens:GEFS_MEAN,23388,1.1062,1.1809,6.3267,5.6246,7.0232,win
+wind_speed_10m,all,42,blend_tau,ens:GEFS_MEAN,22999,1.2002,1.3114,8.4762,7.7809,9.1798,win
+wind_speed_10m,all,48,blend_tau,ens:GEFS_MEAN,23285,1.1711,1.2809,8.5728,7.8351,9.3018,win
+wind_speed_10m,all,60,blend_tau,ens:GEFS_MEAN,23336,1.1488,1.2137,5.3492,4.7638,5.9524,win
+wind_speed_10m,all,72,blend_tau,ens:GEFS_MEAN,23234,1.2247,1.3193,7.1658,6.3713,8.0769,win
+wind_speed_10m,all,84,blend_tau,ens:GEFS_MEAN,23284,1.1833,1.2594,6.0425,5.3102,6.8507,win
+wind_speed_10m,all,96,blend_tau,ens:GEFS_MEAN,23182,1.2813,1.3747,6.7914,5.9176,7.7002,win
+wind_speed_10m,all,108,blend_tau,ens:GEFS_MEAN,23232,1.2382,1.3114,5.5813,4.7626,6.371,win
+wind_speed_10m,all,120,blend_tau,ens:GEFS_MEAN,23130,1.3566,1.4422,5.9313,5.0245,6.8862,win
+wind_speed_10m,all,132,blend_tau,ens:GEFS_MEAN,23181,1.312,1.3743,4.5364,3.5384,5.6217,win
+wind_speed_10m,all,144,blend_tau,ens:GEFS_MEAN,23079,1.4486,1.4937,3.024,1.9537,4.1856,win
+wind_speed_10m,all,156,blend_tau,ens:GEFS_MEAN,23130,1.3838,1.4211,2.6185,1.8577,3.3638,win
+wind_speed_10m,all,168,blend_tau,ens:GEFS_MEAN,23028,1.5011,1.5453,2.8646,1.6191,4.0946,win
+wind_speed_10m,all,12-24 h,blend_tau,ens:GEFS_MEAN,69700,1.1134,1.2125,8.1745,7.6922,8.6979,win
+wind_speed_10m,all,30-48 h,blend_tau,ens:GEFS_MEAN,92912,1.1473,1.2413,7.573,7.1761,8.0382,win
+wind_speed_10m,all,60-96 h,blend_tau,ens:GEFS_MEAN,93036,1.2094,1.2916,6.3643,5.8444,6.9324,win
+wind_speed_10m,all,108-168 h,blend_tau,ens:GEFS_MEAN,138780,1.3731,1.4311,4.0515,3.374,4.7527,win
+wind_speed_10m,all,all,blend_tau,ens:GEFS_MEAN,394428,1.2354,1.3149,6.0423,5.6252,6.4808,win
+wind_speed_10m,all,12,blend_tau_plus,ens:NBM,23393,1.0657,1.0716,0.5553,-0.2544,1.4437,tie
+wind_speed_10m,all,18,blend_tau_plus,ens:NBM,22970,1.1578,1.1999,3.5091,2.5774,4.3404,win
+wind_speed_10m,all,24,blend_tau_plus,ens:NBM,23337,1.1294,1.1779,4.1157,3.2438,4.9849,win
+wind_speed_10m,all,30,blend_tau_plus,ens:NBM,23240,1.1124,1.1605,4.1427,3.2743,5.0492,win
+wind_speed_10m,all,36,blend_tau_plus,ens:NBM,23388,1.1058,1.1156,0.8807,-0.0316,1.8733,tie
+wind_speed_10m,all,42,blend_tau_plus,ens:NBM,22999,1.2016,1.2538,4.1609,3.2993,5.0712,win
+wind_speed_10m,all,48,blend_tau_plus,ens:NBM,23285,1.1677,1.2322,5.2341,4.3494,6.1836,win
+wind_speed_10m,all,60,blend_tau_plus,ens:NBM,23336,1.1421,1.165,1.9635,0.9561,2.9148,win
+wind_speed_10m,all,72,blend_tau_plus,ens:NBM,23234,1.2132,1.2908,6.0127,4.9398,7.0566,win
+wind_speed_10m,all,84,blend_tau_plus,ens:NBM,23284,1.1759,1.2348,4.7665,3.8473,5.7278,win
+wind_speed_10m,all,96,blend_tau_plus,ens:NBM,23182,1.2643,1.3709,7.7776,6.6886,8.798,win
+wind_speed_10m,all,108,blend_tau_plus,ens:NBM,23232,1.227,1.3043,5.9261,4.9388,7.0932,win
+wind_speed_10m,all,120,blend_tau_plus,ens:NBM,23130,1.3307,1.4449,7.9037,6.7976,9.0849,win
+wind_speed_10m,all,132,blend_tau_plus,ens:NBM,23181,1.2927,1.3734,5.8798,4.7138,7.0553,win
+wind_speed_10m,all,144,blend_tau_plus,ens:NBM,23079,1.4044,1.5062,6.7599,5.6774,7.7801,win
+wind_speed_10m,all,156,blend_tau_plus,ens:NBM,23130,1.3548,1.4302,5.2687,4.2972,6.3095,win
+wind_speed_10m,all,168,blend_tau_plus,ens:NBM,23028,1.4565,1.5552,6.3502,5.3267,7.4396,win
+wind_speed_10m,all,12-24 h,blend_tau_plus,ens:NBM,69700,1.1174,1.1495,2.793,2.2764,3.3027,win
+wind_speed_10m,all,30-48 h,blend_tau_plus,ens:NBM,92912,1.1467,1.1902,3.661,3.0571,4.2828,win
+wind_speed_10m,all,60-96 h,blend_tau_plus,ens:NBM,93036,1.1988,1.2652,5.2496,4.5057,6.03,win
+wind_speed_10m,all,108-168 h,blend_tau_plus,ens:NBM,138780,1.3441,1.4355,6.363,5.5633,7.2397,win
+wind_speed_10m,all,all,blend_tau_plus,ens:NBM,394428,1.2233,1.287,4.9528,4.386,5.5641,win
+wind_speed_10m,all,12,blend_tau_plus,ens:ECMWF_ENS_MEAN,23393,1.0657,1.0878,2.0323,1.5311,2.532,win
+wind_speed_10m,all,18,blend_tau_plus,ens:ECMWF_ENS_MEAN,22970,1.1578,1.1986,3.4005,2.9692,3.8614,win
+wind_speed_10m,all,24,blend_tau_plus,ens:ECMWF_ENS_MEAN,23337,1.1294,1.1728,3.7009,3.2008,4.2396,win
+wind_speed_10m,all,30,blend_tau_plus,ens:ECMWF_ENS_MEAN,23240,1.1124,1.1441,2.7693,2.3552,3.2147,win
+wind_speed_10m,all,36,blend_tau_plus,ens:ECMWF_ENS_MEAN,23388,1.1058,1.1303,2.1738,1.7245,2.6396,win
+wind_speed_10m,all,42,blend_tau_plus,ens:ECMWF_ENS_MEAN,22999,1.2016,1.2413,3.1974,2.7075,3.6689,win
+wind_speed_10m,all,48,blend_tau_plus,ens:ECMWF_ENS_MEAN,23285,1.1677,1.2087,3.3907,2.8345,3.9388,win
+wind_speed_10m,all,60,blend_tau_plus,ens:ECMWF_ENS_MEAN,23336,1.1421,1.1574,1.324,0.7659,1.8771,win
+wind_speed_10m,all,72,blend_tau_plus,ens:ECMWF_ENS_MEAN,23234,1.2132,1.2471,2.72,2.1579,3.2884,win
+wind_speed_10m,all,84,blend_tau_plus,ens:ECMWF_ENS_MEAN,23284,1.1759,1.1925,1.3946,0.9634,1.8685,win
+wind_speed_10m,all,96,blend_tau_plus,ens:ECMWF_ENS_MEAN,23182,1.2643,1.2975,2.5572,2.002,3.1575,win
+wind_speed_10m,all,108,blend_tau_plus,ens:ECMWF_ENS_MEAN,23232,1.227,1.2423,1.2271,0.74,1.7299,win
+wind_speed_10m,all,120,blend_tau_plus,ens:ECMWF_ENS_MEAN,23130,1.3307,1.3601,2.1607,1.6089,2.6983,win
+wind_speed_10m,all,132,blend_tau_plus,ens:ECMWF_ENS_MEAN,23181,1.2927,1.3114,1.4257,0.9268,1.9806,win
+wind_speed_10m,all,144,blend_tau_plus,ens:ECMWF_ENS_MEAN,23079,1.4044,1.4324,1.955,1.3516,2.5682,win
+wind_speed_10m,all,156,blend_tau_plus,ens:ECMWF_ENS_MEAN,23130,1.3548,1.3698,1.0892,0.5934,1.6035,win
+wind_speed_10m,all,168,blend_tau_plus,ens:ECMWF_ENS_MEAN,23028,1.4565,1.4879,2.1144,1.5166,2.6923,win
+wind_speed_10m,all,12-24 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,69700,1.1174,1.1528,3.0695,2.7678,3.4088,win
+wind_speed_10m,all,30-48 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,92912,1.1467,1.1809,2.8966,2.6231,3.1774,win
+wind_speed_10m,all,60-96 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,93036,1.1988,1.2235,2.0224,1.6495,2.4285,win
+wind_speed_10m,all,108-168 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,138780,1.3441,1.3671,1.6778,1.3157,2.06,win
+wind_speed_10m,all,all,blend_tau_plus,ens:ECMWF_ENS_MEAN,394428,1.2233,1.2515,2.2547,2.0026,2.529,win
+wind_speed_10m,all,12,blend_tau_plus,ens:AIFS_ENS_MEAN,23393,1.0657,1.123,5.106,4.6396,5.5738,win
+wind_speed_10m,all,18,blend_tau_plus,ens:AIFS_ENS_MEAN,22970,1.1578,1.2273,5.6599,5.1353,6.2141,win
+wind_speed_10m,all,24,blend_tau_plus,ens:AIFS_ENS_MEAN,23337,1.1294,1.1942,5.4218,4.8391,6.064,win
+wind_speed_10m,all,30,blend_tau_plus,ens:AIFS_ENS_MEAN,23240,1.1124,1.1559,3.7674,3.2745,4.246,win
+wind_speed_10m,all,36,blend_tau_plus,ens:AIFS_ENS_MEAN,23388,1.1058,1.1521,4.0229,3.5509,4.4935,win
+wind_speed_10m,all,42,blend_tau_plus,ens:AIFS_ENS_MEAN,22999,1.2016,1.256,4.3291,3.8134,4.8083,win
+wind_speed_10m,all,48,blend_tau_plus,ens:AIFS_ENS_MEAN,23285,1.1677,1.2232,4.5397,4.0262,5.0978,win
+wind_speed_10m,all,60,blend_tau_plus,ens:AIFS_ENS_MEAN,23336,1.1421,1.1755,2.8441,2.2905,3.3692,win
+wind_speed_10m,all,72,blend_tau_plus,ens:AIFS_ENS_MEAN,23234,1.2132,1.2591,3.6434,3.0506,4.2591,win
+wind_speed_10m,all,84,blend_tau_plus,ens:AIFS_ENS_MEAN,23284,1.1759,1.2078,2.6363,2.0541,3.1988,win
+wind_speed_10m,all,96,blend_tau_plus,ens:AIFS_ENS_MEAN,23182,1.2643,1.3038,3.0302,2.4476,3.7014,win
+wind_speed_10m,all,108,blend_tau_plus,ens:AIFS_ENS_MEAN,23232,1.227,1.2606,2.6609,2.0625,3.2848,win
+wind_speed_10m,all,120,blend_tau_plus,ens:AIFS_ENS_MEAN,23130,1.3307,1.3592,2.0965,1.524,2.6665,win
+wind_speed_10m,all,132,blend_tau_plus,ens:AIFS_ENS_MEAN,23181,1.2927,1.3172,1.8577,1.272,2.3981,win
+wind_speed_10m,all,144,blend_tau_plus,ens:AIFS_ENS_MEAN,23079,1.4044,1.4157,0.7999,0.2056,1.3842,win
+wind_speed_10m,all,156,blend_tau_plus,ens:AIFS_ENS_MEAN,23130,1.3548,1.3673,0.9097,0.3238,1.4665,win
+wind_speed_10m,all,168,blend_tau_plus,ens:AIFS_ENS_MEAN,23028,1.4565,1.4713,1.0073,0.3927,1.6887,win
+wind_speed_10m,all,12-24 h,blend_tau_plus,ens:AIFS_ENS_MEAN,69700,1.1174,1.1812,5.4025,5.0288,5.816,win
+wind_speed_10m,all,30-48 h,blend_tau_plus,ens:AIFS_ENS_MEAN,92912,1.1467,1.1966,4.1731,3.8659,4.5086,win
+wind_speed_10m,all,60-96 h,blend_tau_plus,ens:AIFS_ENS_MEAN,93036,1.1988,1.2364,3.0455,2.6345,3.4344,win
+wind_speed_10m,all,108-168 h,blend_tau_plus,ens:AIFS_ENS_MEAN,138780,1.3441,1.365,1.5287,1.1379,1.8846,win
+wind_speed_10m,all,all,blend_tau_plus,ens:AIFS_ENS_MEAN,394428,1.2233,1.2625,3.1099,2.813,3.4049,win
+wind_speed_10m,all,12,blend_tau_plus,ens:GEFS_MEAN,23393,1.0657,1.1357,6.1651,5.578,6.7917,win
+wind_speed_10m,all,18,blend_tau_plus,ens:GEFS_MEAN,22970,1.1578,1.2644,8.4308,7.7749,9.0761,win
+wind_speed_10m,all,24,blend_tau_plus,ens:GEFS_MEAN,23337,1.1294,1.2383,8.796,8.1924,9.4914,win
+wind_speed_10m,all,30,blend_tau_plus,ens:GEFS_MEAN,23240,1.1124,1.193,6.7599,6.1458,7.3347,win
+wind_speed_10m,all,36,blend_tau_plus,ens:GEFS_MEAN,23388,1.1058,1.1809,6.3653,5.7458,6.9828,win
+wind_speed_10m,all,42,blend_tau_plus,ens:GEFS_MEAN,22999,1.2016,1.3114,8.3711,7.7286,9.0668,win
+wind_speed_10m,all,48,blend_tau_plus,ens:GEFS_MEAN,23285,1.1677,1.2809,8.8375,8.1657,9.5189,win
+wind_speed_10m,all,60,blend_tau_plus,ens:GEFS_MEAN,23336,1.1421,1.2137,5.9031,5.3991,6.4467,win
+wind_speed_10m,all,72,blend_tau_plus,ens:GEFS_MEAN,23234,1.2132,1.3193,8.0402,7.3239,8.848,win
+wind_speed_10m,all,84,blend_tau_plus,ens:GEFS_MEAN,23284,1.1759,1.2594,6.6264,6.0103,7.3327,win
+wind_speed_10m,all,96,blend_tau_plus,ens:GEFS_MEAN,23182,1.2643,1.3747,8.0289,7.287,8.7781,win
+wind_speed_10m,all,108,blend_tau_plus,ens:GEFS_MEAN,23232,1.227,1.3114,6.4309,5.803,7.0402,win
+wind_speed_10m,all,120,blend_tau_plus,ens:GEFS_MEAN,23130,1.3307,1.4422,7.7321,7.0005,8.5381,win
+wind_speed_10m,all,132,blend_tau_plus,ens:GEFS_MEAN,23181,1.2927,1.3743,5.941,5.1645,6.7902,win
+wind_speed_10m,all,144,blend_tau_plus,ens:GEFS_MEAN,23079,1.4044,1.4937,5.9829,5.1943,6.7757,win
+wind_speed_10m,all,156,blend_tau_plus,ens:GEFS_MEAN,23130,1.3548,1.4211,4.6599,4.1147,5.2517,win
+wind_speed_10m,all,168,blend_tau_plus,ens:GEFS_MEAN,23028,1.4565,1.5453,5.7498,4.9937,6.5017,win
+wind_speed_10m,all,12-24 h,blend_tau_plus,ens:GEFS_MEAN,69700,1.1174,1.2125,7.8434,7.4216,8.3248,win
+wind_speed_10m,all,30-48 h,blend_tau_plus,ens:GEFS_MEAN,92912,1.1467,1.2413,7.6241,7.2406,8.044,win
+wind_speed_10m,all,60-96 h,blend_tau_plus,ens:GEFS_MEAN,93036,1.1988,1.2916,7.1885,6.7243,7.7058,win
+wind_speed_10m,all,108-168 h,blend_tau_plus,ens:GEFS_MEAN,138780,1.3441,1.4311,6.078,5.5874,6.5954,win
+wind_speed_10m,all,all,blend_tau_plus,ens:GEFS_MEAN,394428,1.2233,1.3149,6.9668,6.6324,7.3376,win
+wind_speed_10m,all,12,blend_tau_all,ens:NBM,23393,1.0554,1.0716,1.5121,0.7858,2.3012,win
+wind_speed_10m,all,18,blend_tau_all,ens:NBM,22970,1.1504,1.1999,4.1268,3.3202,4.8767,win
+wind_speed_10m,all,24,blend_tau_all,ens:NBM,23337,1.1231,1.1779,4.6531,3.8418,5.4442,win
+wind_speed_10m,all,30,blend_tau_all,ens:NBM,23240,1.1054,1.1605,4.7452,3.9514,5.5949,win
+wind_speed_10m,all,36,blend_tau_all,ens:NBM,23388,1.0958,1.1156,1.7724,0.9563,2.6544,win
+wind_speed_10m,all,42,blend_tau_all,ens:NBM,22999,1.1941,1.2538,4.7637,3.9614,5.582,win
+wind_speed_10m,all,48,blend_tau_all,ens:NBM,23285,1.1624,1.2322,5.6597,4.8657,6.5258,win
+wind_speed_10m,all,60,blend_tau_all,ens:NBM,23336,1.1317,1.165,2.8566,1.8948,3.751,win
+wind_speed_10m,all,72,blend_tau_all,ens:NBM,23234,1.2086,1.2908,6.3663,5.4223,7.3383,win
+wind_speed_10m,all,84,blend_tau_all,ens:NBM,23284,1.1701,1.2348,5.238,4.353,6.1461,win
+wind_speed_10m,all,96,blend_tau_all,ens:NBM,23182,1.2622,1.3709,7.928,6.9608,8.892,win
+wind_speed_10m,all,108,blend_tau_all,ens:NBM,23232,1.2228,1.3043,6.2508,5.2815,7.3755,win
+wind_speed_10m,all,120,blend_tau_all,ens:NBM,23130,1.3297,1.4449,7.9742,6.9506,9.0435,win
+wind_speed_10m,all,132,blend_tau_all,ens:NBM,23181,1.2902,1.3734,6.0579,5.0037,7.1855,win
+wind_speed_10m,all,144,blend_tau_all,ens:NBM,23079,1.4033,1.5062,6.8281,5.8725,7.7526,win
+wind_speed_10m,all,156,blend_tau_all,ens:NBM,23130,1.3526,1.4302,5.4283,4.5484,6.4139,win
+wind_speed_10m,all,168,blend_tau_all,ens:NBM,23028,1.4567,1.5552,6.3341,5.3792,7.3164,win
+wind_speed_10m,all,12-24 h,blend_tau_all,ens:NBM,69700,1.1094,1.1495,3.4892,3.0088,3.9697,win
+wind_speed_10m,all,30-48 h,blend_tau_all,ens:NBM,92912,1.1392,1.1902,4.2859,3.703,4.869,win
+wind_speed_10m,all,60-96 h,blend_tau_all,ens:NBM,93036,1.193,1.2652,5.7018,5.0111,6.4294,win
+wind_speed_10m,all,108-168 h,blend_tau_all,ens:NBM,138780,1.3423,1.4355,6.4882,5.7189,7.3267,win
+wind_speed_10m,all,all,blend_tau_all,ens:NBM,394428,1.2181,1.287,5.3527,4.7927,5.9472,win
+wind_speed_10m,all,12,pick_tau,ens:NBM as issued,23393,1.0976,1.1081,0.9491,-0.5866,2.609,tie
+wind_speed_10m,all,18,pick_tau,ens:NBM as issued,22970,1.1982,1.1959,-0.1926,-1.2146,0.7719,tie
+wind_speed_10m,all,24,pick_tau,ens:NBM as issued,23337,1.1884,1.1961,0.643,-0.8152,2.2062,tie
+wind_speed_10m,all,30,pick_tau,ens:NBM as issued,23240,1.1551,1.2088,4.436,2.8476,6.0476,win
+wind_speed_10m,all,36,pick_tau,ens:NBM as issued,23388,1.1403,1.1522,1.0275,-0.4812,2.7291,tie
+wind_speed_10m,all,42,pick_tau,ens:NBM as issued,22999,1.2554,1.2476,-0.6198,-1.7867,0.4734,tie
+wind_speed_10m,all,48,pick_tau,ens:NBM as issued,23285,1.2306,1.2461,1.2393,-0.0969,2.7497,tie
+wind_speed_10m,all,60,pick_tau,ens:NBM as issued,23336,1.1775,1.2021,2.0525,0.4713,3.7934,win
+wind_speed_10m,all,72,pick_tau,ens:NBM as issued,23234,1.2761,1.3055,2.2553,0.6046,3.9846,win
+wind_speed_10m,all,84,pick_tau,ens:NBM as issued,23284,1.2243,1.2646,3.194,1.7545,4.5374,win
+wind_speed_10m,all,96,pick_tau,ens:NBM as issued,23182,1.3414,1.3903,3.5156,1.6911,5.4085,win
+wind_speed_10m,all,108,pick_tau,ens:NBM as issued,23232,1.289,1.3357,3.4911,1.4978,5.2806,win
+wind_speed_10m,all,120,pick_tau,ens:NBM as issued,23130,1.4224,1.4614,2.6699,0.9381,4.5327,win
+wind_speed_10m,all,132,pick_tau,ens:NBM as issued,23181,1.3677,1.3988,2.2236,0.3873,3.9997,win
+wind_speed_10m,all,144,pick_tau,ens:NBM as issued,23079,1.5212,1.5224,0.083,-1.7051,1.9281,tie
+wind_speed_10m,all,156,pick_tau,ens:NBM as issued,23130,1.4651,1.4504,-1.0119,-2.7857,0.9869,tie
+wind_speed_10m,all,168,pick_tau,ens:NBM as issued,23028,1.5859,1.5681,-1.1345,-3.1237,0.7238,tie
+wind_speed_10m,all,12-24 h,pick_tau,ens:NBM as issued,69700,1.1612,1.1665,0.4583,-0.4015,1.4714,tie
+wind_speed_10m,all,30-48 h,pick_tau,ens:NBM as issued,92912,1.1951,1.2135,1.512,0.5916,2.5425,win
+wind_speed_10m,all,60-96 h,pick_tau,ens:NBM as issued,93036,1.2547,1.2905,2.7765,1.4368,4.1682,win
+wind_speed_10m,all,108-168 h,pick_tau,ens:NBM as issued,138780,1.4416,1.4559,0.9833,-0.5201,2.4779,tie
+wind_speed_10m,all,all,pick_tau,ens:NBM as issued,394428,1.2899,1.3086,1.4332,0.3381,2.5319,win
+wind_speed_10m,all,12,blend_tau,ens:NBM as issued,23393,1.062,1.1081,4.1597,2.7274,5.6776,win
+wind_speed_10m,all,18,blend_tau,ens:NBM as issued,22970,1.1488,1.1959,3.9346,3.0086,4.8571,win
+wind_speed_10m,all,24,blend_tau,ens:NBM as issued,23337,1.1299,1.1961,5.5345,4.201,6.9995,win
+wind_speed_10m,all,30,blend_tau,ens:NBM as issued,23240,1.1124,1.2088,7.9704,6.4555,9.5226,win
+wind_speed_10m,all,36,blend_tau,ens:NBM as issued,23388,1.1062,1.1522,3.9875,2.4448,5.6839,win
+wind_speed_10m,all,42,blend_tau,ens:NBM as issued,22999,1.2002,1.2476,3.7983,2.8096,4.7477,win
+wind_speed_10m,all,48,blend_tau,ens:NBM as issued,23285,1.1711,1.2461,6.0182,4.7512,7.4711,win
+wind_speed_10m,all,60,blend_tau,ens:NBM as issued,23336,1.1488,1.2021,4.4356,3.0139,6.0097,win
+wind_speed_10m,all,72,blend_tau,ens:NBM as issued,23234,1.2247,1.3055,6.191,4.7925,7.6487,win
+wind_speed_10m,all,84,blend_tau,ens:NBM as issued,23284,1.1833,1.2646,6.4348,5.1751,7.7463,win
+wind_speed_10m,all,96,blend_tau,ens:NBM as issued,23182,1.2813,1.3903,7.8397,6.3242,9.3746,win
+wind_speed_10m,all,108,blend_tau,ens:NBM as issued,23232,1.2382,1.3357,7.2989,5.7984,8.851,win
+wind_speed_10m,all,120,blend_tau,ens:NBM as issued,23130,1.3566,1.4614,7.1695,5.7406,8.7385,win
+wind_speed_10m,all,132,blend_tau,ens:NBM as issued,23181,1.312,1.3988,6.2053,4.4692,7.8889,win
+wind_speed_10m,all,144,blend_tau,ens:NBM as issued,23079,1.4486,1.5224,4.8519,3.3285,6.4155,win
+wind_speed_10m,all,156,blend_tau,ens:NBM as issued,23130,1.3838,1.4504,4.5902,3.0973,6.0976,win
+wind_speed_10m,all,168,blend_tau,ens:NBM as issued,23028,1.5011,1.5681,4.2744,2.7966,5.7044,win
+wind_speed_10m,all,12-24 h,blend_tau,ens:NBM as issued,69700,1.1134,1.1665,4.5557,3.6585,5.4654,win
+wind_speed_10m,all,30-48 h,blend_tau,ens:NBM as issued,92912,1.1473,1.2135,5.4543,4.4628,6.5107,win
+wind_speed_10m,all,60-96 h,blend_tau,ens:NBM as issued,93036,1.2094,1.2905,6.2832,5.0712,7.5385,win
+wind_speed_10m,all,108-168 h,blend_tau,ens:NBM as issued,138780,1.3731,1.4559,5.686,4.3892,6.9309,win
+wind_speed_10m,all,all,blend_tau,ens:NBM as issued,394428,1.2354,1.3086,5.5962,4.5674,6.6754,win
+wind_speed_10m,all,12,blend_tau_plus,ens:NBM as issued,23393,1.0657,1.1081,3.8336,2.382,5.3263,win
+wind_speed_10m,all,18,blend_tau_plus,ens:NBM as issued,22970,1.1578,1.1959,3.182,2.2661,4.1276,win
+wind_speed_10m,all,24,blend_tau_plus,ens:NBM as issued,23337,1.1294,1.1961,5.5758,4.3307,6.99,win
+wind_speed_10m,all,30,blend_tau_plus,ens:NBM as issued,23240,1.1124,1.2088,7.9735,6.4625,9.5155,win
+wind_speed_10m,all,36,blend_tau_plus,ens:NBM as issued,23388,1.1058,1.1522,4.0271,2.5193,5.6985,win
+wind_speed_10m,all,42,blend_tau_plus,ens:NBM as issued,22999,1.2016,1.2476,3.688,2.737,4.6362,win
+wind_speed_10m,all,48,blend_tau_plus,ens:NBM as issued,23285,1.1677,1.2461,6.2903,5.0372,7.7201,win
+wind_speed_10m,all,60,blend_tau_plus,ens:NBM as issued,23336,1.1421,1.2021,4.9948,3.5942,6.5092,win
+wind_speed_10m,all,72,blend_tau_plus,ens:NBM as issued,23234,1.2132,1.3055,7.0745,5.7318,8.5288,win
+wind_speed_10m,all,84,blend_tau_plus,ens:NBM as issued,23284,1.1759,1.2646,7.0163,5.7436,8.3447,win
+wind_speed_10m,all,96,blend_tau_plus,ens:NBM as issued,23182,1.2643,1.3903,9.0632,7.641,10.5827,win
+wind_speed_10m,all,108,blend_tau_plus,ens:NBM as issued,23232,1.227,1.3357,8.133,6.6623,9.6659,win
+wind_speed_10m,all,120,blend_tau_plus,ens:NBM as issued,23130,1.3307,1.4614,8.9467,7.5542,10.4115,win
+wind_speed_10m,all,132,blend_tau_plus,ens:NBM as issued,23181,1.2927,1.3988,7.5854,5.9693,9.108,win
+wind_speed_10m,all,144,blend_tau_plus,ens:NBM as issued,23079,1.4044,1.5224,7.755,6.4278,9.0923,win
+wind_speed_10m,all,156,blend_tau_plus,ens:NBM as issued,23130,1.3548,1.4504,6.5903,5.2221,7.9991,win
+wind_speed_10m,all,168,blend_tau_plus,ens:NBM as issued,23028,1.4565,1.5681,7.1177,5.7352,8.4396,win
+wind_speed_10m,all,12-24 h,blend_tau_plus,ens:NBM as issued,69700,1.1174,1.1665,4.2116,3.3099,5.1396,win
+wind_speed_10m,all,30-48 h,blend_tau_plus,ens:NBM as issued,92912,1.1467,1.2135,5.5065,4.5116,6.5222,win
+wind_speed_10m,all,60-96 h,blend_tau_plus,ens:NBM as issued,93036,1.1988,1.2905,7.1082,5.8694,8.4037,win
+wind_speed_10m,all,108-168 h,blend_tau_plus,ens:NBM as issued,138780,1.3441,1.4559,7.6779,6.4372,8.9318,win
+wind_speed_10m,all,all,blend_tau_plus,ens:NBM as issued,394428,1.2233,1.3086,6.5251,5.5029,7.6132,win
+wind_speed_10m,dec-mar,12,pick_tau,pick_run,7234,1.1734,1.1928,1.6251,0.4007,2.7771,win
+wind_speed_10m,dec-mar,18,pick_tau,pick_run,7041,1.2545,1.2811,2.0701,0.6724,3.5378,win
+wind_speed_10m,dec-mar,24,pick_tau,pick_run,7150,1.2109,1.2125,0.1317,-0.7608,1.0573,tie
+wind_speed_10m,dec-mar,30,pick_tau,pick_run,7211,1.2301,1.2336,0.2884,-0.8087,1.5337,tie
+wind_speed_10m,dec-mar,36,pick_tau,pick_run,7227,1.2356,1.2382,0.2149,-0.8711,1.4087,tie
+wind_speed_10m,dec-mar,42,pick_tau,pick_run,7041,1.3222,1.3274,0.3925,-0.6567,1.4129,tie
+wind_speed_10m,dec-mar,48,pick_tau,pick_run,7097,1.2627,1.2543,-0.668,-1.7244,0.4208,tie
+wind_speed_10m,dec-mar,60,pick_tau,pick_run,7175,1.291,1.2837,-0.5763,-1.5095,0.3528,tie
+wind_speed_10m,dec-mar,72,pick_tau,pick_run,7044,1.3226,1.313,-0.7345,-1.5229,0.0727,tie
+wind_speed_10m,dec-mar,84,pick_tau,pick_run,7124,1.3331,1.3324,-0.0523,-1.2324,1.1126,tie
+wind_speed_10m,dec-mar,96,pick_tau,pick_run,6996,1.4047,1.3983,-0.4558,-1.4687,0.5586,tie
+wind_speed_10m,dec-mar,108,pick_tau,pick_run,7073,1.4212,1.4106,-0.7549,-1.7067,0.2661,tie
+wind_speed_10m,dec-mar,120,pick_tau,pick_run,6943,1.5107,1.5018,-0.589,-1.2842,0.1524,tie
+wind_speed_10m,dec-mar,132,pick_tau,pick_run,7020,1.5314,1.5195,-0.7837,-1.5938,0.0025,tie
+wind_speed_10m,dec-mar,144,pick_tau,pick_run,6890,1.6117,1.6006,-0.6928,-1.7228,0.3281,tie
+wind_speed_10m,dec-mar,156,pick_tau,pick_run,6967,1.6442,1.624,-1.2447,-2.2711,-0.3849,loss
+wind_speed_10m,dec-mar,168,pick_tau,pick_run,6837,1.678,1.6896,0.6875,-0.1579,1.5413,tie
+wind_speed_10m,dec-mar,12-24 h,pick_tau,pick_run,21425,1.2126,1.2284,1.2857,0.4916,2.05,win
+wind_speed_10m,dec-mar,30-48 h,pick_tau,pick_run,28576,1.2623,1.263,0.0613,-0.5964,0.7337,tie
+wind_speed_10m,dec-mar,60-96 h,pick_tau,pick_run,28339,1.3375,1.3315,-0.452,-1.0264,0.1075,tie
+wind_speed_10m,dec-mar,108-168 h,pick_tau,pick_run,41730,1.5654,1.5568,-0.5513,-1.0431,-0.1258,loss
+wind_speed_10m,dec-mar,all,pick_tau,pick_run,120070,1.3765,1.3751,-0.1019,-0.5043,0.2664,tie
+wind_speed_10m,dec-mar,12,blend_tau,pick_tau,7234,1.1322,1.1734,3.5108,2.4766,4.4784,win
+wind_speed_10m,dec-mar,18,blend_tau,pick_tau,7041,1.2145,1.2545,3.1935,2.0208,4.2496,win
+wind_speed_10m,dec-mar,24,blend_tau,pick_tau,7150,1.1464,1.2109,5.3271,3.8501,6.9345,win
+wind_speed_10m,dec-mar,30,blend_tau,pick_tau,7211,1.1898,1.2301,3.2732,2.3417,4.1954,win
+wind_speed_10m,dec-mar,36,blend_tau,pick_tau,7227,1.1898,1.2356,3.7031,2.381,5.0084,win
+wind_speed_10m,dec-mar,42,blend_tau,pick_tau,7041,1.2782,1.3222,3.3288,2.0921,4.4918,win
+wind_speed_10m,dec-mar,48,blend_tau,pick_tau,7097,1.1981,1.2627,5.1179,4.2892,5.9547,win
+wind_speed_10m,dec-mar,60,blend_tau,pick_tau,7175,1.2505,1.291,3.1443,2.1151,4.0943,win
+wind_speed_10m,dec-mar,72,blend_tau,pick_tau,7044,1.2607,1.3226,4.6806,3.777,5.6147,win
+wind_speed_10m,dec-mar,84,blend_tau,pick_tau,7124,1.2906,1.3331,3.1938,1.9921,4.4114,win
+wind_speed_10m,dec-mar,96,blend_tau,pick_tau,6996,1.3336,1.4047,5.0579,3.5422,6.5596,win
+wind_speed_10m,dec-mar,108,blend_tau,pick_tau,7073,1.3582,1.4212,4.4345,3.0203,5.8236,win
+wind_speed_10m,dec-mar,120,blend_tau,pick_tau,6943,1.4349,1.5107,5.0122,3.8364,6.1254,win
+wind_speed_10m,dec-mar,132,blend_tau,pick_tau,7020,1.4595,1.5314,4.6943,3.7108,5.8058,win
+wind_speed_10m,dec-mar,144,blend_tau,pick_tau,6890,1.5125,1.6117,6.1534,4.8148,7.5044,win
+wind_speed_10m,dec-mar,156,blend_tau,pick_tau,6967,1.5434,1.6442,6.1307,4.7879,7.412,win
+wind_speed_10m,dec-mar,168,blend_tau,pick_tau,6837,1.5881,1.678,5.3592,3.1823,7.4199,win
+wind_speed_10m,dec-mar,12-24 h,blend_tau,pick_tau,21425,1.164,1.2126,4.0082,3.2174,4.8555,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau,pick_tau,28576,1.2136,1.2623,3.8523,3.096,4.6221,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau,pick_tau,28339,1.2836,1.3375,4.0305,3.245,4.815,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau,pick_tau,41730,1.4821,1.5654,5.3221,4.5169,6.1579,win
+wind_speed_10m,dec-mar,all,blend_tau,pick_tau,120070,1.3146,1.3765,4.4986,3.9788,5.026,win
+wind_speed_10m,dec-mar,12,blend_tau,pick_run,7234,1.1322,1.1928,5.0788,4.0653,6.0173,win
+wind_speed_10m,dec-mar,18,blend_tau,pick_run,7041,1.2145,1.2811,5.1975,4.1337,6.3594,win
+wind_speed_10m,dec-mar,24,blend_tau,pick_run,7150,1.1464,1.2125,5.4519,4.2382,6.7382,win
+wind_speed_10m,dec-mar,30,blend_tau,pick_run,7211,1.1898,1.2336,3.5521,2.1327,4.9382,win
+wind_speed_10m,dec-mar,36,blend_tau,pick_run,7227,1.1898,1.2382,3.9101,2.6561,5.1127,win
+wind_speed_10m,dec-mar,42,blend_tau,pick_run,7041,1.2782,1.3274,3.7083,2.4717,4.7836,win
+wind_speed_10m,dec-mar,48,blend_tau,pick_run,7097,1.1981,1.2543,4.4841,3.1881,5.8177,win
+wind_speed_10m,dec-mar,60,blend_tau,pick_run,7175,1.2505,1.2837,2.5861,1.5755,3.5622,win
+wind_speed_10m,dec-mar,72,blend_tau,pick_run,7044,1.2607,1.313,3.9805,2.7041,5.272,win
+wind_speed_10m,dec-mar,84,blend_tau,pick_run,7124,1.2906,1.3324,3.1431,2.0827,4.3602,win
+wind_speed_10m,dec-mar,96,blend_tau,pick_run,6996,1.3336,1.3983,4.6252,2.8019,6.3784,win
+wind_speed_10m,dec-mar,108,blend_tau,pick_run,7073,1.3582,1.4106,3.713,2.2633,5.2021,win
+wind_speed_10m,dec-mar,120,blend_tau,pick_run,6943,1.4349,1.5018,4.4527,3.2272,5.7133,win
+wind_speed_10m,dec-mar,132,blend_tau,pick_run,7020,1.4595,1.5195,3.9474,2.933,5.0064,win
+wind_speed_10m,dec-mar,144,blend_tau,pick_run,6890,1.5125,1.6006,5.5032,3.9782,6.9737,win
+wind_speed_10m,dec-mar,156,blend_tau,pick_run,6967,1.5434,1.624,4.9623,3.4261,6.2714,win
+wind_speed_10m,dec-mar,168,blend_tau,pick_run,6837,1.5881,1.6896,6.0098,3.9681,7.9644,win
+wind_speed_10m,dec-mar,12-24 h,blend_tau,pick_run,21425,1.164,1.2284,5.2424,4.4142,6.0764,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau,pick_run,28576,1.2136,1.263,3.9112,2.9988,4.746,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau,pick_run,28339,1.2836,1.3315,3.5967,2.596,4.4886,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau,pick_run,41730,1.4821,1.5568,4.8001,4.0411,5.5466,win
+wind_speed_10m,dec-mar,all,blend_tau,pick_run,120070,1.3146,1.3751,4.4012,3.7466,5.0586,win
+wind_speed_10m,dec-mar,12,blend_tau,blend_run,7234,1.1322,1.1341,0.167,0.0751,0.264,win
+wind_speed_10m,dec-mar,18,blend_tau,blend_run,7041,1.2145,1.2172,0.2202,0.1009,0.3608,win
+wind_speed_10m,dec-mar,24,blend_tau,blend_run,7150,1.1464,1.1469,0.0465,-0.0582,0.1482,tie
+wind_speed_10m,dec-mar,30,blend_tau,blend_run,7211,1.1898,1.1899,0.0117,-0.0614,0.0875,tie
+wind_speed_10m,dec-mar,36,blend_tau,blend_run,7227,1.1898,1.1892,-0.0519,-0.1167,0.0104,tie
+wind_speed_10m,dec-mar,42,blend_tau,blend_run,7041,1.2782,1.2804,0.1694,0.0868,0.2513,win
+wind_speed_10m,dec-mar,48,blend_tau,blend_run,7097,1.1981,1.1996,0.1262,0.0388,0.2151,win
+wind_speed_10m,dec-mar,60,blend_tau,blend_run,7175,1.2505,1.2511,0.0526,-0.0168,0.1195,tie
+wind_speed_10m,dec-mar,72,blend_tau,blend_run,7044,1.2607,1.2615,0.0629,-0.0254,0.1638,tie
+wind_speed_10m,dec-mar,84,blend_tau,blend_run,7124,1.2906,1.2916,0.0784,-0.0167,0.1683,tie
+wind_speed_10m,dec-mar,96,blend_tau,blend_run,6996,1.3336,1.3358,0.161,0.0077,0.3016,win
+wind_speed_10m,dec-mar,108,blend_tau,blend_run,7073,1.3582,1.3594,0.0833,-0.0107,0.1768,tie
+wind_speed_10m,dec-mar,120,blend_tau,blend_run,6943,1.4349,1.439,0.2799,0.1268,0.4059,win
+wind_speed_10m,dec-mar,132,blend_tau,blend_run,7020,1.4595,1.4615,0.1351,0.017,0.2497,win
+wind_speed_10m,dec-mar,144,blend_tau,blend_run,6890,1.5125,1.5161,0.2347,0.0619,0.4266,win
+wind_speed_10m,dec-mar,156,blend_tau,blend_run,6967,1.5434,1.5445,0.0713,-0.0834,0.215,tie
+wind_speed_10m,dec-mar,168,blend_tau,blend_run,6837,1.5881,1.592,0.2493,0.0115,0.4891,win
+wind_speed_10m,dec-mar,12-24 h,blend_tau,blend_run,21425,1.164,1.1657,0.1457,0.0864,0.2147,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau,blend_run,28576,1.2136,1.2144,0.065,0.0307,0.0988,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau,blend_run,28339,1.2836,1.2848,0.0894,0.031,0.1481,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau,blend_run,41730,1.4821,1.4847,0.1762,0.0906,0.2674,win
+wind_speed_10m,dec-mar,all,blend_tau,blend_run,120070,1.3146,1.3163,0.127,0.0981,0.1586,win
+wind_speed_10m,dec-mar,12,blend_tau,blend_equal,7234,1.1322,1.1342,0.1705,0.074,0.2669,win
+wind_speed_10m,dec-mar,18,blend_tau,blend_equal,7041,1.2145,1.2188,0.3554,0.2298,0.4947,win
+wind_speed_10m,dec-mar,24,blend_tau,blend_equal,7150,1.1464,1.149,0.2279,0.0378,0.3909,win
+wind_speed_10m,dec-mar,30,blend_tau,blend_equal,7211,1.1898,1.1919,0.1761,0.0575,0.2839,win
+wind_speed_10m,dec-mar,36,blend_tau,blend_equal,7227,1.1898,1.1917,0.1565,0.004,0.3091,win
+wind_speed_10m,dec-mar,42,blend_tau,blend_equal,7041,1.2782,1.2859,0.5972,0.3926,0.8082,win
+wind_speed_10m,dec-mar,48,blend_tau,blend_equal,7097,1.1981,1.2042,0.5057,0.3301,0.6639,win
+wind_speed_10m,dec-mar,60,blend_tau,blend_equal,7175,1.2505,1.2529,0.1965,0.1087,0.2808,win
+wind_speed_10m,dec-mar,72,blend_tau,blend_equal,7044,1.2607,1.264,0.2613,0.1458,0.3977,win
+wind_speed_10m,dec-mar,84,blend_tau,blend_equal,7124,1.2906,1.2947,0.3188,0.2104,0.4193,win
+wind_speed_10m,dec-mar,96,blend_tau,blend_equal,6996,1.3336,1.3388,0.3896,0.1708,0.6119,win
+wind_speed_10m,dec-mar,108,blend_tau,blend_equal,7073,1.3582,1.3625,0.3109,0.1696,0.4638,win
+wind_speed_10m,dec-mar,120,blend_tau,blend_equal,6943,1.4349,1.4419,0.4798,0.2431,0.6887,win
+wind_speed_10m,dec-mar,132,blend_tau,blend_equal,7020,1.4595,1.464,0.3018,0.1535,0.4323,win
+wind_speed_10m,dec-mar,144,blend_tau,blend_equal,6890,1.5125,1.5187,0.4079,0.1716,0.6478,win
+wind_speed_10m,dec-mar,156,blend_tau,blend_equal,6967,1.5434,1.5471,0.24,0.0782,0.4097,win
+wind_speed_10m,dec-mar,168,blend_tau,blend_equal,6837,1.5881,1.5945,0.4061,0.0912,0.7253,win
+wind_speed_10m,dec-mar,12-24 h,blend_tau,blend_equal,21425,1.164,1.1669,0.2529,0.1839,0.3209,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau,blend_equal,28576,1.2136,1.218,0.3617,0.264,0.4707,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau,blend_equal,28339,1.2836,1.2874,0.2928,0.2134,0.3819,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau,blend_equal,41730,1.4821,1.4874,0.3574,0.2466,0.4772,win
+wind_speed_10m,dec-mar,all,blend_tau,blend_equal,120070,1.3146,1.3189,0.327,0.2873,0.3714,win
+wind_speed_10m,dec-mar,12,pick_tau,ens:NBM,7234,1.1734,1.1347,-3.4173,-5.0377,-1.8679,loss
+wind_speed_10m,dec-mar,18,pick_tau,ens:NBM,7041,1.2545,1.2583,0.2993,-1.6137,2.1173,tie
+wind_speed_10m,dec-mar,24,pick_tau,ens:NBM,7150,1.2109,1.1954,-1.2914,-3.6213,0.8389,tie
+wind_speed_10m,dec-mar,30,pick_tau,ens:NBM,7211,1.2301,1.2222,-0.644,-2.1692,0.6216,tie
+wind_speed_10m,dec-mar,36,pick_tau,ens:NBM,7227,1.2356,1.1859,-4.1868,-5.7578,-2.7299,loss
+wind_speed_10m,dec-mar,42,pick_tau,ens:NBM,7041,1.3222,1.3219,-0.0229,-1.7742,1.5798,tie
+wind_speed_10m,dec-mar,48,pick_tau,ens:NBM,7097,1.2627,1.2589,-0.2977,-2.5872,1.9111,tie
+wind_speed_10m,dec-mar,60,pick_tau,ens:NBM,7175,1.291,1.2449,-3.7035,-4.764,-2.7118,loss
+wind_speed_10m,dec-mar,72,pick_tau,ens:NBM,7044,1.3226,1.3342,0.8692,-1.5825,3.2114,tie
+wind_speed_10m,dec-mar,84,pick_tau,ens:NBM,7124,1.3331,1.3283,-0.3666,-2.2505,1.5459,tie
+wind_speed_10m,dec-mar,96,pick_tau,ens:NBM,6996,1.4047,1.4366,2.2265,-1.1055,5.0873,tie
+wind_speed_10m,dec-mar,108,pick_tau,ens:NBM,7073,1.4212,1.4063,-1.0629,-3.6862,1.4141,tie
+wind_speed_10m,dec-mar,120,pick_tau,ens:NBM,6943,1.5107,1.5187,0.5314,-2.8949,4.0147,tie
+wind_speed_10m,dec-mar,132,pick_tau,ens:NBM,7020,1.5314,1.507,-1.6196,-4.3755,1.0021,tie
+wind_speed_10m,dec-mar,144,pick_tau,ens:NBM,6890,1.6117,1.5867,-1.575,-4.5629,1.2162,tie
+wind_speed_10m,dec-mar,156,pick_tau,ens:NBM,6967,1.6442,1.5711,-4.652,-7.1769,-2.3527,loss
+wind_speed_10m,dec-mar,168,pick_tau,ens:NBM,6837,1.678,1.6427,-2.1463,-6.4149,1.785,tie
+wind_speed_10m,dec-mar,12-24 h,pick_tau,ens:NBM,21425,1.2126,1.1956,-1.4225,-2.4053,-0.5619,loss
+wind_speed_10m,dec-mar,30-48 h,pick_tau,ens:NBM,28576,1.2623,1.2467,-1.2472,-2.3031,-0.4046,loss
+wind_speed_10m,dec-mar,60-96 h,pick_tau,ens:NBM,28339,1.3375,1.3354,-0.1586,-1.8889,1.3879,tie
+wind_speed_10m,dec-mar,108-168 h,pick_tau,ens:NBM,41730,1.5654,1.538,-1.7817,-4.3056,0.7685,tie
+wind_speed_10m,dec-mar,all,pick_tau,ens:NBM,120070,1.3765,1.3598,-1.2325,-2.6533,0.1354,tie
+wind_speed_10m,dec-mar,12,pick_tau,ens:ECMWF_ENS_MEAN,7234,1.1734,1.1656,-0.6707,-1.6473,0.2394,tie
+wind_speed_10m,dec-mar,18,pick_tau,ens:ECMWF_ENS_MEAN,7041,1.2545,1.2705,1.2577,-0.1175,2.659,tie
+wind_speed_10m,dec-mar,24,pick_tau,ens:ECMWF_ENS_MEAN,7150,1.2109,1.1975,-1.1128,-2.2564,0.1554,tie
+wind_speed_10m,dec-mar,30,pick_tau,ens:ECMWF_ENS_MEAN,7211,1.2301,1.2296,-0.04,-1.0627,1.0148,tie
+wind_speed_10m,dec-mar,36,pick_tau,ens:ECMWF_ENS_MEAN,7227,1.2356,1.2203,-1.2541,-2.6994,0.2431,tie
+wind_speed_10m,dec-mar,42,pick_tau,ens:ECMWF_ENS_MEAN,7041,1.3222,1.326,0.2886,-0.7834,1.4238,tie
+wind_speed_10m,dec-mar,48,pick_tau,ens:ECMWF_ENS_MEAN,7097,1.2627,1.244,-1.4986,-3.2726,0.2398,tie
+wind_speed_10m,dec-mar,60,pick_tau,ens:ECMWF_ENS_MEAN,7175,1.291,1.2647,-2.0871,-3.2172,-0.9983,loss
+wind_speed_10m,dec-mar,72,pick_tau,ens:ECMWF_ENS_MEAN,7044,1.3226,1.3024,-1.5544,-3.0022,-0.1744,loss
+wind_speed_10m,dec-mar,84,pick_tau,ens:ECMWF_ENS_MEAN,7124,1.3331,1.3048,-2.1696,-3.5214,-0.9126,loss
+wind_speed_10m,dec-mar,96,pick_tau,ens:ECMWF_ENS_MEAN,6996,1.4047,1.3643,-2.9613,-4.8896,-1.1483,loss
+wind_speed_10m,dec-mar,108,pick_tau,ens:ECMWF_ENS_MEAN,7073,1.4212,1.3718,-3.6058,-5.0602,-2.1696,loss
+wind_speed_10m,dec-mar,120,pick_tau,ens:ECMWF_ENS_MEAN,6943,1.5107,1.4507,-4.1321,-6.0063,-2.3023,loss
+wind_speed_10m,dec-mar,132,pick_tau,ens:ECMWF_ENS_MEAN,7020,1.5314,1.4667,-4.4105,-6.2182,-2.8191,loss
+wind_speed_10m,dec-mar,144,pick_tau,ens:ECMWF_ENS_MEAN,6890,1.6117,1.5233,-5.8024,-7.5997,-3.8625,loss
+wind_speed_10m,dec-mar,156,pick_tau,ens:ECMWF_ENS_MEAN,6967,1.6442,1.5389,-6.84,-9.3339,-4.4776,loss
+wind_speed_10m,dec-mar,168,pick_tau,ens:ECMWF_ENS_MEAN,6837,1.678,1.5956,-5.1626,-7.8856,-2.5339,loss
+wind_speed_10m,dec-mar,12-24 h,pick_tau,ens:ECMWF_ENS_MEAN,21425,1.2126,1.2107,-0.1516,-0.814,0.4555,tie
+wind_speed_10m,dec-mar,30-48 h,pick_tau,ens:ECMWF_ENS_MEAN,28576,1.2623,1.2546,-0.6123,-1.3936,0.1681,tie
+wind_speed_10m,dec-mar,60-96 h,pick_tau,ens:ECMWF_ENS_MEAN,28339,1.3375,1.3087,-2.201,-3.0497,-1.2782,loss
+wind_speed_10m,dec-mar,108-168 h,pick_tau,ens:ECMWF_ENS_MEAN,41730,1.5654,1.4905,-5.0255,-6.3692,-3.7725,loss
+wind_speed_10m,dec-mar,all,pick_tau,ens:ECMWF_ENS_MEAN,120070,1.3765,1.3415,-2.608,-3.2121,-2.0127,loss
+wind_speed_10m,dec-mar,12,pick_tau,ens:AIFS_ENS_MEAN,7234,1.1734,1.2112,3.1178,1.6946,4.4173,win
+wind_speed_10m,dec-mar,18,pick_tau,ens:AIFS_ENS_MEAN,7041,1.2545,1.3071,4.0186,2.5333,5.7741,win
+wind_speed_10m,dec-mar,24,pick_tau,ens:AIFS_ENS_MEAN,7150,1.2109,1.2257,1.2118,0.0115,2.3862,win
+wind_speed_10m,dec-mar,30,pick_tau,ens:AIFS_ENS_MEAN,7211,1.2301,1.2418,0.9474,0.1884,1.7961,win
+wind_speed_10m,dec-mar,36,pick_tau,ens:AIFS_ENS_MEAN,7227,1.2356,1.2496,1.1227,-0.2408,2.5327,tie
+wind_speed_10m,dec-mar,42,pick_tau,ens:AIFS_ENS_MEAN,7041,1.3222,1.3461,1.777,0.5354,2.9292,win
+wind_speed_10m,dec-mar,48,pick_tau,ens:AIFS_ENS_MEAN,7097,1.2627,1.2625,-0.0185,-1.1468,1.2059,tie
+wind_speed_10m,dec-mar,60,pick_tau,ens:AIFS_ENS_MEAN,7175,1.291,1.2786,-0.9762,-2.3091,0.2038,tie
+wind_speed_10m,dec-mar,72,pick_tau,ens:AIFS_ENS_MEAN,7044,1.3226,1.3146,-0.6126,-1.9034,0.8319,tie
+wind_speed_10m,dec-mar,84,pick_tau,ens:AIFS_ENS_MEAN,7124,1.3331,1.3238,-0.7049,-2.2133,0.8058,tie
+wind_speed_10m,dec-mar,96,pick_tau,ens:AIFS_ENS_MEAN,6996,1.4047,1.377,-2.0065,-3.1793,-0.9071,loss
+wind_speed_10m,dec-mar,108,pick_tau,ens:AIFS_ENS_MEAN,7073,1.4212,1.3965,-1.769,-2.99,-0.4976,loss
+wind_speed_10m,dec-mar,120,pick_tau,ens:AIFS_ENS_MEAN,6943,1.5107,1.4499,-4.1883,-5.6149,-2.8887,loss
+wind_speed_10m,dec-mar,132,pick_tau,ens:AIFS_ENS_MEAN,7020,1.5314,1.4771,-3.6751,-5.3091,-2.2014,loss
+wind_speed_10m,dec-mar,144,pick_tau,ens:AIFS_ENS_MEAN,6890,1.6117,1.5122,-6.5797,-7.9547,-5.0555,loss
+wind_speed_10m,dec-mar,156,pick_tau,ens:AIFS_ENS_MEAN,6967,1.6442,1.5392,-6.8209,-8.5134,-5.3027,loss
+wind_speed_10m,dec-mar,168,pick_tau,ens:AIFS_ENS_MEAN,6837,1.678,1.5851,-5.8586,-7.9296,-3.797,loss
+wind_speed_10m,dec-mar,12-24 h,pick_tau,ens:AIFS_ENS_MEAN,21425,1.2126,1.2475,2.803,1.8455,3.8136,win
+wind_speed_10m,dec-mar,30-48 h,pick_tau,ens:AIFS_ENS_MEAN,28576,1.2623,1.2746,0.9692,0.3309,1.6445,win
+wind_speed_10m,dec-mar,60-96 h,pick_tau,ens:AIFS_ENS_MEAN,28339,1.3375,1.3232,-1.0829,-1.787,-0.4682,loss
+wind_speed_10m,dec-mar,108-168 h,pick_tau,ens:AIFS_ENS_MEAN,41730,1.5654,1.4928,-4.863,-5.7342,-4.1778,loss
+wind_speed_10m,dec-mar,all,pick_tau,ens:AIFS_ENS_MEAN,120070,1.3765,1.3571,-1.4319,-1.8816,-1.047,loss
+wind_speed_10m,dec-mar,12,pick_tau,ens:GEFS_MEAN,7234,1.1734,1.2283,4.4692,2.944,6.0175,win
+wind_speed_10m,dec-mar,18,pick_tau,ens:GEFS_MEAN,7041,1.2545,1.3332,5.8985,3.9333,8.4296,win
+wind_speed_10m,dec-mar,24,pick_tau,ens:GEFS_MEAN,7150,1.2109,1.2614,4.006,1.9425,5.8233,win
+wind_speed_10m,dec-mar,30,pick_tau,ens:GEFS_MEAN,7211,1.2301,1.2877,4.4742,3.0428,5.9084,win
+wind_speed_10m,dec-mar,36,pick_tau,ens:GEFS_MEAN,7227,1.2356,1.2861,3.9286,2.3546,5.5337,win
+wind_speed_10m,dec-mar,42,pick_tau,ens:GEFS_MEAN,7041,1.3222,1.3922,5.0296,3.2335,7.0242,win
+wind_speed_10m,dec-mar,48,pick_tau,ens:GEFS_MEAN,7097,1.2627,1.3177,4.1725,2.368,6.1711,win
+wind_speed_10m,dec-mar,60,pick_tau,ens:GEFS_MEAN,7175,1.291,1.3307,2.9817,1.7939,4.1577,win
+wind_speed_10m,dec-mar,72,pick_tau,ens:GEFS_MEAN,7044,1.3226,1.3777,3.996,1.8568,6.2154,win
+wind_speed_10m,dec-mar,84,pick_tau,ens:GEFS_MEAN,7124,1.3331,1.3963,4.5227,2.7112,6.1874,win
+wind_speed_10m,dec-mar,96,pick_tau,ens:GEFS_MEAN,6996,1.4047,1.4581,3.6629,1.2125,6.015,win
+wind_speed_10m,dec-mar,108,pick_tau,ens:GEFS_MEAN,7073,1.4212,1.4582,2.5362,0.4834,4.4925,win
+wind_speed_10m,dec-mar,120,pick_tau,ens:GEFS_MEAN,6943,1.5107,1.549,2.4762,0.2991,4.4523,win
+wind_speed_10m,dec-mar,132,pick_tau,ens:GEFS_MEAN,7020,1.5314,1.5468,0.9914,-1.633,3.257,tie
+wind_speed_10m,dec-mar,144,pick_tau,ens:GEFS_MEAN,6890,1.6117,1.5983,-0.8359,-3.3558,1.5872,tie
+wind_speed_10m,dec-mar,156,pick_tau,ens:GEFS_MEAN,6967,1.6442,1.5873,-3.5824,-5.7773,-1.551,loss
+wind_speed_10m,dec-mar,168,pick_tau,ens:GEFS_MEAN,6837,1.678,1.6581,-1.1974,-4.8159,2.1417,tie
+wind_speed_10m,dec-mar,12-24 h,pick_tau,ens:GEFS_MEAN,21425,1.2126,1.2738,4.8078,3.7299,6.0575,win
+wind_speed_10m,dec-mar,30-48 h,pick_tau,ens:GEFS_MEAN,28576,1.2623,1.3205,4.4093,3.2531,5.6291,win
+wind_speed_10m,dec-mar,60-96 h,pick_tau,ens:GEFS_MEAN,28339,1.3375,1.3903,3.797,2.7338,4.742,win
+wind_speed_10m,dec-mar,108-168 h,pick_tau,ens:GEFS_MEAN,41730,1.5654,1.5657,0.0177,-1.6619,1.6736,tie
+wind_speed_10m,dec-mar,all,pick_tau,ens:GEFS_MEAN,120070,1.3765,1.4139,2.6411,1.845,3.4166,win
+wind_speed_10m,dec-mar,12,blend_tau,ens:NBM,7234,1.1322,1.1347,0.2135,-1.3366,1.7311,tie
+wind_speed_10m,dec-mar,18,blend_tau,ens:NBM,7041,1.2145,1.2583,3.4832,1.638,5.2261,win
+wind_speed_10m,dec-mar,24,blend_tau,ens:NBM,7150,1.1464,1.1954,4.1045,2.2728,5.8028,win
+wind_speed_10m,dec-mar,30,blend_tau,ens:NBM,7211,1.1898,1.2222,2.6503,1.0162,3.9143,win
+wind_speed_10m,dec-mar,36,blend_tau,ens:NBM,7227,1.1898,1.1859,-0.3286,-1.9236,1.1521,tie
+wind_speed_10m,dec-mar,42,blend_tau,ens:NBM,7041,1.2782,1.3219,3.3066,1.8571,4.7624,win
+wind_speed_10m,dec-mar,48,blend_tau,ens:NBM,7097,1.1981,1.2589,4.8354,2.6687,6.9141,win
+wind_speed_10m,dec-mar,60,blend_tau,ens:NBM,7175,1.2505,1.2449,-0.4428,-2.0755,1.0958,tie
+wind_speed_10m,dec-mar,72,blend_tau,ens:NBM,7044,1.2607,1.3342,5.5091,3.6806,7.2108,win
+wind_speed_10m,dec-mar,84,blend_tau,ens:NBM,7124,1.2906,1.3283,2.8389,1.3234,4.6538,win
+wind_speed_10m,dec-mar,96,blend_tau,ens:NBM,6996,1.3336,1.4366,7.1719,4.7147,9.502,win
+wind_speed_10m,dec-mar,108,blend_tau,ens:NBM,7073,1.3582,1.4063,3.4187,1.4406,5.6929,win
+wind_speed_10m,dec-mar,120,blend_tau,ens:NBM,6943,1.4349,1.5187,5.517,2.6584,8.2717,win
+wind_speed_10m,dec-mar,132,blend_tau,ens:NBM,7020,1.4595,1.507,3.1508,0.7942,5.5883,win
+wind_speed_10m,dec-mar,144,blend_tau,ens:NBM,6890,1.5125,1.5867,4.6753,1.6779,7.3947,win
+wind_speed_10m,dec-mar,156,blend_tau,ens:NBM,6967,1.5434,1.5711,1.7639,-0.4298,3.6716,tie
+wind_speed_10m,dec-mar,168,blend_tau,ens:NBM,6837,1.5881,1.6427,3.3279,-0.3282,6.5896,tie
+wind_speed_10m,dec-mar,12-24 h,blend_tau,ens:NBM,21425,1.164,1.1956,2.6428,1.3846,3.7931,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau,ens:NBM,28576,1.2136,1.2467,2.6531,1.4017,3.6405,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau,ens:NBM,28339,1.2836,1.3354,3.8782,2.2912,5.4248,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau,ens:NBM,41730,1.4821,1.538,3.6352,1.4713,5.8499,win
+wind_speed_10m,dec-mar,all,blend_tau,ens:NBM,120070,1.3146,1.3598,3.3215,1.9469,4.6312,win
+wind_speed_10m,dec-mar,12,blend_tau,ens:ECMWF_ENS_MEAN,7234,1.1322,1.1656,2.8637,1.8207,3.9563,win
+wind_speed_10m,dec-mar,18,blend_tau,ens:ECMWF_ENS_MEAN,7041,1.2145,1.2705,4.411,3.4859,5.359,win
+wind_speed_10m,dec-mar,24,blend_tau,ens:ECMWF_ENS_MEAN,7150,1.1464,1.1975,4.2736,3.0025,5.6977,win
+wind_speed_10m,dec-mar,30,blend_tau,ens:ECMWF_ENS_MEAN,7211,1.1898,1.2296,3.2345,2.5371,3.9217,win
+wind_speed_10m,dec-mar,36,blend_tau,ens:ECMWF_ENS_MEAN,7227,1.1898,1.2203,2.4955,1.4513,3.5128,win
+wind_speed_10m,dec-mar,42,blend_tau,ens:ECMWF_ENS_MEAN,7041,1.2782,1.326,3.6078,2.4465,4.7138,win
+wind_speed_10m,dec-mar,48,blend_tau,ens:ECMWF_ENS_MEAN,7097,1.1981,1.244,3.696,2.5365,4.9707,win
+wind_speed_10m,dec-mar,60,blend_tau,ens:ECMWF_ENS_MEAN,7175,1.2505,1.2647,1.1229,0.0086,2.2542,win
+wind_speed_10m,dec-mar,72,blend_tau,ens:ECMWF_ENS_MEAN,7044,1.2607,1.3024,3.199,2.0757,4.5468,win
+wind_speed_10m,dec-mar,84,blend_tau,ens:ECMWF_ENS_MEAN,7124,1.2906,1.3048,1.0935,0.0238,2.0948,win
+wind_speed_10m,dec-mar,96,blend_tau,ens:ECMWF_ENS_MEAN,6996,1.3336,1.3643,2.2464,0.6512,3.9715,win
+wind_speed_10m,dec-mar,108,blend_tau,ens:ECMWF_ENS_MEAN,7073,1.3582,1.3718,0.9886,-0.2712,2.4038,tie
+wind_speed_10m,dec-mar,120,blend_tau,ens:ECMWF_ENS_MEAN,6943,1.4349,1.4507,1.0872,-0.2147,2.2585,tie
+wind_speed_10m,dec-mar,132,blend_tau,ens:ECMWF_ENS_MEAN,7020,1.4595,1.4667,0.4908,-1.1729,2.1572,tie
+wind_speed_10m,dec-mar,144,blend_tau,ens:ECMWF_ENS_MEAN,6890,1.5125,1.5233,0.7081,-0.8974,2.4826,tie
+wind_speed_10m,dec-mar,156,blend_tau,ens:ECMWF_ENS_MEAN,6967,1.5434,1.5389,-0.2899,-2.2481,1.516,tie
+wind_speed_10m,dec-mar,168,blend_tau,ens:ECMWF_ENS_MEAN,6837,1.5881,1.5956,0.4733,-1.4316,2.3019,tie
+wind_speed_10m,dec-mar,12-24 h,blend_tau,ens:ECMWF_ENS_MEAN,21425,1.164,1.2107,3.8627,3.1255,4.6668,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau,ens:ECMWF_ENS_MEAN,28576,1.2136,1.2546,3.2636,2.6084,3.8871,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau,ens:ECMWF_ENS_MEAN,28339,1.2836,1.3087,1.9182,1.0708,2.8575,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau,ens:ECMWF_ENS_MEAN,41730,1.4821,1.4905,0.5641,-0.5703,1.6147,tie
+wind_speed_10m,dec-mar,all,blend_tau,ens:ECMWF_ENS_MEAN,120070,1.3146,1.3415,2.0079,1.3702,2.7494,win
+wind_speed_10m,dec-mar,12,blend_tau,ens:AIFS_ENS_MEAN,7234,1.1322,1.2112,6.5191,5.4038,7.6715,win
+wind_speed_10m,dec-mar,18,blend_tau,ens:AIFS_ENS_MEAN,7041,1.2145,1.3071,7.0837,5.81,8.6358,win
+wind_speed_10m,dec-mar,24,blend_tau,ens:AIFS_ENS_MEAN,7150,1.1464,1.2257,6.4744,5.3421,7.7314,win
+wind_speed_10m,dec-mar,30,blend_tau,ens:AIFS_ENS_MEAN,7211,1.1898,1.2418,4.1896,3.3464,5.0595,win
+wind_speed_10m,dec-mar,36,blend_tau,ens:AIFS_ENS_MEAN,7227,1.1898,1.2496,4.7843,3.9058,5.6162,win
+wind_speed_10m,dec-mar,42,blend_tau,ens:AIFS_ENS_MEAN,7041,1.2782,1.3461,5.0467,3.8957,6.1788,win
+wind_speed_10m,dec-mar,48,blend_tau,ens:AIFS_ENS_MEAN,7097,1.1981,1.2625,5.1003,3.9574,6.1672,win
+wind_speed_10m,dec-mar,60,blend_tau,ens:AIFS_ENS_MEAN,7175,1.2505,1.2786,2.1988,0.9222,3.273,win
+wind_speed_10m,dec-mar,72,blend_tau,ens:AIFS_ENS_MEAN,7044,1.2607,1.3146,4.0967,2.9308,5.4802,win
+wind_speed_10m,dec-mar,84,blend_tau,ens:AIFS_ENS_MEAN,7124,1.2906,1.3238,2.5114,1.1533,3.7933,win
+wind_speed_10m,dec-mar,96,blend_tau,ens:AIFS_ENS_MEAN,6996,1.3336,1.377,3.1529,1.4584,4.9979,win
+wind_speed_10m,dec-mar,108,blend_tau,ens:AIFS_ENS_MEAN,7073,1.3582,1.3965,2.7439,1.0947,4.4583,win
+wind_speed_10m,dec-mar,120,blend_tau,ens:AIFS_ENS_MEAN,6943,1.4349,1.4499,1.0338,-0.312,2.3335,tie
+wind_speed_10m,dec-mar,132,blend_tau,ens:AIFS_ENS_MEAN,7020,1.4595,1.4771,1.1918,-0.4504,2.8875,tie
+wind_speed_10m,dec-mar,144,blend_tau,ens:AIFS_ENS_MEAN,6890,1.5125,1.5122,-0.0215,-1.5783,1.6752,tie
+wind_speed_10m,dec-mar,156,blend_tau,ens:AIFS_ENS_MEAN,6967,1.5434,1.5392,-0.272,-1.6851,0.9894,tie
+wind_speed_10m,dec-mar,168,blend_tau,ens:AIFS_ENS_MEAN,6837,1.5881,1.5851,-0.1855,-1.6992,1.4695,tie
+wind_speed_10m,dec-mar,12-24 h,blend_tau,ens:AIFS_ENS_MEAN,21425,1.164,1.2475,6.6989,5.8427,7.6486,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau,ens:AIFS_ENS_MEAN,28576,1.2136,1.2746,4.7841,4.1347,5.3847,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau,ens:AIFS_ENS_MEAN,28339,1.2836,1.3232,2.9912,2.1384,3.8784,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau,ens:AIFS_ENS_MEAN,41730,1.4821,1.4928,0.7179,-0.1445,1.6334,tie
+wind_speed_10m,dec-mar,all,blend_tau,ens:AIFS_ENS_MEAN,120070,1.3146,1.3571,3.1311,2.5149,3.7368,win
+wind_speed_10m,dec-mar,12,blend_tau,ens:GEFS_MEAN,7234,1.1322,1.2283,7.8231,6.3949,9.0994,win
+wind_speed_10m,dec-mar,18,blend_tau,ens:GEFS_MEAN,7041,1.2145,1.3332,8.9037,7.5238,10.707,win
+wind_speed_10m,dec-mar,24,blend_tau,ens:GEFS_MEAN,7150,1.1464,1.2614,9.1198,7.9234,10.2201,win
+wind_speed_10m,dec-mar,30,blend_tau,ens:GEFS_MEAN,7211,1.1898,1.2877,7.6009,6.4849,8.6363,win
+wind_speed_10m,dec-mar,36,blend_tau,ens:GEFS_MEAN,7227,1.1898,1.2861,7.4862,6.1446,8.6184,win
+wind_speed_10m,dec-mar,42,blend_tau,ens:GEFS_MEAN,7041,1.2782,1.3922,8.191,6.8414,9.491,win
+wind_speed_10m,dec-mar,48,blend_tau,ens:GEFS_MEAN,7097,1.1981,1.3177,9.0768,7.7575,10.5858,win
+wind_speed_10m,dec-mar,60,blend_tau,ens:GEFS_MEAN,7175,1.2505,1.3307,6.0323,4.9473,7.0834,win
+wind_speed_10m,dec-mar,72,blend_tau,ens:GEFS_MEAN,7044,1.2607,1.3777,8.4896,6.9682,10.2012,win
+wind_speed_10m,dec-mar,84,blend_tau,ens:GEFS_MEAN,7124,1.2906,1.3963,7.5721,6.2205,8.9091,win
+wind_speed_10m,dec-mar,96,blend_tau,ens:GEFS_MEAN,6996,1.3336,1.4581,8.5356,6.7496,10.2024,win
+wind_speed_10m,dec-mar,108,blend_tau,ens:GEFS_MEAN,7073,1.3582,1.4582,6.8582,5.5174,8.2855,win
+wind_speed_10m,dec-mar,120,blend_tau,ens:GEFS_MEAN,6943,1.4349,1.549,7.3644,5.739,8.9109,win
+wind_speed_10m,dec-mar,132,blend_tau,ens:GEFS_MEAN,7020,1.4595,1.5468,5.6392,3.3622,7.8044,win
+wind_speed_10m,dec-mar,144,blend_tau,ens:GEFS_MEAN,6890,1.5125,1.5983,5.369,3.0919,7.5093,win
+wind_speed_10m,dec-mar,156,blend_tau,ens:GEFS_MEAN,6967,1.5434,1.5873,2.7679,1.1315,4.0923,win
+wind_speed_10m,dec-mar,168,blend_tau,ens:GEFS_MEAN,6837,1.5881,1.6581,4.226,1.8172,6.5699,win
+wind_speed_10m,dec-mar,12-24 h,blend_tau,ens:GEFS_MEAN,21425,1.164,1.2738,8.6233,7.6312,9.6837,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau,ens:GEFS_MEAN,28576,1.2136,1.3205,8.0917,7.2939,8.8524,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau,ens:GEFS_MEAN,28339,1.2836,1.3903,7.6744,6.7017,8.6706,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau,ens:GEFS_MEAN,41730,1.4821,1.5657,5.3388,4.0074,6.5495,win
+wind_speed_10m,dec-mar,all,blend_tau,ens:GEFS_MEAN,120070,1.3146,1.4139,7.0208,6.287,7.6857,win
+wind_speed_10m,dec-mar,12,blend_tau_plus,ens:NBM,7234,1.1379,1.1347,-0.2826,-1.6331,1.0324,tie
+wind_speed_10m,dec-mar,18,blend_tau_plus,ens:NBM,7041,1.2246,1.2583,2.6747,0.7162,4.5241,win
+wind_speed_10m,dec-mar,24,blend_tau_plus,ens:NBM,7150,1.1491,1.1954,3.8791,2.0167,5.6195,win
+wind_speed_10m,dec-mar,30,blend_tau_plus,ens:NBM,7211,1.1907,1.2222,2.5739,0.9379,3.8455,win
+wind_speed_10m,dec-mar,36,blend_tau_plus,ens:NBM,7227,1.1908,1.1859,-0.4132,-1.8698,0.9397,tie
+wind_speed_10m,dec-mar,42,blend_tau_plus,ens:NBM,7041,1.2809,1.3219,3.1056,1.6317,4.6224,win
+wind_speed_10m,dec-mar,48,blend_tau_plus,ens:NBM,7097,1.1973,1.2589,4.895,2.6203,6.9952,win
+wind_speed_10m,dec-mar,60,blend_tau_plus,ens:NBM,7175,1.2423,1.2449,0.2148,-1.37,1.7026,tie
+wind_speed_10m,dec-mar,72,blend_tau_plus,ens:NBM,7044,1.2551,1.3342,5.9285,3.9388,7.7696,win
+wind_speed_10m,dec-mar,84,blend_tau_plus,ens:NBM,7124,1.2841,1.3283,3.3247,1.8415,5.0542,win
+wind_speed_10m,dec-mar,96,blend_tau_plus,ens:NBM,6996,1.3217,1.4366,7.9983,5.675,10.2071,win
+wind_speed_10m,dec-mar,108,blend_tau_plus,ens:NBM,7073,1.3486,1.4063,4.1004,2.3874,5.9451,win
+wind_speed_10m,dec-mar,120,blend_tau_plus,ens:NBM,6943,1.4105,1.5187,7.1251,4.5602,9.6679,win
+wind_speed_10m,dec-mar,132,blend_tau_plus,ens:NBM,7020,1.4391,1.507,4.5105,2.6865,6.4314,win
+wind_speed_10m,dec-mar,144,blend_tau_plus,ens:NBM,6890,1.4803,1.5867,6.7028,4.1557,9.1074,win
+wind_speed_10m,dec-mar,156,blend_tau_plus,ens:NBM,6967,1.5132,1.5711,3.6878,2.0201,5.1607,win
+wind_speed_10m,dec-mar,168,blend_tau_plus,ens:NBM,6837,1.5515,1.6427,5.5571,2.7342,8.1812,win
+wind_speed_10m,dec-mar,12-24 h,blend_tau_plus,ens:NBM,21425,1.1701,1.1956,2.129,0.8833,3.2449,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau_plus,ens:NBM,28576,1.2146,1.2467,2.5763,1.3432,3.5522,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau_plus,ens:NBM,28339,1.2756,1.3354,4.4785,2.9157,5.9633,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau_plus,ens:NBM,41730,1.4566,1.538,5.2928,3.462,7.1837,win
+wind_speed_10m,dec-mar,all,blend_tau_plus,ens:NBM,120070,1.3052,1.3598,4.0149,2.6649,5.2113,win
+wind_speed_10m,dec-mar,12,blend_tau_plus,ens:ECMWF_ENS_MEAN,7234,1.1379,1.1656,2.3808,1.4842,3.3195,win
+wind_speed_10m,dec-mar,18,blend_tau_plus,ens:ECMWF_ENS_MEAN,7041,1.2246,1.2705,3.6102,2.6931,4.5239,win
+wind_speed_10m,dec-mar,24,blend_tau_plus,ens:ECMWF_ENS_MEAN,7150,1.1491,1.1975,4.0486,2.9196,5.3981,win
+wind_speed_10m,dec-mar,30,blend_tau_plus,ens:ECMWF_ENS_MEAN,7211,1.1907,1.2296,3.1586,2.5924,3.7814,win
+wind_speed_10m,dec-mar,36,blend_tau_plus,ens:ECMWF_ENS_MEAN,7227,1.1908,1.2203,2.4133,1.5851,3.2306,win
+wind_speed_10m,dec-mar,42,blend_tau_plus,ens:ECMWF_ENS_MEAN,7041,1.2809,1.326,3.4074,2.4087,4.4083,win
+wind_speed_10m,dec-mar,48,blend_tau_plus,ens:ECMWF_ENS_MEAN,7097,1.1973,1.244,3.7562,2.7538,4.8969,win
+wind_speed_10m,dec-mar,60,blend_tau_plus,ens:ECMWF_ENS_MEAN,7175,1.2423,1.2647,1.7701,0.844,2.6847,win
+wind_speed_10m,dec-mar,72,blend_tau_plus,ens:ECMWF_ENS_MEAN,7044,1.2551,1.3024,3.6286,2.5701,4.9022,win
+wind_speed_10m,dec-mar,84,blend_tau_plus,ens:ECMWF_ENS_MEAN,7124,1.2841,1.3048,1.5879,0.6849,2.4422,win
+wind_speed_10m,dec-mar,96,blend_tau_plus,ens:ECMWF_ENS_MEAN,6996,1.3217,1.3643,3.1167,1.9319,4.4785,win
+wind_speed_10m,dec-mar,108,blend_tau_plus,ens:ECMWF_ENS_MEAN,7073,1.3486,1.3718,1.6875,0.6914,2.66,win
+wind_speed_10m,dec-mar,120,blend_tau_plus,ens:ECMWF_ENS_MEAN,6943,1.4105,1.4507,2.7707,1.7903,3.6826,win
+wind_speed_10m,dec-mar,132,blend_tau_plus,ens:ECMWF_ENS_MEAN,7020,1.4391,1.4667,1.8879,0.7227,3.001,win
+wind_speed_10m,dec-mar,144,blend_tau_plus,ens:ECMWF_ENS_MEAN,6890,1.4803,1.5233,2.82,1.9208,3.8067,win
+wind_speed_10m,dec-mar,156,blend_tau_plus,ens:ECMWF_ENS_MEAN,6967,1.5132,1.5389,1.6742,0.4039,2.8922,win
+wind_speed_10m,dec-mar,168,blend_tau_plus,ens:ECMWF_ENS_MEAN,6837,1.5515,1.5956,2.7683,1.5673,3.886,win
+wind_speed_10m,dec-mar,12-24 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,21425,1.1701,1.2107,3.3553,2.6308,4.0935,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,28576,1.2146,1.2546,3.1873,2.6378,3.7818,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,28339,1.2756,1.3087,2.5307,1.7968,3.3288,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau_plus,ens:ECMWF_ENS_MEAN,41730,1.4566,1.4905,2.2745,1.5081,2.995,win
+wind_speed_10m,dec-mar,all,blend_tau_plus,ens:ECMWF_ENS_MEAN,120070,1.3052,1.3415,2.7107,2.1813,3.3469,win
+wind_speed_10m,dec-mar,12,blend_tau_plus,ens:AIFS_ENS_MEAN,7234,1.1379,1.2112,6.0544,5.1537,7.0325,win
+wind_speed_10m,dec-mar,18,blend_tau_plus,ens:AIFS_ENS_MEAN,7041,1.2246,1.3071,6.3053,5.1226,7.6443,win
+wind_speed_10m,dec-mar,24,blend_tau_plus,ens:AIFS_ENS_MEAN,7150,1.1491,1.2257,6.2546,5.3341,7.275,win
+wind_speed_10m,dec-mar,30,blend_tau_plus,ens:AIFS_ENS_MEAN,7211,1.1907,1.2418,4.1145,3.2867,4.9199,win
+wind_speed_10m,dec-mar,36,blend_tau_plus,ens:AIFS_ENS_MEAN,7227,1.1908,1.2496,4.704,4.11,5.3011,win
+wind_speed_10m,dec-mar,42,blend_tau_plus,ens:AIFS_ENS_MEAN,7041,1.2809,1.3461,4.8493,3.8735,5.7866,win
+wind_speed_10m,dec-mar,48,blend_tau_plus,ens:AIFS_ENS_MEAN,7097,1.1973,1.2625,5.1597,4.1652,6.1693,win
+wind_speed_10m,dec-mar,60,blend_tau_plus,ens:AIFS_ENS_MEAN,7175,1.2423,1.2786,2.8391,1.9281,3.659,win
+wind_speed_10m,dec-mar,72,blend_tau_plus,ens:AIFS_ENS_MEAN,7044,1.2551,1.3146,4.5223,3.4621,5.6847,win
+wind_speed_10m,dec-mar,84,blend_tau_plus,ens:AIFS_ENS_MEAN,7124,1.2841,1.3238,2.9988,1.9731,3.9634,win
+wind_speed_10m,dec-mar,96,blend_tau_plus,ens:AIFS_ENS_MEAN,6996,1.3217,1.377,4.0151,2.7652,5.3672,win
+wind_speed_10m,dec-mar,108,blend_tau_plus,ens:AIFS_ENS_MEAN,7073,1.3486,1.3965,3.4304,2.2571,4.6982,win
+wind_speed_10m,dec-mar,120,blend_tau_plus,ens:AIFS_ENS_MEAN,6943,1.4105,1.4499,2.7182,1.5556,3.7704,win
+wind_speed_10m,dec-mar,132,blend_tau_plus,ens:AIFS_ENS_MEAN,7020,1.4391,1.4771,2.579,1.4973,3.7626,win
+wind_speed_10m,dec-mar,144,blend_tau_plus,ens:AIFS_ENS_MEAN,6890,1.4803,1.5122,2.106,1.1905,3.0166,win
+wind_speed_10m,dec-mar,156,blend_tau_plus,ens:AIFS_ENS_MEAN,6967,1.5132,1.5392,1.6919,0.8941,2.4386,win
+wind_speed_10m,dec-mar,168,blend_tau_plus,ens:AIFS_ENS_MEAN,6837,1.5515,1.5851,2.1248,1.0669,3.2254,win
+wind_speed_10m,dec-mar,12-24 h,blend_tau_plus,ens:AIFS_ENS_MEAN,21425,1.1701,1.2475,6.2064,5.4966,6.9858,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau_plus,ens:AIFS_ENS_MEAN,28576,1.2146,1.2746,4.709,4.1386,5.2256,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau_plus,ens:AIFS_ENS_MEAN,28339,1.2756,1.3232,3.597,2.8891,4.2958,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau_plus,ens:AIFS_ENS_MEAN,41730,1.4566,1.4928,2.4256,1.8417,2.9914,win
+wind_speed_10m,dec-mar,all,blend_tau_plus,ens:AIFS_ENS_MEAN,120070,1.3052,1.3571,3.8258,3.3615,4.3052,win
+wind_speed_10m,dec-mar,12,blend_tau_plus,ens:GEFS_MEAN,7234,1.1379,1.2283,7.3649,6.1388,8.4162,win
+wind_speed_10m,dec-mar,18,blend_tau_plus,ens:GEFS_MEAN,7041,1.2246,1.3332,8.1405,6.7629,9.8401,win
+wind_speed_10m,dec-mar,24,blend_tau_plus,ens:GEFS_MEAN,7150,1.1491,1.2614,8.9062,7.7973,9.8826,win
+wind_speed_10m,dec-mar,30,blend_tau_plus,ens:GEFS_MEAN,7211,1.1907,1.2877,7.5284,6.3924,8.5553,win
+wind_speed_10m,dec-mar,36,blend_tau_plus,ens:GEFS_MEAN,7227,1.1908,1.2861,7.4082,6.1962,8.3944,win
+wind_speed_10m,dec-mar,42,blend_tau_plus,ens:GEFS_MEAN,7041,1.2809,1.3922,8.0001,6.5569,9.3873,win
+wind_speed_10m,dec-mar,48,blend_tau_plus,ens:GEFS_MEAN,7097,1.1973,1.3177,9.1337,7.7544,10.4601,win
+wind_speed_10m,dec-mar,60,blend_tau_plus,ens:GEFS_MEAN,7175,1.2423,1.3307,6.6474,5.7993,7.4926,win
+wind_speed_10m,dec-mar,72,blend_tau_plus,ens:GEFS_MEAN,7044,1.2551,1.3777,8.8957,7.3025,10.5918,win
+wind_speed_10m,dec-mar,84,blend_tau_plus,ens:GEFS_MEAN,7124,1.2841,1.3963,8.0341,6.9723,9.1469,win
+wind_speed_10m,dec-mar,96,blend_tau_plus,ens:GEFS_MEAN,6996,1.3217,1.4581,9.3499,7.9137,10.8085,win
+wind_speed_10m,dec-mar,108,blend_tau_plus,ens:GEFS_MEAN,7073,1.3486,1.4582,7.5157,6.4609,8.6136,win
+wind_speed_10m,dec-mar,120,blend_tau_plus,ens:GEFS_MEAN,6943,1.4105,1.549,8.941,7.5373,10.2729,win
+wind_speed_10m,dec-mar,132,blend_tau_plus,ens:GEFS_MEAN,7020,1.4391,1.5468,6.964,5.1328,8.5956,win
+wind_speed_10m,dec-mar,144,blend_tau_plus,ens:GEFS_MEAN,6890,1.4803,1.5983,7.3818,5.708,8.9453,win
+wind_speed_10m,dec-mar,156,blend_tau_plus,ens:GEFS_MEAN,6967,1.5132,1.5873,4.6722,3.5989,5.6117,win
+wind_speed_10m,dec-mar,168,blend_tau_plus,ens:GEFS_MEAN,6837,1.5515,1.6581,6.4345,4.8795,7.9805,win
+wind_speed_10m,dec-mar,12-24 h,blend_tau_plus,ens:GEFS_MEAN,21425,1.1701,1.2738,8.141,7.219,9.1094,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau_plus,ens:GEFS_MEAN,28576,1.2146,1.3205,8.0192,7.2151,8.761,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau_plus,ens:GEFS_MEAN,28339,1.2756,1.3903,8.251,7.3688,9.1568,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau_plus,ens:GEFS_MEAN,41730,1.4566,1.5657,6.9671,5.9687,7.9149,win
+wind_speed_10m,dec-mar,all,blend_tau_plus,ens:GEFS_MEAN,120070,1.3052,1.4139,7.6877,7.0579,8.2515,win
+wind_speed_10m,dec-mar,12,blend_tau_all,ens:NBM,7234,1.127,1.1347,0.6762,-0.5043,1.8108,tie
+wind_speed_10m,dec-mar,18,blend_tau_all,ens:NBM,7041,1.2166,1.2583,3.3113,1.6019,4.9364,win
+wind_speed_10m,dec-mar,24,blend_tau_all,ens:NBM,7150,1.1427,1.1954,4.4152,2.6752,6.0402,win
+wind_speed_10m,dec-mar,30,blend_tau_all,ens:NBM,7211,1.1843,1.2222,3.1001,1.6247,4.241,win
+wind_speed_10m,dec-mar,36,blend_tau_all,ens:NBM,7227,1.1801,1.1859,0.4911,-0.7933,1.6658,tie
+wind_speed_10m,dec-mar,42,blend_tau_all,ens:NBM,7041,1.2729,1.3219,3.7075,2.3861,5.0535,win
+wind_speed_10m,dec-mar,48,blend_tau_all,ens:NBM,7097,1.1927,1.2589,5.2618,3.1679,7.1324,win
+wind_speed_10m,dec-mar,60,blend_tau_all,ens:NBM,7175,1.2306,1.2449,1.149,-0.2558,2.4659,tie
+wind_speed_10m,dec-mar,72,blend_tau_all,ens:NBM,7044,1.2518,1.3342,6.1779,4.3914,7.828,win
+wind_speed_10m,dec-mar,84,blend_tau_all,ens:NBM,7124,1.2792,1.3283,3.6967,2.3594,5.2196,win
+wind_speed_10m,dec-mar,96,blend_tau_all,ens:NBM,6996,1.3216,1.4366,8.0055,5.9227,10.0802,win
+wind_speed_10m,dec-mar,108,blend_tau_all,ens:NBM,7073,1.3446,1.4063,4.3858,2.7893,6.1855,win
+wind_speed_10m,dec-mar,120,blend_tau_all,ens:NBM,6943,1.4102,1.5187,7.1456,4.8031,9.4485,win
+wind_speed_10m,dec-mar,132,blend_tau_all,ens:NBM,7020,1.4382,1.507,4.5637,2.9386,6.3277,win
+wind_speed_10m,dec-mar,144,blend_tau_all,ens:NBM,6890,1.4816,1.5867,6.6218,4.3449,8.8192,win
+wind_speed_10m,dec-mar,156,blend_tau_all,ens:NBM,6967,1.512,1.5711,3.7602,2.2899,5.1338,win
+wind_speed_10m,dec-mar,168,blend_tau_all,ens:NBM,6837,1.5521,1.6427,5.5199,3.0805,7.8212,win
+wind_speed_10m,dec-mar,12-24 h,blend_tau_all,ens:NBM,21425,1.1617,1.1956,2.8353,1.6997,3.906,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau_all,ens:NBM,28576,1.2071,1.2467,3.1733,2.0518,4.0738,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau_all,ens:NBM,28339,1.2706,1.3354,4.8559,3.4407,6.2649,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau_all,ens:NBM,41730,1.4558,1.538,5.3412,3.7095,7.0696,win
+wind_speed_10m,dec-mar,all,blend_tau_all,ens:NBM,120070,1.3004,1.3598,4.3625,3.137,5.5235,win
+wind_speed_10m,dec-mar,12,pick_tau,ens:NBM as issued,7234,1.1734,1.1452,-2.4635,-4.396,-0.6247,loss
+wind_speed_10m,dec-mar,18,pick_tau,ens:NBM as issued,7041,1.2545,1.2496,-0.3962,-2.2904,1.316,tie
+wind_speed_10m,dec-mar,24,pick_tau,ens:NBM as issued,7150,1.2109,1.1901,-1.7489,-4.267,1.0968,tie
+wind_speed_10m,dec-mar,30,pick_tau,ens:NBM as issued,7211,1.2301,1.2562,2.0811,-0.3893,4.4703,tie
+wind_speed_10m,dec-mar,36,pick_tau,ens:NBM as issued,7227,1.2356,1.1936,-3.5136,-5.393,-1.5819,loss
+wind_speed_10m,dec-mar,42,pick_tau,ens:NBM as issued,7041,1.3222,1.311,-0.8581,-3.1709,1.1818,tie
+wind_speed_10m,dec-mar,48,pick_tau,ens:NBM as issued,7097,1.2627,1.2517,-0.8799,-3.399,1.8218,tie
+wind_speed_10m,dec-mar,60,pick_tau,ens:NBM as issued,7175,1.291,1.2551,-2.8623,-4.6806,-1.1079,loss
+wind_speed_10m,dec-mar,72,pick_tau,ens:NBM as issued,7044,1.3226,1.3255,0.2183,-2.6793,3.0739,tie
+wind_speed_10m,dec-mar,84,pick_tau,ens:NBM as issued,7124,1.3331,1.3342,0.0811,-2.7296,2.5941,tie
+wind_speed_10m,dec-mar,96,pick_tau,ens:NBM as issued,6996,1.4047,1.4247,1.4104,-2.0289,4.8115,tie
+wind_speed_10m,dec-mar,108,pick_tau,ens:NBM as issued,7073,1.4212,1.4137,-0.5321,-4.1614,3.0311,tie
+wind_speed_10m,dec-mar,120,pick_tau,ens:NBM as issued,6943,1.5107,1.5049,-0.3832,-3.892,3.7094,tie
+wind_speed_10m,dec-mar,132,pick_tau,ens:NBM as issued,7020,1.5314,1.5014,-2.0014,-5.6782,1.7455,tie
+wind_speed_10m,dec-mar,144,pick_tau,ens:NBM as issued,6890,1.6117,1.5737,-2.411,-5.451,0.8619,tie
+wind_speed_10m,dec-mar,156,pick_tau,ens:NBM as issued,6967,1.6442,1.557,-5.5964,-8.8082,-2.5363,loss
+wind_speed_10m,dec-mar,168,pick_tau,ens:NBM as issued,6837,1.678,1.6271,-3.1252,-7.2439,0.6667,tie
+wind_speed_10m,dec-mar,12-24 h,pick_tau,ens:NBM as issued,21425,1.2126,1.1945,-1.5152,-2.8781,-0.1227,loss
+wind_speed_10m,dec-mar,30-48 h,pick_tau,ens:NBM as issued,28576,1.2623,1.2527,-0.7597,-2.2429,0.6176,tie
+wind_speed_10m,dec-mar,60-96 h,pick_tau,ens:NBM as issued,28339,1.3375,1.3344,-0.2356,-2.6713,2.0997,tie
+wind_speed_10m,dec-mar,108-168 h,pick_tau,ens:NBM as issued,41730,1.5654,1.529,-2.3829,-5.2427,0.6801,tie
+wind_speed_10m,dec-mar,all,pick_tau,ens:NBM as issued,120070,1.3765,1.3576,-1.3921,-3.3684,0.6594,tie
+wind_speed_10m,dec-mar,12,blend_tau,ens:NBM as issued,7234,1.1322,1.1452,1.1338,-0.5951,2.8906,tie
+wind_speed_10m,dec-mar,18,blend_tau,ens:NBM as issued,7041,1.2145,1.2496,2.81,0.8383,4.7908,win
+wind_speed_10m,dec-mar,24,blend_tau,ens:NBM as issued,7150,1.1464,1.1901,3.6714,1.4245,5.9517,win
+wind_speed_10m,dec-mar,30,blend_tau,ens:NBM as issued,7211,1.1898,1.2562,5.2862,2.7808,7.5003,win
+wind_speed_10m,dec-mar,36,blend_tau,ens:NBM as issued,7227,1.1898,1.1936,0.3196,-1.7345,2.4137,tie
+wind_speed_10m,dec-mar,42,blend_tau,ens:NBM as issued,7041,1.2782,1.311,2.4993,0.6319,4.2405,win
+wind_speed_10m,dec-mar,48,blend_tau,ens:NBM as issued,7097,1.1981,1.2517,4.2831,1.8665,6.6945,win
+wind_speed_10m,dec-mar,60,blend_tau,ens:NBM as issued,7175,1.2505,1.2551,0.3721,-1.8937,2.4492,tie
+wind_speed_10m,dec-mar,72,blend_tau,ens:NBM as issued,7044,1.2607,1.3255,4.8887,2.6325,7.199,win
+wind_speed_10m,dec-mar,84,blend_tau,ens:NBM as issued,7124,1.2906,1.3342,3.2723,0.8417,5.5198,win
+wind_speed_10m,dec-mar,96,blend_tau,ens:NBM as issued,6996,1.3336,1.4247,6.397,3.5645,9.2742,win
+wind_speed_10m,dec-mar,108,blend_tau,ens:NBM as issued,7073,1.3582,1.4137,3.926,1.2288,6.8413,win
+wind_speed_10m,dec-mar,120,blend_tau,ens:NBM as issued,6943,1.4349,1.5049,4.6482,1.6455,7.7515,win
+wind_speed_10m,dec-mar,132,blend_tau,ens:NBM as issued,7020,1.4595,1.5014,2.7869,-0.6306,6.3119,tie
+wind_speed_10m,dec-mar,144,blend_tau,ens:NBM as issued,6890,1.5125,1.5737,3.8907,0.9954,6.9935,win
+wind_speed_10m,dec-mar,156,blend_tau,ens:NBM as issued,6967,1.5434,1.557,0.8774,-1.9141,3.6271,tie
+wind_speed_10m,dec-mar,168,blend_tau,ens:NBM as issued,6837,1.5881,1.6271,2.4015,-1.0962,5.5961,tie
+wind_speed_10m,dec-mar,12-24 h,blend_tau,ens:NBM as issued,21425,1.164,1.1945,2.5538,1.0712,4.0672,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau,ens:NBM as issued,28576,1.2136,1.2527,3.1219,1.6492,4.5973,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau,ens:NBM as issued,28339,1.2836,1.3344,3.8044,1.5974,6.0416,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau,ens:NBM as issued,41730,1.4821,1.529,3.066,0.4159,5.7835,win
+wind_speed_10m,dec-mar,all,blend_tau,ens:NBM as issued,120070,1.3146,1.3576,3.1691,1.3309,5.0396,win
+wind_speed_10m,dec-mar,12,blend_tau_plus,ens:NBM as issued,7234,1.1379,1.1452,0.6424,-1.0363,2.3131,tie
+wind_speed_10m,dec-mar,18,blend_tau_plus,ens:NBM as issued,7041,1.2246,1.2496,1.9958,-0.0881,4.1729,tie
+wind_speed_10m,dec-mar,24,blend_tau_plus,ens:NBM as issued,7150,1.1491,1.1901,3.445,1.1618,5.6706,win
+wind_speed_10m,dec-mar,30,blend_tau_plus,ens:NBM as issued,7211,1.1907,1.2562,5.2119,2.8224,7.4249,win
+wind_speed_10m,dec-mar,36,blend_tau_plus,ens:NBM as issued,7227,1.1908,1.1936,0.2356,-1.7112,2.2169,tie
+wind_speed_10m,dec-mar,42,blend_tau_plus,ens:NBM as issued,7041,1.2809,1.311,2.2966,0.4228,4.0473,win
+wind_speed_10m,dec-mar,48,blend_tau_plus,ens:NBM as issued,7097,1.1973,1.2517,4.3429,1.8555,6.7463,win
+wind_speed_10m,dec-mar,60,blend_tau_plus,ens:NBM as issued,7175,1.2423,1.2551,1.0243,-1.0864,3.1154,tie
+wind_speed_10m,dec-mar,72,blend_tau_plus,ens:NBM as issued,7044,1.2551,1.3255,5.3108,3.0506,7.6149,win
+wind_speed_10m,dec-mar,84,blend_tau_plus,ens:NBM as issued,7124,1.2841,1.3342,3.7559,1.4089,5.931,win
+wind_speed_10m,dec-mar,96,blend_tau_plus,ens:NBM as issued,6996,1.3217,1.4247,7.2304,4.5122,10.0615,win
+wind_speed_10m,dec-mar,108,blend_tau_plus,ens:NBM as issued,7073,1.3486,1.4137,4.6042,1.9937,7.437,win
+wind_speed_10m,dec-mar,120,blend_tau_plus,ens:NBM as issued,6943,1.4105,1.5049,6.271,3.4963,9.1936,win
+wind_speed_10m,dec-mar,132,blend_tau_plus,ens:NBM as issued,7020,1.4391,1.5014,4.1517,1.3165,7.1526,win
+wind_speed_10m,dec-mar,144,blend_tau_plus,ens:NBM as issued,6890,1.4803,1.5737,5.935,3.2845,8.7491,win
+wind_speed_10m,dec-mar,156,blend_tau_plus,ens:NBM as issued,6967,1.5132,1.557,2.8187,0.4444,5.2293,win
+wind_speed_10m,dec-mar,168,blend_tau_plus,ens:NBM as issued,6837,1.5515,1.6271,4.6521,1.8827,7.4179,win
+wind_speed_10m,dec-mar,12-24 h,blend_tau_plus,ens:NBM as issued,21425,1.1701,1.1945,2.0395,0.5853,3.5244,win
+wind_speed_10m,dec-mar,30-48 h,blend_tau_plus,ens:NBM as issued,28576,1.2146,1.2527,3.0454,1.5848,4.4653,win
+wind_speed_10m,dec-mar,60-96 h,blend_tau_plus,ens:NBM as issued,28339,1.2756,1.3344,4.4051,2.2254,6.6626,win
+wind_speed_10m,dec-mar,108-168 h,blend_tau_plus,ens:NBM as issued,41730,1.4566,1.529,4.7333,2.4166,7.293,win
+wind_speed_10m,dec-mar,all,blend_tau_plus,ens:NBM as issued,120070,1.3052,1.3576,3.8636,2.1073,5.6471,win

@@ -30,8 +30,10 @@ MODELS = {
 
 def native_coordinates(fs, slug):
     """Cell-centre latitude and longitude, in degrees, of ICON's native grid."""
-    with omfiles.OmFileReader.from_fsspec(
-            fs, f'openmeteo/data/{slug}/static/coordinates.om') as r:
+    local = OUT / f'{slug}_coordinates.om'
+    if not local.exists():                      # 7,000 small chunks: download it whole
+        fs.get(f'openmeteo/data/{slug}/static/coordinates.om', str(local))
+    with omfiles.OmFileReader.from_path(str(local)) as r:
         kids = {c.name: c for c in map(r.get_child_by_index, range(r.num_children))}
         return tuple(np.asarray(kids[k][:]).ravel() for k in ('lat', 'lon'))
 
@@ -45,14 +47,17 @@ def native_index(lat, lon, st):
 
 
 def series(reader, iy, ix, w):
-    """Weighted (site, time) series; each point is its own small chunk."""
-    out = []
-    for s in range(iy.shape[1]):
-        parts = [w[c, s] * np.asarray(reader[int(iy[c, s]):int(iy[c, s]) + 1,
-                                             int(ix[c, s]):int(ix[c, s]) + 1, :]).ravel()
-                 for c in range(iy.shape[0]) if w[c, s] > 0]
-        out.append(np.sum(parts, axis=0))
-    return np.stack(out)
+    """Weighted (site, time) series. One small block read per site, in parallel:
+    the four corners sit in adjacent cells, so they come back in one request."""
+    n = 1 if iy.shape[0] == 1 else 2
+
+    def one(s):
+        y, x = int(iy[0, s]), int(ix[0, s])
+        block = np.asarray(reader[y:y + n, x:x + n, :]).reshape(n * n, -1)
+        return w[:, s] @ block                  # corner order is row-major, as in corners()
+
+    with ThreadPoolExecutor(26) as ex:
+        return np.stack(list(ex.map(one, range(iy.shape[1]))))
 
 
 def fetch(fs, model, st, idx, day):
@@ -99,7 +104,7 @@ def main():
     ap.add_argument('model', choices=MODELS)
     ap.add_argument('--start', default='2026-09-22')
     ap.add_argument('--end', default='2026-12-20')
-    ap.add_argument('--workers', type=int, default=4)
+    ap.add_argument('--workers', type=int, default=3)
     a = ap.parse_args()
     fs = fsspec.filesystem('s3', anon=True, client_kwargs={'region_name': 'us-west-2'})
     st = sites()

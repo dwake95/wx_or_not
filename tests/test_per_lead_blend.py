@@ -130,3 +130,23 @@ def test_build_case_refuses_duplicates_and_lines_up_valid_times():
     with pytest.raises(ValueError):
         p.build_case(pd.concat([f, f]), o, 'temperature_2m', ['A'], ['E'], [24],
                      '2026-01-01', '2026-01-02', ['s'])
+
+
+def test_calibrated_trigger_uses_only_verified_inits_and_matches_frequency():
+    rng = np.random.default_rng(3)
+    obs = rng.gamma(2, 2, (120, 40, 1))
+    f = 0.5 * obs                                  # smooth forecast, never reaches 9 often
+    trig = p.calibrated_trigger(f, obs, [48], 9.0)
+    assert trig[0, 0] == trig[1, 0] == 9.0         # nothing verified yet
+    assert trig[-1, 0] == pytest.approx(4.5, abs=0.2)
+    obs2 = obs.copy(); obs2[99:] += 100            # not verified by init 100 at tau 48
+    assert p.calibrated_trigger(f, obs2, [48], 9.0)[100, 0] == trig[100, 0]
+
+
+def test_csi_difference_sign():
+    rng = np.random.default_rng(4)
+    obs = rng.gamma(2, 2, (140, 20, 1))
+    m = np.ones_like(obs, bool); d = pd.date_range('2026-01-01', periods=140)
+    noisy = obs + rng.normal(0, 4, obs.shape)
+    assert p.csi_difference(obs, noisy, obs, m, d, 9.0)['verdict'] == 'win'
+    assert p.csi_difference(noisy, obs, obs, m, d, 9.0)['csi_diff'] < 0

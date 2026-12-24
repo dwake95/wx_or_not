@@ -182,6 +182,46 @@ def event_scores(fcst, obs, mask, threshold):
                 csi=div(hit, hit + miss + fa), freq_bias=div(hit + fa, hit + miss))
 
 
+def calibrated_trigger(fcst, obs, taus, threshold, days=90, min_events=20):
+    """Exploratory: the forecast value to act on, so an arm calls events as
+    often as they happen.
+
+    Averages are smooth, so "blend >= 9 m/s" is a rarer event than "wind >= 9
+    m/s". Per init and tau, all sites pooled, from the last `days` verified
+    inits only. Falls back to the threshold itself where events are too few.
+    """
+    out = np.full((fcst.shape[0], len(taus)), float(threshold))
+    for t, tau in enumerate(taus):
+        lag = known_by(tau)
+        for i in range(fcst.shape[0]):
+            hi = i - lag + 1
+            if hi <= 0:
+                continue
+            f, o = fcst[max(0, hi - days):hi, :, t], obs[max(0, hi - days):hi, :, t]
+            ok = np.isfinite(f) & np.isfinite(o)
+            k = int((o[ok] >= threshold).sum())
+            if k >= min_events:
+                out[i, t] = np.partition(f[ok], -k)[-k]
+    return out
+
+
+def csi_difference(ours, theirs, obs, mask, inits, threshold, n_boot=1000):
+    """CSI(ours) - CSI(theirs) with a 95% interval, resampled by 7-day block.
+    ours and theirs are already shifted so that `threshold` is the trigger."""
+    o = obs >= threshold
+    cols = []
+    for f in (ours, theirs):
+        y = f >= threshold
+        cols += [(y & o & mask).sum((1, 2)), ((y | o) & mask).sum((1, 2))]
+    boot, _ = block_bootstrap(np.stack(cols, 1).astype(float),
+                              mask.sum((1, 2)).astype(float), inits, n_boot)
+    d = boot[:, 0] / boot[:, 1] - boot[:, 2] / boot[:, 3]
+    tot = [c.sum() for c in cols]
+    lo, hi = np.percentile(d, [2.5, 97.5])
+    return dict(csi_diff=tot[0] / tot[1] - tot[2] / tot[3], lo=lo, hi=hi,
+                verdict='win' if lo > 0 else 'loss' if hi < 0 else 'tie')
+
+
 def build_case(fcst: pd.DataFrame, obs: pd.DataFrame, variable, singles, ensembles,
                taus, start, end, sites, nbm='NBM') -> Case:
     """Long tables to arrays. fcst: init, site, tau, model, variable, value.
