@@ -71,3 +71,4 @@ models/snapshots/
 # of truth. Committing it would put a second copy of the registry in the repo,
 # which is what P2-1 removes.
 output/sites_snapshot.json
+output/dashboards/
