@@ -1,0 +1,37 @@
+{"schema":"system_status.v1","generated_at":"2026-12-24T20:30:00+00:00",
+"source":{"kind":"notes","label":"Last known status, read from the project's own logs between Dec 15 and Dec 24, 2026. It does not update by itself yet, and each figure shows its own date."},
+"headline":"Eight stages running and one to watch at the last full check, Dec 22 at 7:42 PM PT",
+"numbers":[
+{"value":"101 of 102","what":"health checks not failing","as_of":"Dec 22, 7:42 PM PT"},
+{"value":"19 of 21","what":"models in the roster delivering data","as_of":"Dec 22"},
+{"value":"66 of 66","what":"active sites covered by the collectors","as_of":"Dec 22"},
+{"value":"1.8 billion","what":"rows in the forecast table. The alert is set at 2 billion","as_of":"Dec 22"}],
+"stages":[
+{"name":"Collect forecasts","status":"warn","detail":"19 models deliver. GFS now arrives at all 209 published lead times, and most others are still at a hand-picked few.","as_of":"Dec 22"},
+{"name":"Collect observations","status":"ok","detail":"Airport reports every hour, buoys every six hours.","as_of":"Dec 15"},
+{"name":"Extract values at our sites","status":"ok","detail":"Runs hourly at 5 past. Spokane and three Gulf buoys were added to the collection area.","as_of":"Dec 22"},
+{"name":"Put units and names in one form","status":"ok","detail":"All sources share one set of units and model names before scoring.","as_of":"Dec 15"},
+{"name":"Check forecasts against observations","status":"ok","detail":"42.6 million cases, with the newest 0.7 hours old.","as_of":"Dec 15"},
+{"name":"Work out each model's usual error","status":"ok","detail":"29,962 error records built overnight.","as_of":"Dec 15"},
+{"name":"Build the training data","status":"ok","detail":"Rebuilt after a 7 to 8 hour time shift in the hindcast was corrected.","as_of":"Dec 18"},
+{"name":"Train the pickers","status":"ok","detail":"Six variables have one. The wind speed picker was retrained on the corrected data.","as_of":"Dec 18"},
+{"name":"Pick, blend and score","status":"ok","detail":"Picks are logged every hour, before the outcome is known, since Dec 16 at 10:17 AM PT.","as_of":"Dec 18"}],
+"coverage":{"rows":[
+{"model":"GFS","pct":54.2,"as_of":"Dec 22, 7:42 PM PT, all variables"},
+{"model":"RAP","pct":29.4,"as_of":"24 h to Dec 21, 4 PM PT, temperature"},
+{"model":"ECMWF IFS","pct":8.7,"as_of":"24 h to Dec 21, 4 PM PT, temperature"},
+{"model":"GEFS average","pct":7.9,"as_of":"24 h to Dec 21, 4 PM PT, temperature"},
+{"model":"ECMWF AIFS","pct":6.1,"as_of":"24 h to Dec 21, 4 PM PT, temperature"},
+{"model":"HRRR","pct":5.5,"as_of":"24 h to Dec 21, 4 PM PT, temperature"},
+{"model":"NBM","pct":0.8,"as_of":"24 h to Dec 21, 4 PM PT, temperature"}],
+"note":"Share of what each model publishes for our sites that we collected. The black line is the 95% goal. GFS is from Dec 22 at 7:42 PM PT and was still climbing. The others are for temperature in the 24 hours to Dec 21 at 4 PM PT. Models from Open-Meteo aren't scored, because the total they publish isn't confirmed."},
+"attention":[
+"NBM, HRRR and both ECMWF models are collected at under 10% of what they publish, so our picker rarely gets to choose them. The project notes rank wider collection as the most valuable next change.",
+"Data from Dec 16 to 22 held some models' numbers under other models' names. 4.7 million rows were removed on Dec 22, and the scores haven't been rerun yet.",
+"Lead times on Open-Meteo models aren't reliable before Dec 23, so scores by lead time leave those rows out.",
+"Sea temperature collection (HYCOM) was switched back on for Southern California and the Pacific Northwest on Dec 24 at 11:40 AM PT."],
+"speed":[
+{"job":"Full health check","time":"45 seconds","did":"102 checks","as_of":"Dec 22"},
+{"job":"HYCOM save, new method","time":"75 seconds","did":"742,560 rows","as_of":"Dec 24"},
+{"job":"HRRR save, old method","time":"295 seconds","did":"607,308 rows, before the Dec 23 change to batches","as_of":"Dec 23"},
+{"job":"NBM save, old method","time":"About 700 seconds","did":"788,480 rows, before the Dec 23 change to batches","as_of":"Dec 23"}]}

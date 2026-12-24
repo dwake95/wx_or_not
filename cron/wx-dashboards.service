@@ -1,0 +1,10 @@
+[Unit]
+Description=Wx or 0 results page on the local network
+
+[Service]
+WorkingDirectory=/home/dwake/projects/weather-model-selector/output/dashboards
+ExecStart=/usr/bin/python3 -m http.server 8053 --directory /home/dwake/projects/weather-model-selector/output/dashboards
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
