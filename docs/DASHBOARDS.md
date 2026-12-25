@@ -21,8 +21,12 @@ On the ThinkStation, from the project folder, with these files checked out:
 
 1. Try it once by hand. It opens the database read only and writes three files to `output/dashboards/`.
    `nice -n 15 ionice -c3 venv/bin/python3 scripts/dashboard/export_dashboard_data.py`
-2. Hourly refresh at :50, clear of the other jobs. Back up the crontab first.
+2. Hourly refresh at :25, clear of the other jobs. Back up the crontab first.
    `crontab -l > ~/crontab.before-dashboards && (crontab -l; cat cron/dashboards.cron) | crontab -`
+
+   Not :50. Two hourly jobs already run then, one of them `serve_live_picks.py`, and the export
+   spends about four minutes waiting on the database (4 min wall, 5 s of CPU). :25 sits between
+   `score_picks.py` at :20, which finishes in seconds, and `verify_live.py` at :35.
 3. Serve the folder to the local network on port 8053. No password: anyone on that network can read it.
    `mkdir -p ~/.config/systemd/user && cp cron/wx-dashboards.service ~/.config/systemd/user/ && systemctl --user enable --now wx-dashboards && loginctl enable-linger`
 
