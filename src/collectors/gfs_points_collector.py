@@ -330,18 +330,24 @@ def collect_lead(session, base, cycle, lead, sites, mask_cache, dry_run):
             v, method, dist = extract(values, mask, site)
             if v is None or not np.isfinite(v):
                 continue
-            vals[variable] = v
+            vals[variable] = (v, dist)
             rows.append((MODEL_NAME, site['site_id'], variable, cycle, valid,
                          lead, float(v), units, float(dist), True, method, 'live'))
         # Wind speed and direction are derived, not published; mark them so.
         if 'u_wind_10m' in vals and 'v_wind_10m' in vals:
-            u, v = vals['u_wind_10m'], vals['v_wind_10m']
-            spd = float(np.hypot(u, v))
-            drc = float((np.degrees(np.arctan2(-u, -v)) + 360.0) % 360.0)
+            (u, u_dist), (v_comp, v_dist) = vals['u_wind_10m'], vals['v_wind_10m']
+            spd = float(np.hypot(u, v_comp))
+            drc = float((np.degrees(np.arctan2(-u, -v_comp)) + 360.0) % 360.0)
+            # Carry the distance through. Both components are read at the same
+            # grid point so it is the same number, but passing None here wrote
+            # rows that lattice_scores.distance_km (NOT NULL) rejects, and
+            # verify_live died on the first of them -- for three days, after
+            # writing its cases, so every freshness check still looked healthy.
+            dist = float(max(u_dist, v_dist))
             for variable, value, units in (('wind_speed_10m', spd, 'm/s'),
                                            ('wind_direction_10m', drc, 'deg')):
                 rows.append((MODEL_NAME, site['site_id'], variable, cycle, valid,
-                             lead, value, units, None, True, 'derived_from_uv',
+                             lead, value, units, dist, True, 'derived_from_uv',
                              'live'))
     logger.info(f'f{lead:03d}: {len(decoded)} fields -> {len(rows)} rows'
                 + (' (dry run)' if dry_run else ''))
