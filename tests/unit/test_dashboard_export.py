@@ -3,7 +3,12 @@
 These run without a database: the parts that decide what a reader is told.
 """
 import json
+import os
+import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -125,3 +130,71 @@ def test_render_escapes_and_refuses_an_unknown_slot(tmp_path):
     assert '</script><b>' not in (tmp_path / 'o.html').read_text()
     with pytest.raises(SystemExit):
         render(page, tmp_path / 'o.html', {'nope': {}})
+
+
+class TestResultsPageColours:
+    """The results page gives every arm its own colour.
+
+    These run the real JavaScript out of the page with node, rather than grepping it.
+    Asserting that a pattern appears in the source would pass even if the function
+    never ran, which is how the %6 wrap survived review in the first place.
+    """
+
+    PAGE = Path(__file__).resolve().parents[2] / 'dashboards' / 'results' / 'index.html'
+
+    def _assign(self, arms):
+        """Return [(colour, dash)] by executing the page's own colour functions."""
+        node = shutil.which('node')
+        if not node:
+            pytest.skip('node is not installed')
+        src = self.PAGE.read_text()
+        m = re.search(r'(const MIX=.*?const swatch=m=>.*?;)', src, re.S)
+        assert m, 'the colour block moved; this test needs updating'
+        prog = (f'const A={json.dumps(arms)};\n' + m.group(1) +
+                '\nconsole.log(JSON.stringify(A.map((a,m)=>[color(m),dash(m)])));')
+        with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as f:
+            f.write(prog)
+            path = f.name
+        try:
+            out = subprocess.run([node, path], capture_output=True, text=True, timeout=30)
+            assert out.returncode == 0, out.stderr
+            return [tuple(x) for x in json.loads(out.stdout)]
+        finally:
+            os.unlink(path)
+
+    LIVE = [('OUR_PICK', 'ours'), ('OUR_BLEND', 'ours'), ('NBM', 'benchmark'),
+            ('ECMWF_AIFS', 'model'), ('ECMWF_IFS', 'model'), ('GEFS_MEAN', 'model'),
+            ('GFS', 'model'), ('HRRR', 'model'), ('RAP', 'model')]
+
+    def _arms(self, pairs):
+        return [{'id': i, 'label': i, 'kind': k} for i, k in pairs]
+
+    def test_no_two_arms_share_a_colour(self):
+        got = self._assign(self._arms(self.LIVE))
+        seen = {}
+        for (ident, _), key in zip(self.LIVE, got):
+            seen.setdefault(key, []).append(ident)
+        clash = {k: v for k, v in seen.items() if len(v) > 1}
+        assert not clash, f'arms sharing a colour and dash: {clash}'
+
+    def test_the_benchmark_does_not_take_a_model_slot(self):
+        """NBM is why RAP used to wrap onto blue."""
+        got = self._assign(self._arms(self.LIVE))
+        nbm = got[2]
+        models = [c for c, _ in got[3:]]
+        assert nbm[0] == 'var(--bench)'
+        assert nbm[0] not in models
+        assert len(set(models)) == 6, f'six models want six hues, got {set(models)}'
+
+    def test_our_blend_is_told_apart_by_form_not_only_colour(self):
+        got = self._assign(self._arms(self.LIVE))
+        pick, blend = got[0], got[1]
+        assert pick[0] == blend[0] == 'var(--accent)'
+        assert pick[1] == '' and blend[1], 'the blend must be dashed'
+
+    def test_a_seventh_model_folds_instead_of_wrapping(self):
+        arms = self.LIVE + [('EXTRA_1', 'model'), ('EXTRA_2', 'model')]
+        got = self._assign(self._arms(arms))
+        identity = [c for c, _ in got if re.fullmatch(r'var\(--c[0-5]\)', c)]
+        assert len(identity) == len(set(identity)), 'an identity hue was reused'
+        assert got[-1][0] == got[-2][0] == 'var(--cx)'

@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f7f6f1,#0f1830);--ink:light-dark(#14213d,#f1efe7);--soft:light-dark(#4a5568,#b4c0d0);--line:light-dark(#d9d4c7,#2c3a5c);--card:light-dark(#fdfcf9,#17223f);--accent:light-dark(#9a5508,#e8a33d);--on:light-dark(#14213d,#e8a33d);--onink:light-dark(#fff,#14213d);
---c0:light-dark(#257de0,#338ced);--c1:light-dark(#d95c1c,#e76624);--c2:light-dark(#009a7c,#00a888);--c3:light-dark(#b87d00,#d28e05);--c4:light-dark(#d9588f,#e24d8b);--c5:light-dark(#008a17,#0aac23);--good:#0aac23;--warn:#fbb315;--bad:#dc3c3d}
+--c0:light-dark(#257de0,#338ced);--c1:light-dark(#d95c1c,#e76624);--c2:light-dark(#009a7c,#00a888);--c3:light-dark(#b87d00,#d28e05);--c4:light-dark(#d9588f,#e24d8b);--c5:light-dark(#008a17,#0aac23);--bench:light-dark(#7a2eb4,#c2a7f4);--cx:light-dark(#6b7280,#9aa4b8);--good:#0aac23;--warn:#fbb315;--bad:#dc3c3d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
@@ -97,7 +97,15 @@ const G=(s,v,b,m)=>X.get([s,v,b,m].join());
 const part=new Set((D.partial||[]).map(String)),cut=(m,b)=>part.has(m+','+b),fair=(c,m,b)=>!!c&&c.n>=30&&!cut(m,b);
 const ours=A.findIndex(a=>a.id==='OUR_PICK');
 // Colour follows the forecast, never its rank. Past six, the site charts keep ours, the benchmark and the best.
-const color=m=>A[m].kind==='ours'?'var(--accent)':`var(--c${A.filter(a=>a.kind!=='ours').indexOf(A[m])%6})`;
+// Models are numbered among themselves, so the benchmark no longer eats a model's slot. With six
+// models and seven non-ours arms the old %6 wrapped RAP back onto NBM's blue. Past the six hues we
+// fall back to one neutral rather than wrapping onto a hue that is already somebody's identity.
+const MIX=(()=>{let i=0;return A.map(a=>a.kind==='model'?i++:-1)})();
+const color=m=>A[m].kind==='ours'?'var(--accent)':A[m].kind==='benchmark'?'var(--bench)':MIX[m]<6?`var(--c${MIX[m]})`:'var(--cx)';
+// Our pick and our blend both carry the accent, so the blend is dashed. The one pair a reader must
+// always be able to separate is separated by form, not by colour alone.
+const dash=m=>A[m].id==='OUR_BLEND'?'6 4':'';
+const swatch=m=>dash(m)?`background:repeating-linear-gradient(90deg,${color(m)} 0 4px,transparent 4px 7px)`:`background:${color(m)}`;
 const st={v:0,b:Math.max(0,B.findIndex(b=>b.id===5)),m:ours,r:'',s:0,mode:'mae',sl:D.series_leads[0]};
 const U=()=>V[st.v],f=(x,d=1)=>(x*U().scale).toFixed(d),sgn=x=>{const y=x*U().scale;return Math.abs(y)<.05?'even':`${Math.abs(y).toFixed(1)} ${y>0?'high':'low'}`},inR=i=>!st.r||S[i].region===st.r;
 const pool=(v,b,m)=>{let n=0,a=0;S.forEach((_,s)=>{if(!inR(s))return;const c=G(s,v,b,m);if(c){n+=c.n;a+=c.mae*c.n}});return n?{n,mae:a/n}:null};
@@ -139,14 +147,14 @@ const keep=()=>{const k=A.map((_,m)=>m).filter(m=>B.some((_,b)=>G(st.s,st.v,b,m)
 const axes=(g,w,H,L,R,T,Bm,lo,hi,n=4)=>{const step=[1,2,5,10,20,25,50].find(s=>(hi-lo)/s<=n+1)||100,a=Math.floor(lo/step)*step,b=Math.ceil(hi/step)*step,Y=v=>T+(1-(v-a)/(b-a||1))*(H-T-Bm);for(let v=a;v<=b;v+=step)g.append(el('line',{x1:L,x2:w-R,y1:Y(v),y2:Y(v),stroke:'var(--line)'}),el('text',{x:L-7,y:Y(v)+4,'text-anchor':'end',class:'s'},v));return Y};
 const site=()=>{const s=S[st.s],K=keep(),O=D.observed.find(o=>o[0]===st.s&&o[1]===st.v);
  $('pick').value=st.s;const c=G(st.s,st.v,st.b,st.m);$('sh').textContent=c?`${s.name}: ${A[st.m].label} misses ${U().label.toLowerCase()} by ${f(c.mae)} ${U().unit}, ${B[st.b].label.toLowerCase()} ahead`:s.name;
- $('leg').replaceChildren(...K.map(m=>h('span',{},h('span',{className:'dot',style:`background:${color(m)}`}),A[m].label)));
+ $('leg').replaceChildren(...K.map(m=>h('span',{},h('span',{className:'dot',style:swatch(m)}),A[m].label)));
  {const g=$('c1'),w=g.clientWidth,H=270,L=34,R=14;g.replaceChildren();g.setAttribute('viewBox',`0 0 ${w} ${H}`);
   const all=K.flatMap(m=>B.map((_,b)=>G(st.s,st.v,b,m)?.mae).filter(x=>x!=null)).map(x=>x*U().scale);if(all.length){const Y=axes(g,w,H,L,R,10,34,0,Math.max(...all)),Xx=b=>L+16+b/(B.length-1||1)*(w-L-R-40);
   B.forEach((b,i)=>g.append(el('text',{x:Xx(i),y:H-10,'text-anchor':'middle',class:'s'},w<520?b.label.replace(' to ','–').replace(' days','d').replace(' h','h'):b.label)));
-  K.forEach(m=>{const p=B.map((_,b)=>[b,G(st.s,st.v,b,m)]).filter(a=>a[1]);g.append(el('path',{d:'M'+p.map(a=>Xx(a[0])+' '+Y(a[1].mae*U().scale)).join('L'),fill:'none',stroke:color(m),'stroke-width':m===st.m?3.5:2}));
+  K.forEach(m=>{const p=B.map((_,b)=>[b,G(st.s,st.v,b,m)]).filter(a=>a[1]);g.append(el('path',{d:'M'+p.map(a=>Xx(a[0])+' '+Y(a[1].mae*U().scale)).join('L'),fill:'none',stroke:color(m),'stroke-width':m===st.m?3.5:2,'stroke-dasharray':dash(m)}));
    p.forEach(([b,c])=>{const o=el('circle',{cx:Xx(b),cy:Y(c.mae*U().scale),r:b===st.b?6:4,fill:color(m),stroke:'var(--card)','stroke-width':2});o.onpointermove=e=>tip(e,[A[m].label+', '+B[b].label,`Usual miss ${f(c.mae)} ${U().unit}`,`Runs ${sgn(c.bias)}`,`${c.n} checks`]);o.onpointerleave=untip;g.append(o)})})}}
  $('bh').textContent=`Steady offset and scatter, ${B[st.b].label.toLowerCase()} ahead`;
- $('bias').replaceChildren(h('thead',{},h('tr',{},...['Forecast','Miss','Offset','Scatter','Checks'].map(t=>h('th',{textContent:t})))),h('tbody',{},...K.map(m=>[m,G(st.s,st.v,st.b,m)]).filter(a=>a[1]).sort((a,b)=>a[1].mae-b[1].mae).map(([m,c])=>h('tr',{},h('td',{},h('span',{className:'dot',style:`background:${color(m)}`}),A[m].label),h('td',{textContent:f(c.mae)}),h('td',{textContent:sgn(c.bias)}),h('td',{textContent:f(c.sd)}),h('td',{textContent:c.n})))));
+ $('bias').replaceChildren(h('thead',{},h('tr',{},...['Forecast','Miss','Offset','Scatter','Checks'].map(t=>h('th',{textContent:t})))),h('tbody',{},...K.map(m=>[m,G(st.s,st.v,st.b,m)]).filter(a=>a[1]).sort((a,b)=>a[1].mae-b[1].mae).map(([m,c])=>h('tr',{},h('td',{},h('span',{className:'dot',style:swatch(m)}),A[m].label),h('td',{textContent:f(c.mae)}),h('td',{textContent:sgn(c.bias)}),h('td',{textContent:f(c.sd)}),h('td',{textContent:c.n})))));
  {const g=$('c2'),w=g.clientWidth,H=250,L=38,R=12;g.replaceChildren();g.setAttribute('viewBox',`0 0 ${w} ${H}`);const F=D.series.find(x=>x[0]===st.s&&x[1]===st.v&&x[2]===st.sl&&x[3]===st.m),q=x=>x*U().scale+U().offset,band=(D.band||[]).find(x=>x[0]===st.s&&x[1]===st.v&&x[2]===st.sl);
   $('tsh').textContent=F?`Observed, and ${A[st.m].label} issued ${st.sl} hours earlier`:`Observed. ${A[st.m].label} has no ${st.sl}-hour line here`;
   if(O){const T=D.times,o=O[2],v=[...o,...(F?F[4]:[]),...(band?[...band[3],...band[4]]:[])].filter(x=>x!=null).map(q);const Y=axes(g,w,H,L,R,8,30,Math.min(...v),Math.max(...v)),t0=+new Date(T[0]),t1=+new Date(T[T.length-1]),Xx=i=>L+6+(new Date(T[i])-t0)/(t1-t0)*(w-L-R-12);

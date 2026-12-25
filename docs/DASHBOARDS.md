@@ -46,6 +46,27 @@ No package is needed. The export uses only psycopg2 and the project's own settin
 - Open-Meteo models before Dec 24, 2026 are left out by lead, because their lead times were wrong.
 - A stage is green only if a health check under 3 hours old says so. An old report reads "Not known".
 
+## Colour
+
+One arm, one colour. Models are numbered among themselves, the benchmark has its own hue
+(`--bench`), and both of ours carry the accent with the blend dashed, so the pair a reader most needs
+to separate is separated by shape rather than by colour alone. Past the six model hues the seventh
+model onward falls back to one neutral (`--cx`): a shared grey says "not individually coloured",
+where wrapping would have made a new model impersonate an existing one.
+
+That wrap was real. With six models and seven non-ours arms, `%6` put RAP on NBM's blue.
+
+Still outstanding, measured but not changed: the six model hues themselves do not separate under
+colour-blindness. In light mode `--c1` orange and `--c5` green are 0.3 apart in OKLab (x100) for
+protanopia, orange and `--c3` olive 0.4 apart for deuteranopia and only 9.4 apart for normal vision;
+in dark mode `--c3` olive and the accent are 6.8 apart for everyone. The target is 8, and below 15
+for normal vision is a hard failure. Fixing it means re-stepping the ramp, which changes how every
+chart looks, so it is left for a deliberate decision rather than folded into a bug fix. A validated
+replacement that clears every pair exists if wanted.
+
+Adding a colour: check it against every other arm under protanopia, deuteranopia and tritanopia, not
+by eye. Two lines a reader cannot tell apart are worse than one line fewer.
+
 ## Adding an arm (per-lead picks, a new blend)
 
 Give it an id in `MODEL_LABELS` in `scripts/dashboard/schema.py` with kind `ours`, and add its errors in
